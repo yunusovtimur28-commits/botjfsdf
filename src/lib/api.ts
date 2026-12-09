@@ -5,6 +5,7 @@ import {
   TGNotification,
   RegisteredStudent,
   DiaryEntry,
+  TrialOfferSettings,
 } from '../types';
 import { uploadBase64ToServer } from './fileUpload';
 
@@ -410,13 +411,15 @@ export async function dbDeleteHomework(hwId: string) {
 
 export async function dbAddSubmission(submission: Submission) {
   try {
-    await apiRequest('/api/db/submissions', {
+    const res = await apiRequest<{ item: Submission }>('/api/db/submissions', {
       method: 'POST',
       body: JSON.stringify(submission),
     });
     notifyChannel('submissions');
+    return res.item || submission;
   } catch (e) {
     console.error('Error adding submission via API:', e);
+    throw e;
   }
 }
 
@@ -425,13 +428,18 @@ export async function dbUpdateSubmission(
   updatedData: Partial<Submission>
 ) {
   try {
-    await apiRequest(`/api/db/submissions/${encodeURIComponent(submissionId)}`, {
-      method: 'PATCH',
-      body: JSON.stringify(updatedData),
-    });
+    const res = await apiRequest<{ item: Submission }>(
+      `/api/db/submissions/${encodeURIComponent(submissionId)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(updatedData),
+      }
+    );
     notifyChannel('submissions');
+    return res.item;
   } catch (e) {
     console.error('Error updating submission via API:', e);
+    throw e;
   }
 }
 
@@ -579,4 +587,69 @@ export async function triggerFirebaseMigration(): Promise<MigrationReport> {
   });
   refreshAllApiChannels();
   return report;
+}
+
+// ==================== TRIAL / CAMP & PLATFORM SETTINGS ====================
+export async function fetchTrialOfferSettings(): Promise<TrialOfferSettings> {
+  const res = await apiRequest<{ settings: TrialOfferSettings }>('/api/settings/trial-offer');
+  return res.settings;
+}
+
+export async function saveTrialOfferSettingsApi(
+  settings: Partial<TrialOfferSettings>
+): Promise<TrialOfferSettings> {
+  const res = await apiRequest<{ settings: TrialOfferSettings }>('/api/settings/trial-offer', {
+    method: 'PUT',
+    body: JSON.stringify(settings),
+  });
+  return res.settings;
+}
+
+export async function registerTrialStudentApi(
+  login: string,
+  password: string
+): Promise<RegisteredStudent> {
+  const res = await apiRequest<{ item: RegisteredStudent }>('/api/trial/register', {
+    method: 'POST',
+    body: JSON.stringify({ login, password }),
+  });
+  notifyChannel('students');
+  return res.item;
+}
+
+export async function loginTrialStudentApi(
+  login: string,
+  password: string
+): Promise<RegisteredStudent> {
+  const res = await apiRequest<{ item: RegisteredStudent }>('/api/trial/login', {
+    method: 'POST',
+    body: JSON.stringify({ login, password }),
+  });
+  return res.item;
+}
+
+export async function unlockTrialWebinarApi(
+  studentId: string,
+  webinarId: string
+): Promise<{ item: RegisteredStudent; alreadyUnlocked?: boolean }> {
+  const res = await apiRequest<{ item: RegisteredStudent; alreadyUnlocked?: boolean }>(
+    '/api/trial/unlock-webinar',
+    {
+      method: 'POST',
+      body: JSON.stringify({ studentId, webinarId }),
+    }
+  );
+  notifyChannel('students');
+  return res;
+}
+
+export async function convertTrialStudentToFullApi(
+  studentId: string
+): Promise<RegisteredStudent> {
+  const res = await apiRequest<{ item: RegisteredStudent }>('/api/trial/convert-to-full', {
+    method: 'POST',
+    body: JSON.stringify({ studentId }),
+  });
+  notifyChannel('students');
+  return res.item;
 }

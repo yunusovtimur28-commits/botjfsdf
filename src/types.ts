@@ -240,6 +240,26 @@ export interface RegisteredStudent {
   lastVisitDate?: string;
   firstLoginDate?: string;
   accessibleMonths?: string[];
+  isTrial?: boolean;
+  trialExpiresAt?: string;
+  trialUnlockedWebinarIds?: string[];
+}
+
+export interface TrialOfferFeature {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface TrialOfferSettings {
+  courseMonth: string;
+  headline: string;
+  description: string;
+  price: string;
+  buttonText: string;
+  buttonUrl: string;
+  scheduleImageUrl?: string;
+  features?: TrialOfferFeature[];
 }
 
 export interface TGNotification {

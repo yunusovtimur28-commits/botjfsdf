@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Submission, Homework, Webinar, FipiCriteriaScores, BlockCategory, MaterialFile, Timecode, RegisteredStudent, DiaryEntry, EgeGapFillItem } from '../types';
+import { Submission, Homework, Webinar, FipiCriteriaScores, BlockCategory, MaterialFile, Timecode, RegisteredStudent, DiaryEntry, EgeGapFillItem, TrialOfferSettings, TrialOfferFeature } from '../types';
 import { getCurrentMonthLabel, getFormattedDateTime, formatRussianDate, getTodayDateString } from '../lib/dateUtils';
 import {
   dbUpdateStudent,
@@ -7,8 +7,11 @@ import {
   fetchDbStatus,
   DbStatusResponse,
   MigrationReport,
+  saveTrialOfferSettingsApi,
+  convertTrialStudentToFullApi,
 } from '../lib/api';
-import { uploadFileToServer, uploadBase64ToServer, uploadBlobWithBase64 } from '../lib/fileUpload';
+import { DEFAULT_TRIAL_OFFER_FALLBACK, DEFAULT_TRIAL_OFFER_FEATURES, formatTrialRemaining, isTrialExpired } from './TrialOfferModal';
+import { uploadFileToServer, uploadBase64ToServer, uploadBlobWithBase64, uploadImageToServer } from '../lib/fileUpload';
 import { TaskVoiceAudioPlayer } from './TaskVoiceAudioPlayer';
 import {
   GraduationCap,
@@ -48,6 +51,8 @@ import {
   Search,
   Edit2,
   BookPlus,
+  Copy,
+  Link2,
 } from 'lucide-react';
 
 interface TeacherCabinetProps {
@@ -68,10 +73,13 @@ interface TeacherCabinetProps {
   onUpdateStudentAccess?: (studentId: string, months: string[]) => void;
   onUpdateStudent?: (studentId: string, updatedData: Partial<RegisteredStudent>) => void;
   onAddDiaryEntry?: (entry: Partial<DiaryEntry>) => void;
+  trialOffer?: TrialOfferSettings;
+  onTrialOfferChange?: (offer: TrialOfferSettings) => void;
+  onConvertTrialToFull?: (studentId: string) => Promise<void>;
   isDarkMode: boolean;
 }
 
-type AdminTab = 'upload_video' | 'review_hw' | 'archive_graded' | 'create_hw' | 'analytics' | 'settings';
+type AdminTab = 'upload_video' | 'review_hw' | 'archive_graded' | 'create_hw' | 'analytics' | 'camp_settings' | 'settings';
 
 export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
   submissions,
@@ -91,6 +99,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
   onUpdateStudentAccess,
   onUpdateStudent,
   onAddDiaryEntry,
+  trialOffer,
+  onTrialOfferChange,
+  onConvertTrialToFull,
   isDarkMode,
 }) => {
   const [adminTab, setAdminTab] = useState<AdminTab>('upload_video');
@@ -100,6 +111,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
   const [editStudentLoginVal, setEditStudentLoginVal] = useState('');
   const [editStudentNameVal, setEditStudentNameVal] = useState('');
   const [editStudentStreakVal, setEditStudentStreakVal] = useState<number>(1);
+  const [studentTypeFilter, setStudentTypeFilter] = useState<'all' | 'regular' | 'trial'>('all');
+  const [convertingStudentId, setConvertingStudentId] = useState<string | null>(null);
 
   // Teacher Diary Error Modal State
   const [diaryModalStudent, setDiaryModalStudent] = useState<RegisteredStudent | null>(null);
@@ -761,6 +774,165 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
       setMigrationError(err?.message || 'Не удалось выполнить перенос данных');
     } finally {
       setIsMigrating(false);
+    }
+  };
+
+  // CAMP / TRIAL SETTINGS STATE
+  const buildOfferDraft = (source?: TrialOfferSettings): TrialOfferSettings => {
+    const base = source || DEFAULT_TRIAL_OFFER_FALLBACK;
+    return {
+      ...DEFAULT_TRIAL_OFFER_FALLBACK,
+      ...base,
+      scheduleImageUrl: base.scheduleImageUrl || '',
+      features: Array.isArray(base.features)
+        ? base.features.map((f) => ({ ...f }))
+        : DEFAULT_TRIAL_OFFER_FEATURES.map((f) => ({ ...f })),
+    };
+  };
+
+  const [campOfferDraft, setCampOfferDraft] = useState<TrialOfferSettings>(() =>
+    buildOfferDraft(trialOffer)
+  );
+  const [campSaveState, setCampSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [campSaveError, setCampSaveError] = useState<string | null>(null);
+  const [campLinkCopied, setCampLinkCopied] = useState(false);
+  const [scheduleUploadState, setScheduleUploadState] = useState<'idle' | 'uploading' | 'error'>('idle');
+  const [scheduleUploadError, setScheduleUploadError] = useState<string | null>(null);
+  const scheduleFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (trialOffer) {
+      setCampOfferDraft(buildOfferDraft(trialOffer));
+    }
+  }, [trialOffer]);
+
+  const campInviteUrl =
+    typeof window !== 'undefined' ? `${window.location.origin}/?camp=1` : '/?camp=1';
+
+  const handleCopyCampLink = async () => {
+    try {
+      await navigator.clipboard.writeText(campInviteUrl);
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = campInviteUrl;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    setCampLinkCopied(true);
+    setTimeout(() => setCampLinkCopied(false), 2500);
+  };
+
+  const handleScheduleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setScheduleUploadState('uploading');
+    setScheduleUploadError(null);
+    try {
+      const uploaded = await uploadImageToServer(file);
+      setCampOfferDraft((prev) => ({ ...prev, scheduleImageUrl: uploaded.url }));
+      setScheduleUploadState('idle');
+    } catch (err: any) {
+      setScheduleUploadState('error');
+      setScheduleUploadError(err?.message || 'Не удалось загрузить изображение расписания.');
+    }
+  };
+
+  const handleRemoveScheduleImage = () => {
+    setScheduleUploadError(null);
+    setScheduleUploadState('idle');
+    setCampOfferDraft((prev) => ({ ...prev, scheduleImageUrl: '' }));
+  };
+
+  const handleAddCampFeature = () => {
+    const newItem: TrialOfferFeature = {
+      id: `feat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      title: '',
+      description: '',
+    };
+    setCampOfferDraft((prev) => ({
+      ...prev,
+      features: [...(prev.features || []), newItem],
+    }));
+  };
+
+  const handleUpdateCampFeature = (id: string, field: 'title' | 'description', value: string) => {
+    setCampOfferDraft((prev) => ({
+      ...prev,
+      features: (prev.features || []).map((item) =>
+        item.id === id ? { ...item, [field]: value } : item
+      ),
+    }));
+  };
+
+  const handleDeleteCampFeature = (id: string) => {
+    setCampOfferDraft((prev) => ({
+      ...prev,
+      features: (prev.features || []).filter((item) => item.id !== id),
+    }));
+  };
+
+  const handleResetDefaultCampFeatures = () => {
+    setCampOfferDraft((prev) => ({
+      ...prev,
+      features: DEFAULT_TRIAL_OFFER_FEATURES.map((f) => ({ ...f })),
+    }));
+  };
+
+  const handleSaveCampOffer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (scheduleUploadState === 'uploading') return;
+    setCampSaveState('saving');
+    setCampSaveError(null);
+    try {
+      const cleanedFeatures = (campOfferDraft.features || [])
+        .map((item) => ({
+          id: item.id,
+          title: item.title.trim(),
+          description: item.description.trim(),
+        }))
+        .filter((item) => item.title.length > 0 || item.description.length > 0);
+
+      const payload: TrialOfferSettings = {
+        ...campOfferDraft,
+        scheduleImageUrl: (campOfferDraft.scheduleImageUrl || '').trim(),
+        features: cleanedFeatures,
+      };
+
+      const saved = await saveTrialOfferSettingsApi(payload);
+      setCampOfferDraft(buildOfferDraft(saved));
+      if (onTrialOfferChange) {
+        onTrialOfferChange(saved);
+      }
+      setCampSaveState('saved');
+      setTimeout(() => setCampSaveState('idle'), 3500);
+    } catch (err: any) {
+      setCampSaveState('error');
+      setCampSaveError(err?.message || 'Не удалось сохранить настройки оффера.');
+    }
+  };
+
+  const handleConvertTrialStudent = async (studentId: string) => {
+    if (convertingStudentId) return;
+    setConvertingStudentId(studentId);
+    try {
+      if (onConvertTrialToFull) {
+        await onConvertTrialToFull(studentId);
+      } else {
+        const updated = await convertTrialStudentToFullApi(studentId);
+        if (onUpdateStudent) {
+          onUpdateStudent(studentId, updated);
+        }
+      }
+    } catch (err) {
+      console.error('Failed to convert trial student:', err);
+    } finally {
+      setConvertingStudentId(null);
     }
   };
 
@@ -1519,7 +1691,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
         </div>
 
         {/* Admin Navigation Tabs */}
-        <div className="grid grid-cols-5 gap-1 mt-4 p-1 rounded-xl bg-black/40 text-[10px] font-bold">
+        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 mt-4 p-1 rounded-xl bg-black/40 text-[10px] font-bold">
           <button
             onClick={() => handleTabChange('upload_video')}
             className={`py-2 px-1 rounded-lg transition-all flex flex-col items-center justify-center gap-1 ${
@@ -1594,6 +1766,18 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
           >
             <Users className="w-3.5 h-3.5" />
             <span className="truncate">Ученики</span>
+          </button>
+
+          <button
+            onClick={() => handleTabChange('camp_settings')}
+            className={`py-2 px-1 rounded-lg transition-all flex flex-col items-center justify-center gap-1 ${
+              adminTab === 'camp_settings'
+                ? 'bg-sky-600 text-white shadow-md'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            <span className="truncate">Кемп</span>
           </button>
 
           <button
@@ -6539,15 +6723,68 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             </div>
           </div>
 
-          {/* Students List */}
-          <div className="space-y-2">
-            <h4 className="font-bold text-xs text-slate-400 uppercase">
-              Зарегистрированные ученики ({activeRegisteredStudents.length}):
-            </h4>
-            {activeRegisteredStudents.length === 0 ? (
-              <p className="text-xs text-slate-400 italic">Пока нет зарегистрированных учеников.</p>
+          {/* Students List with All / Regular / Trial Filter */}
+          {(() => {
+            const trialStudentsCount = activeRegisteredStudents.filter((st) => Boolean(st.isTrial)).length;
+            const regularStudentsCount = activeRegisteredStudents.length - trialStudentsCount;
+            const filteredStudentsList = activeRegisteredStudents.filter((st) => {
+              if (studentTypeFilter === 'trial') return Boolean(st.isTrial);
+              if (studentTypeFilter === 'regular') return !st.isTrial;
+              return true;
+            });
+
+            return (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-bold text-xs text-slate-400 uppercase">
+                Зарегистрированные ученики ({filteredStudentsList.length}):
+              </h4>
+
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-black/25 border border-slate-700/60 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => setStudentTypeFilter('all')}
+                  className={`px-2.5 py-1 rounded-lg transition-colors ${
+                    studentTypeFilter === 'all'
+                      ? 'bg-sky-500 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Все ({activeRegisteredStudents.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudentTypeFilter('regular')}
+                  className={`px-2.5 py-1 rounded-lg transition-colors ${
+                    studentTypeFilter === 'regular'
+                      ? 'bg-sky-500 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Основные ({regularStudentsCount})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStudentTypeFilter('trial')}
+                  className={`px-2.5 py-1 rounded-lg transition-colors ${
+                    studentTypeFilter === 'trial'
+                      ? 'bg-amber-500 text-slate-950'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  Триал ({trialStudentsCount})
+                </button>
+              </div>
+            </div>
+
+            {filteredStudentsList.length === 0 ? (
+              <p className="text-xs text-slate-400 italic">
+                {studentTypeFilter === 'trial'
+                  ? 'Пока нет учеников, зарегистрировавшихся на 3-дневный Кемп.'
+                  : 'Пока нет учеников в этой категории.'}
+              </p>
             ) : (
-              activeRegisteredStudents.map((st) => {
+              filteredStudentsList.map((st) => {
                 const isEditingThis = editingStudentId === st.id;
                 const stSubs = activeSubmissions.filter(
                   (s) => s.studentName === st.name && s.status === 'graded' && (s.totalScore !== undefined || s.testScore !== undefined)
@@ -6641,11 +6878,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     ) : (
                       <>
                         <div className="space-y-0.5">
-                          <div className="flex items-center space-x-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <h5 className="font-bold text-sm">{st.name || 'Имя не выбрано'}</h5>
                             <span className="text-[10px] text-sky-400 font-mono bg-sky-500/10 px-1.5 py-0.5 rounded">
                               {st.telegramHandle || `@${st.login}`}
                             </span>
+                            {st.isTrial && (
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                                Кемп / Триал · {isTrialExpired(st) ? 'истёк' : formatTrialRemaining(st.trialExpiresAt)} · {(st.trialUnlockedWebinarIds || []).length}/2 ур.
+                              </span>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -6698,7 +6940,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           </div>
                         </div>
 
-                        <div className="flex items-center space-x-2">
+                        <div className="flex flex-wrap items-center justify-end gap-2">
                           <div className="text-right mr-1">
                             <span className={`text-sm font-extrabold ${stSubs.length > 0 ? 'text-emerald-400' : 'text-slate-400'}`}>
                               {avgScoreDisplay}
@@ -6707,6 +6949,21 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               {stSubs.length > 0 ? 'Средний балл' : 'Нет оценок'}
                             </p>
                           </div>
+
+                          {st.isTrial && (
+                            <button
+                              type="button"
+                              disabled={convertingStudentId === st.id}
+                              onClick={() => handleConvertTrialStudent(st.id)}
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[10px] transition-colors flex items-center space-x-1 shadow-sm"
+                              title="Убрать триальные ограничения и перевести на основной тариф"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>
+                                {convertingStudentId === st.id ? 'Перевод...' : 'Перевести на полный доступ'}
+                              </span>
+                            </button>
+                          )}
 
                           {st.isFirstLogin || !st.password ? (
                             <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold text-[10px]">
@@ -6726,7 +6983,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               setAccessModalStudent(st);
                               setSelectedAccessMonths(st.accessibleMonths || []);
                             }}
-                            className="px-2.5 py-1.5 rounded-lg bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 font-bold text-[10px] border border-sky-500/30 transition-colors flex items-center space-x-1 ml-2"
+                            className="px-2.5 py-1.5 rounded-lg bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 font-bold text-[10px] border border-sky-500/30 transition-colors flex items-center space-x-1"
                           >
                             <Lock className="w-3.5 h-3.5" />
                             <span className="hidden sm:inline">Доступы</span>
@@ -6735,7 +6992,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           <button
                             type="button"
                             onClick={() => handleTriggerDeleteStudent(st.id, st.name)}
-                            className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors ml-1"
+                            className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
                             title="Удалить ученика (с возможностью отмены)"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -6747,6 +7004,397 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 );
               })
             )}
+          </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* ================= TAB: CAMP / TRIAL SETTINGS ================= */}
+      {adminTab === 'camp_settings' && (
+        <div className="space-y-4">
+          {/* Invite Link Card */}
+          <div
+            className={`p-5 rounded-2xl border space-y-3 ${
+              isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
+            }`}
+          >
+            <div className="flex items-center space-x-3 border-b border-slate-700/50 pb-3">
+              <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center border border-sky-500/30">
+                <Link2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm">Настройка Кемпа / Триала (3 дня, 2 урока)</h3>
+                <p className="text-xs text-slate-400">
+                  Отдельная ссылка для бесплатной регистрации новых учеников без сбора телефона или Telegram
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                readOnly
+                value={campInviteUrl}
+                onFocus={(e) => e.currentTarget.select()}
+                className={`flex-1 px-3 py-2.5 rounded-xl text-xs font-mono border ${
+                  isDarkMode
+                    ? 'bg-[#17212b] border-slate-700 text-sky-300'
+                    : 'bg-slate-50 border-slate-300 text-slate-800'
+                }`}
+              />
+              <button
+                type="button"
+                onClick={handleCopyCampLink}
+                className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center space-x-2 transition-all shrink-0 ${
+                  campLinkCopied
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-sky-500 hover:bg-sky-600 text-white shadow-md'
+                }`}
+              >
+                {campLinkCopied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                <span>{campLinkCopied ? 'Ссылка скопирована!' : 'Скопировать ссылку для Кемпа'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Offer Editor Card */}
+          <div
+            className={`p-5 rounded-2xl border space-y-4 ${
+              isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
+            }`}
+          >
+            <div className="flex items-center space-x-3 border-b border-slate-700/50 pb-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/30">
+                <Sparkles className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm">Финальный оффер после 72 часов (или лимита 2/2)</h3>
+                <p className="text-xs text-slate-400">
+                  Редактируется под текущий месяц курса и сохраняется в PostgreSQL
+                </p>
+              </div>
+            </div>
+
+            <form onSubmit={handleSaveCampOffer} className="space-y-3.5 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-300 block">
+                    Месяц или название потока:
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={campOfferDraft.courseMonth}
+                    onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, courseMonth: e.target.value }))}
+                    placeholder="Например: Майский интенсив 2026"
+                    className={`w-full p-2.5 rounded-xl border text-xs ${
+                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                    }`}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-300 block">
+                    Цена участия:
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={campOfferDraft.price}
+                    onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, price: e.target.value }))}
+                    placeholder="Например: 3 490 ₽ / мес"
+                    className={`w-full p-2.5 rounded-xl border text-xs ${
+                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-300 block">
+                  Заголовок экрана оффера:
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={campOfferDraft.headline}
+                  onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, headline: e.target.value }))}
+                  placeholder="Например: Твой 3-дневный бесплатный доступ к Кемпу завершён"
+                  className={`w-full p-2.5 rounded-xl border text-xs ${
+                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                  }`}
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-300 block">
+                  Текст предложения и бонусы для участников Кемпа:
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={campOfferDraft.description}
+                  onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, description: e.target.value }))}
+                  placeholder="Опишите, что входит в полный доступ и какие бонусы получает ученик..."
+                  className={`w-full p-2.5 rounded-xl border text-xs leading-relaxed resize-y ${
+                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                  }`}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-300 block">
+                    Текст на кнопке:
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={campOfferDraft.buttonText}
+                    onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, buttonText: e.target.value }))}
+                    placeholder="Например: Открыть полный доступ"
+                    className={`w-full p-2.5 rounded-xl border text-xs ${
+                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                    }`}
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className={`font-semibold block ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                    Ссылка на оплату или в Telegram (https:// или tg://):
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={campOfferDraft.buttonUrl}
+                    onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, buttonUrl: e.target.value }))}
+                    placeholder="https://t.me/angelina_ege"
+                    className={`w-full p-2.5 rounded-xl border text-xs font-mono ${
+                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              {/* Расписание на будущий месяц (загрузка фото через POST /api/upload) */}
+              <div
+                className={`p-4 rounded-2xl border space-y-3 ${
+                  isDarkMode ? 'bg-[#17212b] border-slate-700/80' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className={`font-bold text-xs ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                      Расписание на будущий месяц
+                    </h4>
+                    <p className={`text-[11px] ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                      Картинка с расписанием отобразится ученику в карточке рядом с составом курса и откроется на весь экран по клику
+                    </p>
+                  </div>
+                </div>
+
+                <input
+                  ref={scheduleFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleScheduleImageSelect}
+                  className="hidden"
+                />
+
+                {campOfferDraft.scheduleImageUrl ? (
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5">
+                    <div
+                      className={`w-full sm:w-44 h-28 rounded-xl border overflow-hidden flex items-center justify-center shrink-0 ${
+                        isDarkMode ? 'bg-[#0f1721] border-slate-700' : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      <img
+                        src={campOfferDraft.scheduleImageUrl}
+                        alt="Мини-превью расписания"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={scheduleUploadState === 'uploading'}
+                        onClick={() => scheduleFileInputRef.current?.click()}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors disabled:opacity-50 ${
+                          isDarkMode
+                            ? 'bg-[#1e2c3a] border-slate-600 hover:border-sky-400 text-slate-200'
+                            : 'bg-white border-slate-300 hover:border-sky-500 text-slate-800'
+                        }`}
+                      >
+                        <UploadCloud className="w-3.5 h-3.5 text-sky-400" />
+                        <span>{scheduleUploadState === 'uploading' ? 'Загрузка...' : 'Заменить фото'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={scheduleUploadState === 'uploading'}
+                        onClick={handleRemoveScheduleImage}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors disabled:opacity-50 ${
+                          isDarkMode
+                            ? 'bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20 text-rose-300'
+                            : 'bg-rose-50 border-rose-200 hover:bg-rose-100 text-rose-700'
+                        }`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Удалить фото</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={scheduleUploadState === 'uploading'}
+                    onClick={() => scheduleFileInputRef.current?.click()}
+                    className={`w-full py-4 px-4 rounded-xl border border-dashed flex flex-col items-center justify-center gap-1.5 transition-colors disabled:opacity-50 ${
+                      isDarkMode
+                        ? 'border-slate-600 hover:border-sky-400 bg-[#0f1721]/60 text-slate-300'
+                        : 'border-slate-300 hover:border-sky-500 bg-white text-slate-700'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 font-semibold text-xs">
+                      <ImageIcon className="w-4 h-4 text-sky-400" />
+                      <span>
+                        {scheduleUploadState === 'uploading'
+                          ? 'Загружаем расписание на сервер...'
+                          : 'Загрузить фото расписания (PNG, JPG, WebP)'}
+                      </span>
+                    </div>
+                    <span className={`text-[11px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                      Файл загружается через сервер и сразу сохраняется в базе
+                    </span>
+                  </button>
+                )}
+
+                {scheduleUploadError && (
+                  <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-medium">
+                    {scheduleUploadError}
+                  </div>
+                )}
+              </div>
+
+              {/* Конструктор списка «Что внутри курса» */}
+              <div
+                className={`p-4 rounded-2xl border space-y-3 ${
+                  isDarkMode ? 'bg-[#17212b] border-slate-700/80' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className={`font-bold text-xs ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                      Что внутри курса (список преимуществ)
+                    </h4>
+                    <p className={`text-[11px] ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                      У каждого пункта задаётся заголовок и пояснение для ученика
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {(campOfferDraft.features || []).length === 0 && (
+                      <button
+                        type="button"
+                        onClick={handleResetDefaultCampFeatures}
+                        className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
+                          isDarkMode
+                            ? 'bg-[#1e2c3a] border-slate-600 hover:border-slate-500 text-slate-300'
+                            : 'bg-white border-slate-300 hover:bg-slate-100 text-slate-700'
+                        }`}
+                      >
+                        Вернуть базовые пункты
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleAddCampFeature}
+                      className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 font-bold text-xs flex items-center gap-1.5 transition-colors"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Добавить пункт</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  {(campOfferDraft.features || []).map((feat, idx) => (
+                    <div
+                      key={feat.id}
+                      className={`p-3 rounded-xl border flex items-start gap-2.5 ${
+                        isDarkMode ? 'bg-[#0f1721] border-slate-700/80' : 'bg-white border-slate-200'
+                      }`}
+                    >
+                      <span
+                        className={`w-6 h-6 rounded-lg text-[11px] font-bold flex items-center justify-center shrink-0 mt-1 tabular-nums ${
+                          isDarkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {idx + 1}
+                      </span>
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={feat.title}
+                          onChange={(e) => handleUpdateCampFeature(feat.id, 'title', e.target.value)}
+                          placeholder="Заголовок пункта (напр.: Мини-группы 5–6 человек)"
+                          className={`w-full p-2 rounded-lg border text-xs font-semibold ${
+                            isDarkMode
+                              ? 'bg-[#17212b] border-slate-700 text-white placeholder:text-slate-500'
+                              : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          value={feat.description}
+                          onChange={(e) => handleUpdateCampFeature(feat.id, 'description', e.target.value)}
+                          placeholder="Описание (напр.: Живые вебинары с Ангелиной и поддержка в чате)"
+                          className={`w-full p-2 rounded-lg border text-xs ${
+                            isDarkMode
+                              ? 'bg-[#17212b] border-slate-700 text-slate-200 placeholder:text-slate-500'
+                              : 'bg-slate-50 border-slate-300 text-slate-800 placeholder:text-slate-400'
+                          }`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCampFeature(feat.id)}
+                        aria-label={`Удалить пункт ${idx + 1}`}
+                        className={`p-2 rounded-lg transition-colors shrink-0 ${
+                          isDarkMode
+                            ? 'text-slate-400 hover:text-rose-400 hover:bg-rose-500/10'
+                            : 'text-slate-500 hover:text-rose-600 hover:bg-rose-50'
+                        }`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {campSaveError && (
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+                  {campSaveError}
+                </div>
+              )}
+
+              {campSaveState === 'saved' && (
+                <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold flex items-center space-x-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span>Настройки оффера сохранены в базе и сразу обновились для всех участников Кемпа!</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={campSaveState === 'saving' || scheduleUploadState === 'uploading'}
+                className="w-full py-3 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center space-x-2 transition-all"
+              >
+                <CheckCircle className="w-4 h-4" />
+                <span>{campSaveState === 'saving' ? 'Сохраняем...' : 'Сохранить настройки Кемпа'}</span>
+              </button>
+            </form>
           </div>
         </div>
       )}

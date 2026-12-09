@@ -31,4 +31,10 @@ export {
   fetchDbStatus,
   triggerFirebaseMigration,
   refreshAllApiChannels,
+  fetchTrialOfferSettings,
+  saveTrialOfferSettingsApi,
+  registerTrialStudentApi,
+  loginTrialStudentApi,
+  unlockTrialWebinarApi,
+  convertTrialStudentToFullApi,
 } from './api';

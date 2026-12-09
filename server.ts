@@ -1,6 +1,7 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
+import multer from "multer";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import { initializeApp, getApps } from "firebase/app";
@@ -36,6 +37,13 @@ import {
   deleteNotification,
   upsertUploadedFile,
   getUploadedFileByName,
+  DEFAULT_TRIAL_OFFER,
+  getTrialOfferSettings,
+  saveTrialOfferSettings,
+  registerTrialStudent,
+  authenticateStudent,
+  unlockTrialWebinar,
+  convertTrialStudentToFull,
 } from "./server/postgres";
 import { migrateFirestoreToPostgres, runAutoMigrationIfEmpty } from "./server/migrateFromFirestore";
 
@@ -44,7 +52,16 @@ dotenv.config();
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.json({ limit: "25mb" }));
+// Allow large payloads (>= 25 MB; 50 MB covers base64 inflation for 25+ MB .m4a recordings)
+app.use(express.json({ limit: "50mb" }));
+app.use(express.urlencoded({ limit: "50mb", extended: true }));
+
+const uploadMiddleware = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 50 * 1024 * 1024, // 50 MB limit
+  },
+});
 
 // Uploads directory configuration for storing files (PDFs, docs, homework materials)
 const uploadsDir = path.join(process.cwd(), "public", "uploads");
@@ -254,62 +271,96 @@ app.get("/uploads/:fileName", async (req, res, next) => {
   return res.status(404).json({ error: "File not found", fileName });
 });
 
-// File Upload Endpoint: Saves locally AND into PostgreSQL (does not touch Firestore)
-app.post("/api/upload-file", async (req, res) => {
+// Helper: Persist uploaded buffer to disk + PostgreSQL
+async function saveUploadedBuffer(originalName: string, buffer: Buffer) {
+  const safeName = (originalName || "audio.m4a").replace(/[^a-zA-Z0-9._\-а-яА-ЯёЁ]/g, "_");
+  const ext = path.extname(safeName) || ".bin";
+  const baseWithoutExt = path.basename(safeName, ext);
+  const uniqueFileName = `${Date.now()}_${baseWithoutExt.slice(0, 40)}${ext}`;
+  const filePath = path.join(uploadsDir, uniqueFileName);
+
+  let finalBuffer = buffer;
+
+  // 1. Write to local disk cache
+  await fs.promises.writeFile(filePath, finalBuffer);
+
+  // If webm audio, fix missing Duration metadata via ffmpeg remux
+  if (ext.toLowerCase() === ".webm") {
+    try {
+      const tmpPath = `${filePath}_fixed.webm`;
+      const { execFileSync } = await import("child_process");
+      execFileSync("ffmpeg", ["-y", "-i", filePath, "-c", "copy", tmpPath], { stdio: "ignore" });
+      if (fs.existsSync(tmpPath)) {
+        finalBuffer = await fs.promises.readFile(tmpPath);
+        await fs.promises.writeFile(filePath, finalBuffer);
+        fs.unlinkSync(tmpPath);
+        console.log(`[Upload] Remuxed webm audio ${uniqueFileName} with proper duration metadata.`);
+      }
+    } catch (remuxErr) {
+      console.warn("[Upload] Could not remux webm file:", remuxErr);
+    }
+  }
+
+  // 2. Persist to PostgreSQL for durability across container restarts
+  const finalBase64 = finalBuffer.toString("base64");
+  await persistFileToPostgres(uniqueFileName, originalName || uniqueFileName, finalBase64, finalBuffer.length);
+
+  const publicUrl = `/uploads/${encodeURIComponent(uniqueFileName)}`;
+  return {
+    success: true,
+    url: publicUrl,
+    fileName: originalName || uniqueFileName,
+    sizeBytes: finalBuffer.length,
+    size: (finalBuffer.length / (1024 * 1024)).toFixed(1) + " МБ",
+  };
+}
+
+// Shared upload handler supporting both multipart/form-data (multer) and JSON base64
+async function handleFileUploadRequest(req: express.Request, res: express.Response) {
   try {
-    const { fileName, base64 } = req.body;
-    if (!base64) {
-      return res.status(400).json({ success: false, error: "Нет данных файла" });
+    const uploadedFiles = (req as any).files as Express.Multer.File[] | undefined;
+    const multipartFile = uploadedFiles?.[0] || (req as any).file;
+
+    if (multipartFile && multipartFile.buffer) {
+      const rawName = (req.body?.fileName as string) || multipartFile.originalname || "voice.m4a";
+      const result = await saveUploadedBuffer(rawName, multipartFile.buffer);
+      return res.json(result);
     }
 
-    const safeName = (fileName || "material.pdf").replace(/[^a-zA-Z0-9._\-а-яА-ЯёЁ]/g, "_");
-    const ext = path.extname(safeName) || ".bin";
-    const baseWithoutExt = path.basename(safeName, ext);
-    const uniqueFileName = `${Date.now()}_${baseWithoutExt.slice(0, 40)}${ext}`;
-    const filePath = path.join(uploadsDir, uniqueFileName);
+    const { fileName, base64 } = req.body || {};
+    if (!base64 || typeof base64 !== "string") {
+      return res.status(400).json({ success: false, error: "Нет данных файла для загрузки" });
+    }
 
     const base64Data = base64.includes("base64,") ? base64.split("base64,")[1] : base64;
     const buffer = Buffer.from(base64Data, "base64");
-
-    let finalBuffer = buffer;
-    let finalBase64 = base64Data;
-
-    // 1. Write to local disk cache
-    await fs.promises.writeFile(filePath, finalBuffer);
-
-    // If webm audio, fix missing Duration metadata via ffmpeg remux
-    if (ext.toLowerCase() === ".webm") {
-      try {
-        const tmpPath = `${filePath}_fixed.webm`;
-        const { execSync } = await import("child_process");
-        execSync(`ffmpeg -y -i "${filePath}" -c copy "${tmpPath}" 2>/dev/null`);
-        if (fs.existsSync(tmpPath)) {
-          finalBuffer = await fs.promises.readFile(tmpPath);
-          await fs.promises.writeFile(filePath, finalBuffer);
-          fs.unlinkSync(tmpPath);
-          finalBase64 = finalBuffer.toString("base64");
-          console.log(`[Upload] Remuxed webm audio ${uniqueFileName} with proper duration metadata.`);
-        }
-      } catch (remuxErr) {
-        console.warn("[Upload] Could not remux webm file:", remuxErr);
-      }
-    }
-
-    // 2. Persist to PostgreSQL for durability across container restarts
-    await persistFileToPostgres(uniqueFileName, fileName || uniqueFileName, finalBase64, finalBuffer.length);
-
-    const publicUrl = `/uploads/${encodeURIComponent(uniqueFileName)}`;
-    return res.json({
-      success: true,
-      url: publicUrl,
-      fileName: fileName || uniqueFileName,
-      sizeBytes: finalBuffer.length,
-      size: (finalBuffer.length / (1024 * 1024)).toFixed(1) + " МБ",
-    });
+    const result = await saveUploadedBuffer(fileName || "material.pdf", buffer);
+    return res.json(result);
   } catch (err: any) {
     console.error("Upload file error:", err);
     return res.status(500).json({ success: false, error: "Ошибка сохранения файла", details: err.message });
   }
+}
+
+// Primary upload endpoint (multipart or JSON) & legacy /api/upload-file alias
+app.post("/api/upload", uploadMiddleware.any(), handleFileUploadRequest);
+app.post("/api/upload-file", uploadMiddleware.any(), handleFileUploadRequest);
+
+// Clean JSON error handler for Multer / JSON body limit errors
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err?.code === "LIMIT_FILE_SIZE" || err?.type === "entity.too.large" || err?.status === 413) {
+    return res.status(413).json({
+      success: false,
+      error: "Файл слишком большой. Максимальный размер — 50 МБ.",
+    });
+  }
+  if (err && err.name === "MulterError") {
+    return res.status(400).json({
+      success: false,
+      error: `Ошибка загрузки файла: ${err.message}`,
+    });
+  }
+  next(err);
 });
 
 // Explicit download endpoint with auto-recovery
@@ -476,6 +527,118 @@ app.delete("/api/db/students/:id", async (req, res) => {
   } catch (err: any) {
     console.error("DELETE /api/db/students/:id error:", err);
     return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+// ==================== TRIAL / CAMP & PLATFORM SETTINGS ====================
+
+app.get("/api/settings/trial-offer", async (req, res) => {
+  let db = getPgPool();
+  if (!db && isPostgresConfigured()) {
+    db = await initPostgres();
+  }
+  if (!db) {
+    return res.json({ settings: DEFAULT_TRIAL_OFFER });
+  }
+  try {
+    const settings = await getTrialOfferSettings(db);
+    return res.json({ settings });
+  } catch (err: any) {
+    console.error("GET /api/settings/trial-offer error:", err);
+    return res.json({ settings: DEFAULT_TRIAL_OFFER });
+  }
+});
+
+app.put("/api/settings/trial-offer", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const settings = await saveTrialOfferSettings(db, req.body || {});
+    return res.json({ settings });
+  } catch (err: any) {
+    console.error("PUT /api/settings/trial-offer error:", err);
+    const msg = err?.message || "Ошибка сохранения настроек оффера";
+    const status = msg.includes("Ссылка") || msg.includes("изображение") ? 400 : 500;
+    return res.status(status).json({ error: msg });
+  }
+});
+
+app.post("/api/trial/register", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const login = typeof req.body?.login === "string" ? req.body.login : (typeof req.body?.name === "string" ? req.body.name : "");
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    const result = await registerTrialStudent(db, login, password);
+    if (result.error || !result.student) {
+      return res.status(result.status || 400).json({
+        error: result.error || "Ошибка регистрации",
+        code: result.code,
+      });
+    }
+    return res.status(201).json({ item: result.student });
+  } catch (err: any) {
+    console.error("POST /api/trial/register error:", err);
+    return res.status(500).json({ error: err?.message || "Ошибка регистрации в Кемп" });
+  }
+});
+
+app.post("/api/trial/login", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const login = typeof req.body?.login === "string" ? req.body.login : "";
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
+    const result = await authenticateStudent(db, login, password);
+    if (result.error || !result.student) {
+      return res.status(result.status || 401).json({ error: result.error || "Ошибка входа" });
+    }
+    return res.json({ item: result.student });
+  } catch (err: any) {
+    console.error("POST /api/trial/login error:", err);
+    return res.status(500).json({ error: err?.message || "Ошибка авторизации" });
+  }
+});
+
+app.post("/api/trial/unlock-webinar", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const studentId = typeof req.body?.studentId === "string" ? req.body.studentId.trim() : "";
+    const webinarId = typeof req.body?.webinarId === "string" ? req.body.webinarId.trim() : "";
+    if (!studentId || !webinarId) {
+      return res.status(400).json({ error: "Не указан ученик или урок." });
+    }
+    const result = await unlockTrialWebinar(db, studentId, webinarId);
+    if (result.error || !result.student) {
+      return res.status(result.status || 403).json({
+        error: result.error || "Не удалось открыть урок",
+        code: result.code,
+      });
+    }
+    return res.json({ item: result.student, alreadyUnlocked: Boolean(result.alreadyUnlocked) });
+  } catch (err: any) {
+    console.error("POST /api/trial/unlock-webinar error:", err);
+    return res.status(500).json({ error: err?.message || "Ошибка открытия урока" });
+  }
+});
+
+app.post("/api/trial/convert-to-full", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const studentId = typeof req.body?.studentId === "string" ? req.body.studentId.trim() : "";
+    if (!studentId) {
+      return res.status(400).json({ error: "Не указан ID ученика." });
+    }
+    const updated = await convertTrialStudentToFull(db, studentId);
+    if (!updated) {
+      return res.status(404).json({ error: "Ученик не найден." });
+    }
+    return res.json({ item: updated });
+  } catch (err: any) {
+    console.error("POST /api/trial/convert-to-full error:", err);
+    return res.status(500).json({ error: err?.message || "Ошибка перевода на полный доступ" });
   }
 });
 

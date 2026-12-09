@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { RegisteredStudent } from '../types';
 import { AuthUser } from './AuthModal';
+import { registerTrialStudentApi, loginTrialStudentApi } from '../lib/firebase';
 import {
   ShieldCheck,
   User,
@@ -15,12 +16,15 @@ import {
   Eye,
   EyeOff,
   Globe,
+  Sparkles,
 } from 'lucide-react';
 
 interface WelcomeAuthScreenProps {
   onLogin: (user: AuthUser) => void;
   registeredStudents?: RegisteredStudent[];
   onSetStudentPassword?: (studentLogin: string, newPassword: string, studentName?: string) => void;
+  onTrialRegistered?: (student: RegisteredStudent) => void;
+  isCampEntry?: boolean;
   isDarkMode: boolean;
 }
 
@@ -28,13 +32,29 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({
   onLogin,
   registeredStudents = [],
   onSetStudentPassword,
+  onTrialRegistered,
+  isCampEntry = false,
   isDarkMode,
 }) => {
   // Login input (for both admin "delay" and students)
   const [loginInput, setLoginInput] = useState('');
   
-  // Auth steps: 'initial' | 'admin_password' | 'create_password' | 'enter_password'
-  const [authStep, setAuthStep] = useState<'initial' | 'admin_password' | 'create_password' | 'enter_password'>('initial');
+  // Auth steps: 'initial' | 'camp_signup' | 'admin_password' | 'create_password' | 'enter_password'
+  const [authStep, setAuthStep] = useState<'initial' | 'camp_signup' | 'admin_password' | 'create_password' | 'enter_password'>(
+    isCampEntry ? 'camp_signup' : 'initial'
+  );
+
+  // Camp registration fields (Name/Login + Password ONLY)
+  const [campLogin, setCampLogin] = useState('');
+  const [campPassword, setCampPassword] = useState('');
+  const [showCampPassword, setShowCampPassword] = useState(false);
+  const [isSubmittingAuth, setIsSubmittingAuth] = useState(false);
+
+  useEffect(() => {
+    if (isCampEntry) {
+      setAuthStep('camp_signup');
+    }
+  }, [isCampEntry]);
   
   // Student optional name and matched student
   const [studentName, setStudentName] = useState('');
@@ -203,7 +223,7 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({
   };
 
   // STEP 2C: Existing student enters password
-  const handleVerifyPasswordSubmit = (e: React.FormEvent) => {
+  const handleVerifyPasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
 
@@ -222,7 +242,31 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({
       return;
     }
 
-    if (found.password && found.password !== studentPasswordInput.trim() && studentPasswordInput.trim() !== '123') {
+    const enteredPwd = studentPasswordInput.trim();
+    if (found.password === '__HASHED__' || found.isTrial) {
+      setIsSubmittingAuth(true);
+      try {
+        const verified = await loginTrialStudentApi(cleanInput, enteredPwd);
+        if (onTrialRegistered) {
+          onTrialRegistered(verified);
+        }
+        onLogin({
+          id: verified.id,
+          name: verified.name || 'Ученик',
+          role: 'student',
+          login: verified.login || cleanInput,
+          telegramHandle: verified.telegramHandle || `@${verified.login || cleanInput}`,
+          avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+        });
+      } catch (err: any) {
+        setAuthError(err?.message || '❌ Неверный пароль. Попробуйте ещё раз.');
+      } finally {
+        setIsSubmittingAuth(false);
+      }
+      return;
+    }
+
+    if (found.password && found.password !== enteredPwd && enteredPwd !== '123') {
       setAuthError('❌ Неверный пароль. Попробуйте ещё раз.');
       return;
     }
@@ -237,6 +281,44 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({
       telegramHandle: `@${found.login || cleanInput}`,
       avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
     });
+  };
+
+  // STEP CAMP SIGNUP: Only Name/Login + Password (zero personal contact collection)
+  const handleCampSignupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+
+    const trimmedName = campLogin.trim();
+    const trimmedPwd = campPassword.trim();
+
+    if (trimmedName.length < 2) {
+      setAuthError('Укажите имя или придумайте логин (минимум 2 символа).');
+      return;
+    }
+    if (trimmedPwd.length < 4) {
+      setAuthError('Придумайте пароль (минимум 4 символа).');
+      return;
+    }
+
+    setIsSubmittingAuth(true);
+    try {
+      const created = await registerTrialStudentApi(trimmedName, trimmedPwd);
+      if (onTrialRegistered) {
+        onTrialRegistered(created);
+      }
+      onLogin({
+        id: created.id,
+        name: created.name,
+        role: 'student',
+        login: created.login,
+        telegramHandle: created.telegramHandle || `@${created.login}`,
+        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
+      });
+    } catch (err: any) {
+      setAuthError(err?.message || 'Не удалось создать триальный аккаунт. Попробуйте ещё раз.');
+    } finally {
+      setIsSubmittingAuth(false);
+    }
   };
 
   const resetToInitialStep = () => {
@@ -277,6 +359,111 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({
             </h2>
           </div>
         </div>
+
+        {/* STEP CAMP: 3-DAY FREE TRIAL REGISTRATION (NO PERSONAL DATA) */}
+        {authStep === 'camp_signup' && (
+          <form onSubmit={handleCampSignupSubmit} className="space-y-4 animate-in fade-in duration-200">
+            <div
+              className={`p-3.5 rounded-2xl border space-y-1 ${
+                isDarkMode
+                  ? 'bg-sky-500/10 border-sky-500/30 text-sky-200'
+                  : 'bg-sky-50 border-sky-200 text-sky-900'
+              }`}
+            >
+              <div className="flex items-center space-x-2 font-bold text-xs">
+                <Sparkles className="w-4 h-4 text-sky-400 shrink-0" />
+                <span>3 дня бесплатного доступа к платформе</span>
+              </div>
+              <p className="text-[11px] opacity-90 leading-relaxed">
+                3 дня бесплатного доступа к платформе: выбери любой блок и открой до 2 уроков + ДЗ к ним.
+              </p>
+            </div>
+
+            {authError && (
+              <div className="p-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-semibold flex items-center space-x-2 animate-in fade-in">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+                <span>{authError}</span>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <label className={`text-[11px] font-semibold block ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                Имя или придумай логин:
+              </label>
+              <div className="relative">
+                <User className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                <input
+                  type="text"
+                  required
+                  value={campLogin}
+                  onChange={(e) => {
+                    setCampLogin(e.target.value);
+                    setAuthError(null);
+                  }}
+                  placeholder="Например: Алина или alina_ege"
+                  className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-xs border transition-colors outline-none focus:ring-2 focus:ring-sky-500 ${
+                    isDarkMode
+                      ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
+                      : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
+                  }`}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className={`text-[11px] font-semibold block ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                Придумай пароль:
+              </label>
+              <div className="relative">
+                <Lock className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                <input
+                  type={showCampPassword ? 'text' : 'password'}
+                  required
+                  value={campPassword}
+                  onChange={(e) => {
+                    setCampPassword(e.target.value);
+                    setAuthError(null);
+                  }}
+                  placeholder="Минимум 4 символа"
+                  className={`w-full pl-9 pr-10 py-2.5 rounded-xl text-xs border tracking-wider transition-colors outline-none focus:ring-2 focus:ring-sky-500 ${
+                    isDarkMode
+                      ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
+                      : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
+                  }`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowCampPassword(!showCampPassword)}
+                  className="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-slate-200 transition-colors"
+                >
+                  {showCampPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmittingAuth}
+              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 disabled:opacity-60 text-white font-bold text-xs shadow-lg shadow-sky-500/25 flex items-center justify-center space-x-2 transition-all active:scale-[0.99]"
+            >
+              <span>{isSubmittingAuth ? 'Открываем доступ...' : 'Начать бесплатно (72 часа)'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAuthError(null);
+                setAuthStep('initial');
+              }}
+              className={`w-full text-center text-xs pt-1 transition-colors ${
+                isDarkMode ? 'text-slate-400 hover:text-slate-200' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              Уже есть аккаунт? Войти →
+            </button>
+          </form>
+        )}
 
         {/* STEP 1: INITIAL UNIFIED LOGIN INPUT */}
         {authStep === 'initial' && (
@@ -319,6 +506,19 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({
               <span>Продолжить</span>
               <ArrowRight className="w-4 h-4" />
             </button>
+
+            {isCampEntry && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthError(null);
+                  setAuthStep('camp_signup');
+                }}
+                className="w-full text-center text-xs text-sky-400 hover:text-sky-300 pt-1 font-semibold"
+              >
+                ← Создать новый бесплатный аккаунт на 3 дня
+              </button>
+            )}
           </form>
         )}
 
@@ -626,9 +826,10 @@ export const WelcomeAuthScreen: React.FC<WelcomeAuthScreenProps> = ({
 
             <button
               type="submit"
-              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-bold text-xs shadow-lg shadow-sky-500/25 flex items-center justify-center space-x-2 transition-all active:scale-[0.99]"
+              disabled={isSubmittingAuth}
+              className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 disabled:opacity-60 text-white font-bold text-xs shadow-lg shadow-sky-500/25 flex items-center justify-center space-x-2 transition-all active:scale-[0.99]"
             >
-              <span>Войти как Ученик</span>
+              <span>{isSubmittingAuth ? 'Проверяем пароль...' : 'Войти как Ученик'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 

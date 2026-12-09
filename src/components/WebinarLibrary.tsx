@@ -10,7 +10,11 @@ import {
   X,
   Sparkles,
   CheckCircle2,
-  Filter,
+  Lock,
+  Unlock,
+  FileCheck2,
+  AlertCircle,
+  ArrowRight,
 } from 'lucide-react';
 
 interface WebinarLibraryProps {
@@ -20,6 +24,10 @@ interface WebinarLibraryProps {
   onNavigateToHomeworkItem?: (hwId: string) => void;
   isDarkMode: boolean;
   onSaveProgress?: (webinarId: string, positionSeconds: number) => void;
+  isTrialStudent?: boolean;
+  trialUnlockedWebinarIds?: string[];
+  onUnlockTrialWebinar?: (webinarId: string) => Promise<void>;
+  onOpenTrialOffer?: (reason?: 'limit_reached' | 'upgrade') => void;
 }
 
 export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
@@ -29,11 +37,64 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
   onNavigateToHomeworkItem,
   isDarkMode,
   onSaveProgress,
+  isTrialStudent = false,
+  trialUnlockedWebinarIds = [],
+  onUnlockTrialWebinar,
+  onOpenTrialOffer,
 }) => {
   const [selectedBlock, setSelectedBlock] = useState<BlockCategory | 'all'>('all');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedWebinar, setSelectedWebinar] = useState<Webinar | null>(null);
+  const [confirmUnlockWebinar, setConfirmUnlockWebinar] = useState<Webinar | null>(null);
+  const [isUnlocking, setIsUnlocking] = useState(false);
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+
+  const getLinkedHomework = (webinar: Webinar): Homework | undefined => {
+    if (webinar.linkedHomeworkId) {
+      const byLinked = homeworks.find((h) => h.id === webinar.linkedHomeworkId);
+      if (byLinked) return byLinked;
+    }
+    return homeworks.find((h) => h.webinarId === webinar.id);
+  };
+
+  const unlockedSet = new Set(trialUnlockedWebinarIds);
+  const unlockedWebinars = trialUnlockedWebinarIds
+    .map((id) => webinars.find((w) => w.id === id))
+    .filter((w): w is Webinar => Boolean(w));
+  const unlockedCount = unlockedWebinars.length;
+  const isTrialLimitReached = isTrialStudent && unlockedCount >= 2;
+
+  const handleCardClick = (webinar: Webinar) => {
+    if (!isTrialStudent || unlockedSet.has(webinar.id)) {
+      setSelectedWebinar(webinar);
+      return;
+    }
+    if (isTrialLimitReached) {
+      if (onOpenTrialOffer) {
+        onOpenTrialOffer('limit_reached');
+      }
+      return;
+    }
+    setUnlockError(null);
+    setConfirmUnlockWebinar(webinar);
+  };
+
+  const handleConfirmUnlock = async () => {
+    if (!confirmUnlockWebinar || !onUnlockTrialWebinar) return;
+    setIsUnlocking(true);
+    setUnlockError(null);
+    try {
+      await onUnlockTrialWebinar(confirmUnlockWebinar.id);
+      const opened = confirmUnlockWebinar;
+      setConfirmUnlockWebinar(null);
+      setSelectedWebinar(opened);
+    } catch (err: any) {
+      setUnlockError(err?.message || 'Не удалось открыть урок. Попробуйте ещё раз.');
+    } finally {
+      setIsUnlocking(false);
+    }
+  };
 
   const categories: { id: BlockCategory | 'all'; label: string }[] = [
     { id: 'all', label: 'Все блоки' },
@@ -111,6 +172,117 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
         </div>
       </div>
 
+      {/* Pinned Block for Trial Student: Мои открытые уроки (X из 2) */}
+      {isTrialStudent && (
+        <section
+          className={`p-4 rounded-2xl border space-y-3 ${
+            isDarkMode
+              ? 'bg-[#17212b] border-slate-700/80'
+              : 'bg-sky-50/70 border-sky-200'
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center space-x-2">
+              <div className="w-8 h-8 rounded-xl bg-sky-500/15 text-sky-500 flex items-center justify-center shrink-0">
+                <Unlock className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="font-bold text-sm">
+                  Мои открытые уроки ({unlockedCount} из 2)
+                </h3>
+                <p className={`text-[11px] ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                  {unlockedCount === 0
+                    ? 'Выбери любые 2 урока из блоков ниже — они и привязанные к ним ДЗ будут открыты все 3 дня.'
+                    : isTrialLimitReached
+                    ? 'Лимит 2 бесплатных уроков исчерпан — оформи полный доступ, чтобы открыть остальные уроки.'
+                    : `Можно открыть ещё ${2 - unlockedCount} бесплатный урок из любого блока.`}
+                </p>
+              </div>
+            </div>
+
+            {isTrialLimitReached && onOpenTrialOffer && (
+              <button
+                type="button"
+                onClick={() => onOpenTrialOffer('limit_reached')}
+                className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white font-bold text-xs shadow-sm transition-all"
+              >
+                Открыть полный доступ
+              </button>
+            )}
+          </div>
+
+          {unlockedWebinars.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {unlockedWebinars.map((w) => {
+                const linkedHw = getLinkedHomework(w);
+                return (
+                  <div
+                    key={w.id}
+                    className={`p-3.5 rounded-xl border flex flex-col justify-between gap-3 ${
+                      isDarkMode
+                        ? 'bg-[#1e2c3a] border-slate-700 text-white'
+                        : 'bg-white border-slate-200 text-slate-900'
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <span className="font-semibold text-sky-500 dark:text-sky-400">
+                          {w.block === 'speaking'
+                            ? '🗣 Устная часть'
+                            : w.block === 'writing'
+                            ? '✍️ Письмо'
+                            : w.block === 'grammar_vocabulary'
+                            ? '📚 Грамматика и лексика'
+                            : w.block === 'listening'
+                            ? '🎧 Аудирование'
+                            : w.block === 'free_webinars'
+                            ? '🎁 Бесплатный вебинар'
+                            : '📖 Чтение'}
+                        </span>
+                        <span className={`font-semibold ${linkedHw ? 'text-emerald-500' : 'text-slate-400'}`}>
+                          {linkedHw ? 'Есть ДЗ' : 'Без ДЗ'}
+                        </span>
+                      </div>
+                      <h4 className="font-bold text-xs sm:text-sm leading-snug line-clamp-2">
+                        {w.title}
+                      </h4>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedWebinar(w)}
+                        className="flex-1 py-2 px-3 rounded-lg bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                      >
+                        <Play className="w-3.5 h-3.5 fill-white" />
+                        <span>Смотреть урок</span>
+                      </button>
+
+                      {linkedHw && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (onNavigateToHomeworkItem) {
+                              onNavigateToHomeworkItem(linkedHw.id);
+                            } else if (onNavigateToTab) {
+                              onNavigateToTab('homeworks');
+                            }
+                          }}
+                          className="flex-1 py-2 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center justify-center space-x-1.5 transition-colors"
+                        >
+                          <FileCheck2 className="w-3.5 h-3.5" />
+                          <span>Перейти к ДЗ</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Search & Header Section */}
       <div className="space-y-3">
         {/* Search Bar */}
@@ -181,13 +353,20 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
               webinar.viewedPositionSeconds && webinar.durationSeconds
                 ? Math.min(100, Math.floor((webinar.viewedPositionSeconds / webinar.durationSeconds) * 100))
                 : 0;
+            const linkedHw = getLinkedHomework(webinar);
+            const isUnlocked = !isTrialStudent || unlockedSet.has(webinar.id);
+            const isLockedByLimit = isTrialStudent && !isUnlocked && isTrialLimitReached;
 
             return (
               <div
                 key={webinar.id}
-                onClick={() => setSelectedWebinar(webinar)}
+                onClick={() => handleCardClick(webinar)}
                 className={`group rounded-2xl border overflow-hidden transition-all cursor-pointer hover:shadow-lg ${
-                  isDarkMode
+                  isLockedByLimit
+                    ? isDarkMode
+                      ? 'bg-[#1a2430] border-slate-800 opacity-85 hover:border-amber-500/40'
+                      : 'bg-slate-50 border-slate-200 opacity-90 hover:border-amber-400'
+                    : isDarkMode
                     ? 'bg-[#1e2c3a] border-slate-800 hover:border-slate-700'
                     : 'bg-white border-slate-200 hover:border-sky-200'
                 }`}
@@ -197,20 +376,34 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
                   <img
                     src={webinar.thumbnailUrl}
                     alt={webinar.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className={`w-full h-full object-cover transition-transform duration-300 ${
+                      isLockedByLimit ? 'grayscale-[45%] brightness-75' : 'group-hover:scale-105'
+                    }`}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
 
-                  {/* Play Button Overlay */}
+                  {/* Play or Lock Overlay */}
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-12 h-12 rounded-full bg-sky-500/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-                      <Play className="w-6 h-6 ml-1 fill-white" />
-                    </div>
+                    {isUnlocked ? (
+                      <div className="w-12 h-12 rounded-full bg-sky-500/90 text-white flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
+                        <Play className="w-6 h-6 ml-1 fill-white" />
+                      </div>
+                    ) : isLockedByLimit ? (
+                      <div className="px-3 py-2 rounded-xl bg-black/80 text-amber-300 border border-amber-400/40 flex items-center space-x-1.5 text-xs font-bold shadow-lg">
+                        <Lock className="w-4 h-4 shrink-0" />
+                        <span>Лимит 2/2 исчерпан</span>
+                      </div>
+                    ) : (
+                      <div className="px-3 py-2 rounded-xl bg-black/75 text-white border border-white/25 flex items-center space-x-1.5 text-xs font-bold shadow-lg group-hover:bg-sky-600/90 group-hover:border-sky-400 transition-colors">
+                        <Lock className="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                        <span>Открыть урок</span>
+                      </div>
+                    )}
                   </div>
 
-                  {/* Category Pill */}
-                  <div className="absolute top-3 left-3">
-                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-md text-sky-400 border border-sky-400/30">
+                  {/* Category Label */}
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                    <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-md text-sky-300 border border-sky-400/30">
                       {webinar.block === 'speaking'
                         ? '🗣 Speaking'
                         : webinar.block === 'writing'
@@ -219,8 +412,19 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
                         ? '📚 Грам. и лексика'
                         : webinar.block === 'listening'
                         ? '🎧 Аудирование'
+                        : webinar.block === 'free_webinars'
+                        ? '🎁 Вебинар'
                         : '📖 Чтение'}
                     </span>
+                  </div>
+
+                  {/* Unlocked check or HW presence badge */}
+                  <div className="absolute top-3 right-3">
+                    {isTrialStudent && unlockedSet.has(webinar.id) ? (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600/90 text-white">
+                        Открыт
+                      </span>
+                    ) : null}
                   </div>
 
                   {/* Duration Badge */}
@@ -252,15 +456,27 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
                     {webinar.description}
                   </p>
 
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+                  {isLockedByLimit && (
+                    <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/25 text-[11px] font-semibold text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                      <span>Лимит 2 бесплатных уроков исчерпан — оформи полный доступ</span>
+                    </div>
+                  )}
+
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px] text-slate-400">
                     <span className="flex items-center space-x-1 text-slate-500 dark:text-slate-400">
                       <Clock className="w-3 h-3 text-sky-500" />
                       <span>{webinar.timecodes.length} таймкодов</span>
                     </span>
 
-                    <span className="flex items-center space-x-1 text-slate-500 dark:text-slate-400">
-                      <BookOpen className="w-3 h-3 text-emerald-500" />
-                      <span>{webinar.materials.length} PDF файла</span>
+                    <span
+                      className={`font-bold ${
+                        linkedHw
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-slate-400 dark:text-slate-500'
+                      }`}
+                    >
+                      {linkedHw ? 'Есть ДЗ' : 'Без ДЗ'}
                     </span>
 
                     {watchedPercent === 100 && (
@@ -277,6 +493,93 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
         </div>
       )}
 
+      {/* Confirmation Modal before unlocking a trial lesson */}
+      {confirmUnlockWebinar && (() => {
+        const linkedHw = getLinkedHomework(confirmUnlockWebinar);
+        const remainingAfter = Math.max(0, 2 - (unlockedCount + 1));
+        return (
+          <div className="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+            <div
+              className={`w-full max-w-md rounded-3xl p-6 shadow-2xl border space-y-4 ${
+                isDarkMode
+                  ? 'bg-[#1e2c3a] border-slate-700 text-white'
+                  : 'bg-white border-slate-200 text-slate-900'
+              }`}
+            >
+              <div className="flex items-start space-x-3">
+                <div className="w-11 h-11 rounded-2xl bg-sky-500/15 text-sky-500 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-6 h-6" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-extrabold text-base leading-snug">
+                    Открыть урок «{confirmUnlockWebinar.title}»?
+                  </h3>
+                  <p className={`text-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                    У тебя останется <strong>{remainingAfter} из 2</strong> бесплатных уроков.
+                  </p>
+                </div>
+              </div>
+
+              <div
+                className={`p-3 rounded-xl border text-xs leading-relaxed flex items-start space-x-2 ${
+                  linkedHw
+                    ? isDarkMode
+                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                    : isDarkMode
+                    ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                    : 'bg-amber-50 border-amber-200 text-amber-900'
+                }`}
+              >
+                {linkedHw ? (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                    <span>
+                      К этому уроку привязано ДЗ («{linkedHw.title}») — оно тоже откроется сразу после выбора.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                    <span>Внимание: к этому уроку нет ДЗ.</span>
+                  </>
+                )}
+              </div>
+
+              {unlockError && (
+                <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-semibold">
+                  {unlockError}
+                </div>
+              )}
+
+              <div className="flex items-center space-x-2.5 pt-1">
+                <button
+                  type="button"
+                  disabled={isUnlocking}
+                  onClick={() => setConfirmUnlockWebinar(null)}
+                  className={`flex-1 py-2.5 px-4 rounded-xl font-bold text-xs transition-colors ${
+                    isDarkMode
+                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  Отмена
+                </button>
+                <button
+                  type="button"
+                  disabled={isUnlocking}
+                  onClick={handleConfirmUnlock}
+                  className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 disabled:opacity-60 text-white font-bold text-xs shadow-lg flex items-center justify-center space-x-1.5 transition-all"
+                >
+                  <span>{isUnlocking ? 'Открываем...' : 'Открыть урок'}</span>
+                  {!isUnlocking && <ArrowRight className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {/* Modal Video Player */}
       {selectedWebinar && (
         <WebinarModal
@@ -284,11 +587,12 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
           onClose={() => setSelectedWebinar(null)}
           isDarkMode={isDarkMode}
           onSaveProgress={onSaveProgress}
-          linkedHomework={homeworks.find(h => h.id === selectedWebinar.linkedHomeworkId)}
+          linkedHomework={getLinkedHomework(selectedWebinar)}
           onNavigateToHomework={() => {
+            const linked = getLinkedHomework(selectedWebinar);
             setSelectedWebinar(null);
-            if (onNavigateToHomeworkItem && selectedWebinar.linkedHomeworkId) {
-              onNavigateToHomeworkItem(selectedWebinar.linkedHomeworkId);
+            if (onNavigateToHomeworkItem && linked) {
+              onNavigateToHomeworkItem(linked.id);
             } else if (onNavigateToTab) {
               onNavigateToTab('homeworks');
             }

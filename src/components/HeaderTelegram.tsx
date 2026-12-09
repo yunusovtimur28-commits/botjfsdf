@@ -36,6 +36,12 @@ interface HeaderTelegramProps {
   onClearAllNotifications?: () => void;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
+  trialInfo?: {
+    isTrial: boolean;
+    remainingLabel: string;
+    unlockedCount: number;
+    onOpenOffer: () => void;
+  };
 }
 
 export const HeaderTelegram: React.FC<HeaderTelegramProps> = ({
@@ -51,6 +57,7 @@ export const HeaderTelegram: React.FC<HeaderTelegramProps> = ({
   onClearAllNotifications,
   isDarkMode,
   onToggleDarkMode,
+  trialInfo,
 }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const unreadCount = notifications.filter((n) => !n.isRead).length;
@@ -189,6 +196,31 @@ export const HeaderTelegram: React.FC<HeaderTelegramProps> = ({
           )}
         </div>
       </div>
+
+      {/* 72-Hour Trial Countdown Banner */}
+      {isLoggedIn && trialInfo?.isTrial && (
+        <div
+          className={`border-t px-3.5 py-1.5 flex items-center justify-between gap-2 text-[11px] ${
+            isDarkMode
+              ? 'bg-[#0f1721]/90 border-slate-800 text-slate-200'
+              : 'bg-[#426a8c]/90 border-white/15 text-white'
+          }`}
+        >
+          <div className="flex items-center space-x-2 min-w-0 truncate">
+            <Clock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <span className="truncate font-medium">
+              Пробный доступ: <strong className="text-amber-300">{trialInfo.remainingLabel}</strong> · Уроки: <strong>{trialInfo.unlockedCount}/2</strong>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={trialInfo.onOpenOffer}
+            className="px-2.5 py-1 rounded-lg bg-sky-500 hover:bg-sky-600 text-white font-bold text-[10px] shrink-0 transition-colors"
+          >
+            Открыть полный доступ
+          </button>
+        </div>
+      )}
 
       {/* Notifications Drawer / Slide-over */}
       {showNotifications && (

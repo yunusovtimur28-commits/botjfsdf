@@ -25,12 +25,19 @@ interface DesktopLayoutProps {
   onNotificationRead: (id: string) => void;
   onDeleteNotification?: (id: string) => void;
   onClearAllNotifications?: () => void;
+  trialInfo?: {
+    isTrial: boolean;
+    remainingLabel: string;
+    unlockedCount: number;
+    onOpenOffer: () => void;
+  };
 }
 
 export const DesktopLayout: React.FC<DesktopLayoutProps> = ({
   children, isDarkMode, onToggleDarkMode, onForceMobile,
   activeTab, onSelectTab, currentUser, isLoggedIn, onLogout, pendingCount,
-  streakDays, notifications, onNotificationRead, onDeleteNotification, onClearAllNotifications
+  streakDays, notifications, onNotificationRead, onDeleteNotification, onClearAllNotifications,
+  trialInfo,
 }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
@@ -159,6 +166,42 @@ export const DesktopLayout: React.FC<DesktopLayoutProps> = ({
                </button>
              </div>
            </header>
+         )}
+
+         {isLoggedIn && trialInfo?.isTrial && (
+           <div
+             className={`px-8 py-2.5 border-b flex flex-wrap items-center justify-between gap-3 text-xs ${
+               isDarkMode
+                 ? 'bg-[#121c26] border-slate-800 text-slate-200'
+                 : 'bg-sky-50 border-sky-200 text-slate-800'
+             }`}
+           >
+             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+               <span className="inline-flex items-center gap-1.5 font-semibold">
+                 <Clock className="w-4 h-4 text-amber-500 shrink-0" />
+                 <span>
+                   Пробный доступ: осталось{' '}
+                   <strong className={isDarkMode ? 'text-amber-300' : 'text-amber-700'}>
+                     {trialInfo.remainingLabel}
+                   </strong>
+                 </span>
+               </span>
+               <span className={isDarkMode ? 'text-slate-500' : 'text-slate-300'}>•</span>
+               <span className="font-semibold">
+                 Открыто уроков:{' '}
+                 <strong className={isDarkMode ? 'text-sky-400' : 'text-sky-700'}>
+                   {trialInfo.unlockedCount} из 2
+                 </strong>
+               </span>
+             </div>
+             <button
+               type="button"
+               onClick={trialInfo.onOpenOffer}
+               className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white font-bold text-xs shadow-sm transition-all"
+             >
+               Открыть полный доступ
+             </button>
+           </div>
          )}
          
          <div className="flex-1 overflow-y-auto p-4 sm:p-8">

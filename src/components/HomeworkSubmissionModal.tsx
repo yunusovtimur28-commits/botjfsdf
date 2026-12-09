@@ -27,8 +27,7 @@ import {
 } from 'lucide-react';
 import { formatSeconds } from '../lib/dateUtils';
 import {
-  uploadBlobToServer,
-  uploadBlobWithBase64,
+  uploadAudioToServer,
   uploadFileToServer,
   getSupportedAudioMimeType,
 } from '../lib/fileUpload';
@@ -37,7 +36,7 @@ interface HomeworkSubmissionModalProps {
   homework: Homework;
   existingSubmission?: Submission;
   onClose: () => void;
-  onSubmit: (submissionData: Partial<Submission>) => void;
+  onSubmit: (submissionData: Partial<Submission>) => Promise<void> | void;
   isDarkMode: boolean;
   currentUserName: string;
   currentUserLogin?: string;
@@ -45,6 +44,9 @@ interface HomeworkSubmissionModalProps {
   isSubmissionBlocked?: boolean;
   blockedReason?: string;
 }
+
+const isPersistentUrl = (url?: string | null): boolean =>
+  Boolean(url && typeof url === 'string' && url.trim() && !url.startsWith('blob:') && !url.startsWith('data:'));
 
 // Умный счетчик слов по правилам ФИПИ (ЕГЭ)
 const countEgeWords = (text: string): number => {
@@ -87,6 +89,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
   const tasksDraftKey = `hw_tasks_draft_${homework.id}_${currentUserName}`;
   const egeDraftKey = `hw_ege_draft_${homework.id}_${currentUserName}`;
   const egeCheckedKey = `hw_ege_checked_${homework.id}_${currentUserName}`;
+  const speakingDraftKey = `hw_speaking_draft_${homework.id}_${currentUserName}`;
 
   // Test state
   const [testAnswers, setTestAnswers] = useState<Record<string, string>>(
@@ -102,16 +105,32 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [showMissingAudioConfirm, setShowMissingAudioConfirm] = useState(false);
 
+  // Submission error & loading states (never silently close on failure)
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const lastSubmitRetryRef = useRef<(() => Promise<void>) | null>(null);
+
   // Audio Recording state for Speaking
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
-  const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(
-    existingSubmission?.speakingAudioUrl || null
-  );
+  const [isMainAudioUploading, setIsMainAudioUploading] = useState(false);
+  const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(() => {
+    if (existingSubmission?.speakingAudioUrl) return existingSubmission.speakingAudioUrl;
+    if (!isSubmissionBlocked) {
+      try {
+        const savedUrl = localStorage.getItem(speakingDraftKey);
+        if (isPersistentUrl(savedUrl)) return savedUrl;
+      } catch {
+        // ignore
+      }
+    }
+    return null;
+  });
   const [recordedAudioBase64, setRecordedAudioBase64] = useState<string | null>(
     existingSubmission?.speakingAudioBase64 || null
   );
   const [audioError, setAudioError] = useState<string | null>(null);
+  const pendingMainAudioRef = useRef<{ blob: Blob | File; fileName: string } | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<any>(null);
@@ -184,7 +203,21 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
         const saved = localStorage.getItem(tasksDraftKey);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed) initial = parsed;
+          if (parsed && typeof parsed === 'object') {
+            const sanitized: Record<string, any> = {};
+            Object.entries(parsed).forEach(([k, v]: [string, any]) => {
+              if (!v) return;
+              sanitized[k] = {
+                ...v,
+                voiceAudioUrl: isPersistentUrl(v.voiceAudioUrl) ? v.voiceAudioUrl : undefined,
+                voiceAudioBase64: undefined,
+                imageUrls: Array.isArray(v.imageUrls)
+                  ? v.imageUrls.filter((u: string) => isPersistentUrl(u))
+                  : undefined,
+              };
+            });
+            initial = sanitized;
+          }
         }
       } catch (e) {
         console.error('Error parsing tasks draft', e);
@@ -462,12 +495,26 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
     return () => clearTimeout(timeoutId);
   }, [egeChecked, egeCheckedKey, existingSubmission, isSubmissionBlocked]);
 
-  // Autosave multi-task answers draft (excluding temporary Blob URLs) (Debounced)
+  // Autosave standalone speaking audio URL draft (short server URL only, never blob/base64)
+  useEffect(() => {
+    if (isSubmissionBlocked || existingSubmission?.status === 'graded' || existingSubmission?.status === 'pending') return;
+    try {
+      if (isPersistentUrl(recordedAudioUrl)) {
+        localStorage.setItem(speakingDraftKey, recordedAudioUrl!);
+      } else {
+        localStorage.removeItem(speakingDraftKey);
+      }
+    } catch (e) {
+      console.error('Error saving speaking URL draft', e);
+    }
+  }, [recordedAudioUrl, speakingDraftKey, existingSubmission, isSubmissionBlocked]);
+
+  // Autosave multi-task answers draft (storing only short persistent URLs, never blob/base64)
   useEffect(() => {
     if (isSubmissionBlocked || existingSubmission?.status === 'graded' || existingSubmission?.status === 'pending') return;
     const timeoutId = setTimeout(() => {
       try {
-        const cleanAnswers: Record<string, { textAnswer?: string; selectedOptionIndex?: number; egeAnswers?: Record<string, string>; gapInputs?: string[]; qnaInputs?: Record<string, string> }> = {};
+        const cleanAnswers: Record<string, any> = {};
         Object.entries(taskAnswers || {}).forEach(([taskId, ans]: [string, any]) => {
           if (ans) {
             cleanAnswers[taskId] = {
@@ -476,6 +523,13 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
               egeAnswers: ans.egeAnswers,
               gapInputs: ans.gapInputs,
               qnaInputs: ans.qnaInputs,
+              matchHeadingsInputs: ans.matchHeadingsInputs,
+              sentenceGapsInputs: ans.sentenceGapsInputs,
+              listeningMatchInputs: ans.listeningMatchInputs,
+              voiceAudioUrl: isPersistentUrl(ans.voiceAudioUrl) ? ans.voiceAudioUrl : undefined,
+              imageUrls: Array.isArray(ans.imageUrls)
+                ? ans.imageUrls.filter((u: string) => isPersistentUrl(u))
+                : undefined,
             };
           }
         });
@@ -483,7 +537,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
       } catch (e) {
         console.error('Error saving tasks draft', e);
       }
-    }, 1000);
+    }, 600);
     return () => clearTimeout(timeoutId);
   }, [taskAnswers, tasksDraftKey, existingSubmission, isSubmissionBlocked]);
 
@@ -492,6 +546,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
   const [studentRecordingSeconds, setStudentRecordingSeconds] = useState<number>(0);
   const [taskAudioErrors, setTaskAudioErrors] = useState<Record<string, string>>({});
   const [taskAudioUploading, setTaskAudioUploading] = useState<Record<string, boolean>>({});
+  const pendingTaskAudioRef = useRef<Record<string, { blob: Blob | File; fileName: string }>>({});
 
   useEffect(() => {
     let interval: any;
@@ -504,6 +559,43 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
     }
     return () => clearInterval(interval);
   }, [recordingTaskId]);
+
+  const uploadTaskAudio = async (taskId: string, blobOrFile: Blob | File, fileName: string) => {
+    pendingTaskAudioRef.current[taskId] = { blob: blobOrFile, fileName };
+    setTaskAudioErrors((prev) => {
+      const next = { ...prev };
+      delete next[taskId];
+      return next;
+    });
+    setSubmitError(null);
+    setTaskAudioUploading((prev) => ({ ...prev, [taskId]: true }));
+    try {
+      const res = await uploadAudioToServer(blobOrFile, fileName);
+      delete pendingTaskAudioRef.current[taskId];
+      setTaskAnswers((prev) => ({
+        ...prev,
+        [taskId]: {
+          ...prev[taskId],
+          voiceAudioUrl: res.url,
+          voiceAudioBase64: undefined,
+        },
+      }));
+    } catch (uploadErr: any) {
+      console.error('Failed to upload task voice audio:', uploadErr);
+      setTaskAudioErrors((prev) => ({
+        ...prev,
+        [taskId]: uploadErr?.message || 'Не удалось загрузить аудиозапись на сервер. Проверьте интернет и нажмите «Попробовать снова».',
+      }));
+    } finally {
+      setTaskAudioUploading((prev) => ({ ...prev, [taskId]: false }));
+    }
+  };
+
+  const retryTaskAudioUpload = async (taskId: string) => {
+    const pending = pendingTaskAudioRef.current[taskId];
+    if (!pending) return;
+    await uploadTaskAudio(taskId, pending.blob, pending.fileName);
+  };
 
   const startTaskStudentRecording = async (taskId: string) => {
     // Clear previous error for this task
@@ -549,35 +641,11 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
         const ext = actualMime.includes('webm') ? 'webm' : actualMime.includes('mp4') || actualMime.includes('aac') ? 'm4a' : 'mp3';
         const blob = new Blob(chunks, { type: actualMime });
 
-        // Immediate preview URL
-        const tempLocalUrl = URL.createObjectURL(blob);
-        setTaskAnswers((prev) => ({
-          ...prev,
-          [taskId]: { ...prev[taskId], voiceAudioUrl: tempLocalUrl },
-        }));
-
         stream.getTracks().forEach((track) => track.stop());
         setRecordingTaskId(null);
 
-        // Upload persistently to server & save base64 backup
-        setTaskAudioUploading((prev) => ({ ...prev, [taskId]: true }));
-        try {
-          const res = await uploadBlobWithBase64(blob, `student_voice_${taskId}_${Date.now()}.${ext}`);
-          if (res.url) {
-            setTaskAnswers((prev) => ({
-              ...prev,
-              [taskId]: {
-                ...prev[taskId],
-                voiceAudioUrl: res.url,
-                voiceAudioBase64: res.base64 && res.base64.length < 800000 ? res.base64 : undefined,
-              },
-            }));
-          }
-        } catch (uploadErr) {
-          console.warn('Failed to upload task voice recording:', uploadErr);
-        } finally {
-          setTaskAudioUploading((prev) => ({ ...prev, [taskId]: false }));
-        }
+        // Immediately upload audio to /api/upload and store ONLY the returned server URL
+        await uploadTaskAudio(taskId, blob, `student_voice_${taskId}_${Date.now()}.${ext}`);
       };
 
       recorder.start(500);
@@ -658,6 +726,32 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
     };
   }, []);
 
+  const uploadMainSpeakingAudio = async (blobOrFile: Blob | File, fileName: string) => {
+    pendingMainAudioRef.current = { blob: blobOrFile, fileName };
+    setAudioError(null);
+    setSubmitError(null);
+    setIsMainAudioUploading(true);
+    try {
+      const res = await uploadAudioToServer(blobOrFile, fileName);
+      pendingMainAudioRef.current = null;
+      setRecordedAudioUrl(res.url);
+      setRecordedAudioBase64(null);
+    } catch (upErr: any) {
+      console.error('Failed to upload speaking audio:', upErr);
+      setAudioError(
+        upErr?.message || 'Не удалось загрузить аудиозапись на сервер. Проверьте соединение и нажмите «Попробовать снова».'
+      );
+    } finally {
+      setIsMainAudioUploading(false);
+    }
+  };
+
+  const retryMainSpeakingAudioUpload = async () => {
+    const pending = pendingMainAudioRef.current;
+    if (!pending) return;
+    await uploadMainSpeakingAudio(pending.blob, pending.fileName);
+  };
+
   // Voice recording logic
   const startRecording = async () => {
     setAudioError(null);
@@ -696,22 +790,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
         const actualMime = mediaRecorder.mimeType || mime || 'audio/mp4';
         const ext = actualMime.includes('webm') ? 'webm' : actualMime.includes('mp4') || actualMime.includes('aac') ? 'm4a' : 'mp3';
         const audioBlob = new Blob(audioChunksRef.current, { type: actualMime });
-        const audioUrl = URL.createObjectURL(audioBlob);
-        setRecordedAudioUrl(audioUrl);
         stream.getTracks().forEach((track) => track.stop());
 
-        // Upload persistently to server & store base64 backup
-        try {
-          const res = await uploadBlobWithBase64(audioBlob, `speaking_hw_${Date.now()}.${ext}`);
-          if (res.url) {
-            setRecordedAudioUrl(res.url);
-            if (res.base64 && res.base64.length < 800000) {
-              setRecordedAudioBase64(res.base64);
-            }
-          }
-        } catch (upErr) {
-          console.warn('Failed to upload speaking audio:', upErr);
-        }
+        await uploadMainSpeakingAudio(audioBlob, `speaking_hw_${Date.now()}.${ext}`);
       };
 
       mediaRecorder.start(500);
@@ -746,11 +827,36 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
     setRecordedAudioBase64(null);
     setRecordingSeconds(0);
     setAudioError(null);
+    pendingMainAudioRef.current = null;
+    try {
+      localStorage.removeItem(speakingDraftKey);
+    } catch {
+      // ignore
+    }
+  };
+
+  const clearAllDrafts = () => {
+    try {
+      localStorage.removeItem(draftKey);
+      localStorage.removeItem(tasksDraftKey);
+      localStorage.removeItem(egeDraftKey);
+      localStorage.removeItem(egeCheckedKey);
+      localStorage.removeItem(speakingDraftKey);
+      localStorage.removeItem(`hw_draft_${homework.id}`);
+      localStorage.removeItem(`hw_tasks_draft_${homework.id}`);
+      localStorage.removeItem(`hw_ege_draft_${homework.id}`);
+      localStorage.removeItem(`hw_ege_checked_${homework.id}`);
+    } catch {
+      // ignore
+    }
   };
 
   // Test Submission Handler
-  const handleTestSubmit = () => {
+  const handleTestSubmit = async () => {
     if (!homework.testQuestions) return;
+    setSubmitError(null);
+    lastSubmitRetryRef.current = () => handleTestSubmit();
+
     let correctCount = 0;
     homework.testQuestions.forEach((q) => {
       const selectedOpt = q.options?.find((o) => o.id === testAnswers[q.id]);
@@ -763,23 +869,29 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
     });
 
     const score = Math.round((correctCount / homework.testQuestions.length) * homework.maxPoints);
-    setTestScore(score);
-    setTestSubmitted(true);
-
     const now = new Date();
     const formattedSubmittedAt = `${now.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}, ${now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
 
-    onSubmit({
-      homeworkId: homework.id,
-      status: 'graded',
-      type: 'test',
-      testAnswers,
-      testScore: score,
-      totalScore: score,
-      maxScore: homework.maxPoints,
-      teacherFeedbackText: `Автоматическая проверка теста завершена! Результат: ${correctCount} из ${homework.testQuestions.length} вопросов правильно (${score}/${homework.maxPoints} баллов).`,
-      submittedAt: formattedSubmittedAt,
-    });
+    setIsSubmitting(true);
+    try {
+      await onSubmit({
+        homeworkId: homework.id,
+        status: 'graded',
+        type: 'test',
+        testAnswers,
+        testScore: score,
+        totalScore: score,
+        maxScore: homework.maxPoints,
+        teacherFeedbackText: `Автоматическая проверка теста завершена! Результат: ${correctCount} из ${homework.testQuestions.length} вопросов правильно (${score}/${homework.maxPoints} баллов).`,
+        submittedAt: formattedSubmittedAt,
+      });
+      setTestScore(score);
+      setTestSubmitted(true);
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Не удалось сохранить результаты теста на сервере. Нажмите «Попробовать снова».');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // AI Essay Pre-check Trigger
@@ -808,14 +920,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
   };
 
   // Dedicated Handler: Send single re-recorded task directly to teacher
-  const handleSendReRecordedTask = (taskId: string) => {
+  const handleSendReRecordedTask = async (taskId: string) => {
+    setSubmitError(null);
+    lastSubmitRetryRef.current = () => handleSendReRecordedTask(taskId);
+
     const currentAudio = taskAnswers[taskId]?.voiceAudioUrl || taskAnswers[taskId]?.voiceAudioBase64;
-    if (taskAudioUploading[taskId] || (currentAudio && currentAudio.startsWith('blob:'))) {
-      alert('Пожалуйста, подождите пару секунд: аудиозапись загружается на сервер!');
+    if (isMainAudioUploading || taskAudioUploading[taskId] || (currentAudio && currentAudio.startsWith('blob:'))) {
+      setSubmitError('Дождитесь окончания загрузки аудиозаписи на сервер.');
       return;
     }
     if (!currentAudio) {
-      alert('Сначала запишите или прикрепите аудиозапись голосового ответа!');
+      setSubmitError('Сначала запишите или прикрепите аудиозапись голосового ответа!');
       return;
     }
 
@@ -841,34 +956,54 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
       if (!allImages.includes(p)) allImages.push(p);
     });
 
-    onSubmit({
-      homeworkId: homework.id,
-      status: 'pending',
-      type: homework.type,
-      reRecordRequestedTaskIds: updatedReRecords,
-      taskAnswers: mergedTaskAnswers,
-      speakingAudioUrl: recordedAudioUrl || undefined,
-      speakingAudioBase64: recordedAudioBase64 || undefined,
-      essayText: essayText || undefined,
-      writtenFileName:
-        uploadedFileName ||
-        (allImages.length > 0 ? `Прикреплено_фото_${allImages.length}.png` : undefined),
-      writtenImageUrls: allImages.length > 0 ? allImages : undefined,
-      submittedAt: formattedSubmittedAt,
-    });
+    setIsSubmitting(true);
+    try {
+      await onSubmit({
+        homeworkId: homework.id,
+        status: 'pending',
+        type: homework.type,
+        reRecordRequestedTaskIds: updatedReRecords,
+        taskAnswers: mergedTaskAnswers,
+        speakingAudioUrl: recordedAudioUrl || undefined,
+        speakingAudioBase64: recordedAudioBase64 || undefined,
+        essayText: essayText || undefined,
+        writtenFileName:
+          uploadedFileName ||
+          (allImages.length > 0 ? `Прикреплено_фото_${allImages.length}.png` : undefined),
+        writtenImageUrls: allImages.length > 0 ? allImages : undefined,
+        submittedAt: formattedSubmittedAt,
+      });
 
-    setReRecordSuccessToast('Перезаписанный ответ успешно отправлен Ангелине!');
-    setTimeout(() => {
-      onClose();
-    }, 1500);
+      clearAllDrafts();
+      setReRecordSuccessToast('Перезаписанный ответ успешно отправлен Ангелине!');
+      setTimeout(() => {
+        onClose();
+      }, 1200);
+    } catch (err: any) {
+      setSubmitError(
+        err?.message || 'Не удалось отправить перезаписанный ответ на сервер. Ответ сохранён — нажмите «Попробовать снова».'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Final Submit Homework
-  const handleSubmitHomework = (skipAudioCheck = false) => {
-    // If audio is currently uploading, notify user to wait
-    const hasBlobUrls = Object.values(taskAnswers).some((ans: any) => ans?.voiceAudioUrl?.startsWith('blob:'));
-    if (Object.values(taskAudioUploading).some(Boolean) || hasBlobUrls) {
-      alert('Пожалуйста, подождите пару секунд: аудиозапись загружается на сервер!');
+  const handleSubmitHomework = async (skipAudioCheck = false) => {
+    setSubmitError(null);
+    lastSubmitRetryRef.current = () => handleSubmitHomework(skipAudioCheck);
+
+    // Block if any audio is still uploading or failed to resolve to a server URL
+    const hasBlobUrls =
+      Boolean(recordedAudioUrl?.startsWith('blob:')) ||
+      Object.values(taskAnswers).some((ans: any) => ans?.voiceAudioUrl?.startsWith('blob:'));
+    if (isMainAudioUploading || Object.values(taskAudioUploading).some(Boolean) || hasBlobUrls) {
+      setSubmitError('Дождитесь завершения загрузки аудиозаписи на сервер.');
+      return;
+    }
+
+    if (pendingMainAudioRef.current || Object.keys(pendingTaskAudioRef.current).length > 0) {
+      setSubmitError('Одна из аудиозаписей не загрузилась на сервер. Нажмите «Попробовать снова» рядом с аудио.');
       return;
     }
 
@@ -944,35 +1079,35 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
     const firstSpeakingAudio = (Object.values(mergedTaskAnswers) as any[]).find((ans) => ans?.voiceAudioUrl)?.voiceAudioUrl;
     const firstSpeakingBase64 = (Object.values(mergedTaskAnswers) as any[]).find((ans) => ans?.voiceAudioBase64)?.voiceAudioBase64;
 
-    onSubmit({
-      homeworkId: homework.id,
-      status: 'pending',
-      type: homework.type,
-      reRecordRequestedTaskIds: remainingReRecords,
-      speakingAudioUrl: recordedAudioUrl || firstSpeakingAudio || undefined,
-      speakingAudioBase64: recordedAudioBase64 || firstSpeakingBase64 || undefined,
-      essayText: essayText || undefined,
-      writtenFileName:
-        uploadedFileName ||
-        (allImages.length > 0 ? `Прикреплено_фото_${allImages.length}.png` : undefined),
-      writtenImageUrls: allImages.length > 0 ? allImages : undefined,
-      taskAnswers: Object.keys(mergedTaskAnswers).length > 0 ? mergedTaskAnswers : undefined,
-      aiPreviewFeedback: aiFeedback || undefined,
-      submittedAt: formattedSubmittedAt,
-    });
-    localStorage.removeItem(draftKey);
-    localStorage.removeItem(tasksDraftKey);
-    localStorage.removeItem(egeDraftKey);
-    localStorage.removeItem(egeCheckedKey);
+    setIsSubmitting(true);
     try {
-      localStorage.removeItem(`hw_draft_${homework.id}`);
-      localStorage.removeItem(`hw_tasks_draft_${homework.id}`);
-      localStorage.removeItem(`hw_ege_draft_${homework.id}`);
-      localStorage.removeItem(`hw_ege_checked_${homework.id}`);
-    } catch {
-      // ignore
+      await onSubmit({
+        homeworkId: homework.id,
+        status: 'pending',
+        type: homework.type,
+        reRecordRequestedTaskIds: remainingReRecords,
+        speakingAudioUrl: recordedAudioUrl || firstSpeakingAudio || undefined,
+        speakingAudioBase64: recordedAudioBase64 || firstSpeakingBase64 || undefined,
+        essayText: essayText || undefined,
+        writtenFileName:
+          uploadedFileName ||
+          (allImages.length > 0 ? `Прикреплено_фото_${allImages.length}.png` : undefined),
+        writtenImageUrls: allImages.length > 0 ? allImages : undefined,
+        taskAnswers: Object.keys(mergedTaskAnswers).length > 0 ? mergedTaskAnswers : undefined,
+        aiPreviewFeedback: aiFeedback || undefined,
+        submittedAt: formattedSubmittedAt,
+      });
+
+      clearAllDrafts();
+      onClose();
+    } catch (err: any) {
+      // NEVER close modal or clear answers when server rejects / fails!
+      setSubmitError(
+        err?.message || 'Не удалось отправить ДЗ на сервер. Ваши ответы сохранены — нажмите «Попробовать снова».'
+      );
+    } finally {
+      setIsSubmitting(false);
     }
-    onClose();
   };
 
   const handleAttemptClose = () => {
@@ -1215,11 +1350,13 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
               {!testSubmitted && !isSubmissionBlocked && (
                 <button
+                  type="button"
+                  disabled={isSubmitting}
                   onClick={handleTestSubmit}
-                  className="w-full py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center space-x-2"
+                  className="w-full py-3 bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center space-x-2"
                 >
                   <Send className="w-4 h-4" />
-                  <span>Завершить тест и узнать балл</span>
+                  <span>{isSubmitting ? 'Отправка ДЗ...' : 'Завершить тест и узнать балл'}</span>
                 </button>
               )}
             </div>
@@ -1306,8 +1443,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       {!isRecording ? (
                         <button
                           type="button"
+                          disabled={isMainAudioUploading}
                           onClick={startRecording}
-                          className="px-5 py-2.5 bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center space-x-2"
+                          className="px-5 py-2.5 bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center space-x-2"
                         >
                           <Mic className="w-4 h-4" />
                           <span>Начать запись ответа</span>
@@ -1323,25 +1461,50 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                         </button>
                       )}
 
-                      <label className="cursor-pointer px-4 py-2.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold text-xs rounded-xl border border-sky-500/30 inline-flex items-center space-x-2 transition-all">
+                      <label className={`cursor-pointer px-4 py-2.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold text-xs rounded-xl border border-sky-500/30 inline-flex items-center space-x-2 transition-all ${isMainAudioUploading ? 'opacity-50 pointer-events-none' : ''}`}>
                         <UploadCloud className="w-4 h-4" />
                         <span>Загрузить аудиофайл</span>
                         <input
                           type="file"
                           accept="audio/*"
+                          disabled={isMainAudioUploading}
                           className="hidden"
-                          onChange={(e) => {
+                          onChange={async (e) => {
                             const file = e.target.files?.[0];
+                            e.target.value = '';
                             if (file) {
-                              const url = URL.createObjectURL(file);
-                              setRecordedAudioUrl(url);
+                              await uploadMainSpeakingAudio(file, file.name);
                             }
                           }}
                         />
                       </label>
                     </div>
+
+                    {isMainAudioUploading && (
+                      <div className="p-2.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center justify-center space-x-2 animate-pulse">
+                        <div className="w-3.5 h-3.5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                        <span>Загрузка аудио...</span>
+                      </div>
+                    )}
+
                     {audioError && (
-                      <p className="text-rose-400 text-[10px] mt-1 font-medium">{audioError}</p>
+                      <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs text-left space-y-2">
+                        <div className="flex items-start space-x-2">
+                          <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                          <p className="font-semibold leading-snug">{audioError}</p>
+                        </div>
+                        {pendingMainAudioRef.current && (
+                          <button
+                            type="button"
+                            disabled={isMainAudioUploading}
+                            onClick={retryMainSpeakingAudioUpload}
+                            className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Попробовать снова</span>
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 ) : (
@@ -1357,10 +1520,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                         />
                         <button
                           type="button"
-                          onClick={() => {
-                            setRecordedAudioUrl(null);
-                            setIsPlayingRecorded(false);
-                          }}
+                          onClick={resetRecording}
                           className="p-2 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 transition-colors shrink-0"
                           title="Удалить запись"
                         >
@@ -3391,15 +3551,26 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             <span>В блоке говорения ответ принимается <b>исключительно в виде голосовой аудиозаписи</b>. Текстовый ввод и прикрепление фото отключены.</span>
                           </div>
 
-                          {/* Microphone recording error banner with instructions */}
+                          {/* Microphone / Audio upload error banner with retry button */}
                           {Boolean(taskAudioErrors[task.id]) && (
-                            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs space-y-1.5 animate-in fade-in duration-200">
+                            <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs space-y-2 animate-in fade-in duration-200">
                               <div className="flex items-start space-x-2">
                                 <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                                 <p className="font-semibold leading-snug">{taskAudioErrors[task.id]}</p>
                               </div>
+                              {Boolean(pendingTaskAudioRef.current[task.id]) && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(taskAudioUploading[task.id])}
+                                  onClick={() => retryTaskAudioUpload(task.id)}
+                                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  <span>Попробовать снова</span>
+                                </button>
+                              )}
                               <div className="text-[11px] text-slate-300 bg-black/30 p-2 rounded-lg border border-rose-500/20">
-                                💡 <b>Решение:</b> Если вы открыли ссылку внутри Telegram, нажмите три точки <b>•••</b> в правом верхнем углу и выберите <b>«Открыть в браузере (Safari / Chrome)»</b>. Также вы можете прикрепить аудиофайл из диктофона кнопкой <b>«📎 Прикрепить аудио (диктофон)»</b>!
+                                💡 <b>Подсказка:</b> Если микрофон заблокирован в Telegram, нажмите <b>•••</b> в правом верхнем углу и выберите <b>«Открыть в браузере (Safari / Chrome)»</b>, либо прикрепите файл с диктофона.
                               </div>
                             </div>
                           )}
@@ -3419,38 +3590,28 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                               ) : (
                                 <button
                                   type="button"
+                                  disabled={Boolean(taskAudioUploading[task.id])}
                                   onClick={() => startTaskStudentRecording(task.id)}
-                                  className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs rounded-xl flex items-center space-x-2 shadow-md shadow-emerald-600/25 transition-all cursor-pointer"
+                                  className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl flex items-center space-x-2 shadow-md shadow-emerald-600/25 transition-all cursor-pointer"
                                 >
                                   <Mic className="w-4 h-4" />
                                   <span>{currentAnswer.voiceAudioUrl || currentAnswer.voiceAudioBase64 ? '🎙 Перезаписать голосовой ответ' : '🎙 Записать голосовой ответ'}</span>
                                 </button>
                               )}
 
-                              <label className="cursor-pointer px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold text-xs border border-slate-700 rounded-xl flex items-center space-x-1.5 transition-all shadow-sm">
+                              <label className={`cursor-pointer px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold text-xs border border-slate-700 rounded-xl flex items-center space-x-1.5 transition-all shadow-sm ${taskAudioUploading[task.id] ? 'opacity-50 pointer-events-none' : ''}`}>
                                 <Paperclip className="w-3.5 h-3.5 text-indigo-400" />
                                 <span>📎 Прикрепить аудио (диктофон)</span>
                                 <input
                                   type="file"
                                   accept="audio/*"
+                                  disabled={Boolean(taskAudioUploading[task.id])}
                                   className="hidden"
                                   onChange={async (e) => {
                                     const file = e.target.files?.[0];
+                                    e.target.value = '';
                                     if (file) {
-                                      setTaskAudioUploading((prev) => ({ ...prev, [task.id]: true }));
-                                      try {
-                                        const res = await uploadFileToServer(file);
-                                        if (res.url) {
-                                          setTaskAnswers((prev) => ({
-                                            ...prev,
-                                            [task.id]: { ...prev[task.id], voiceAudioUrl: res.url },
-                                          }));
-                                        }
-                                      } catch (uploadErr) {
-                                        console.error('Audio file upload error', uploadErr);
-                                      } finally {
-                                        setTaskAudioUploading((prev) => ({ ...prev, [task.id]: false }));
-                                      }
+                                      await uploadTaskAudio(task.id, file, file.name);
                                     }
                                   }}
                                 />
@@ -3460,9 +3621,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                           {/* Uploading progress indicator */}
                           {Boolean(taskAudioUploading[task.id]) && (
-                            <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-300 text-xs flex items-center space-x-2 animate-pulse">
+                            <div className="p-2.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center space-x-2 animate-pulse">
                               <div className="w-3.5 h-3.5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin shrink-0" />
-                              <span>Загружаем аудиозапись на сервер...</span>
+                              <span>Загрузка аудио...</span>
                             </div>
                           )}
 
@@ -3532,14 +3693,37 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                   <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
                                   <span>Новая аудиозапись готова к отправке!</span>
                                 </div>
+                                {submitError && (
+                                  <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/50 text-rose-200 text-xs space-y-2">
+                                    <div className="flex items-start space-x-2">
+                                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                                      <p className="font-semibold leading-snug">{submitError}</p>
+                                    </div>
+                                    <button
+                                      type="button"
+                                      disabled={Boolean(taskAudioUploading[task.id]) || isMainAudioUploading || isSubmitting}
+                                      onClick={() => handleSendReRecordedTask(task.id)}
+                                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                                    >
+                                      <RotateCcw className="w-3.5 h-3.5" />
+                                      <span>Попробовать снова</span>
+                                    </button>
+                                  </div>
+                                )}
                                 <button
                                   type="button"
-                                  disabled={Boolean(taskAudioUploading[task.id])}
+                                  disabled={Boolean(taskAudioUploading[task.id]) || isMainAudioUploading || isSubmitting}
                                   onClick={() => handleSendReRecordedTask(task.id)}
                                   className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
                                 >
                                   <Send className="w-3.5 h-3.5" />
-                                  <span>Отправить перезаписанный ответ Ангелине</span>
+                                  <span>
+                                    {taskAudioUploading[task.id]
+                                      ? 'Загрузка аудио...'
+                                      : isSubmitting
+                                      ? 'Отправка ответа...'
+                                      : 'Отправить перезаписанный ответ Ангелине'}
+                                  </span>
                                 </button>
                               </div>
                           )}
@@ -3620,30 +3804,19 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             </label>
 
                             {/* 2. Audio file upload (dictaphone from phone / telegram) */}
-                            <label className="cursor-pointer px-2.5 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 font-bold text-[10px] border border-purple-500/30 rounded-lg flex items-center space-x-1.5 transition-all shadow-sm">
+                            <label className={`cursor-pointer px-2.5 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 font-bold text-[10px] border border-purple-500/30 rounded-lg flex items-center space-x-1.5 transition-all shadow-sm ${taskAudioUploading[task.id] ? 'opacity-50 pointer-events-none' : ''}`}>
                               <Paperclip className="w-3.5 h-3.5" />
                               <span>📎 Аудиофайл (диктофон)</span>
                               <input
                                 type="file"
                                 accept="audio/*"
+                                disabled={Boolean(taskAudioUploading[task.id])}
                                 className="hidden"
                                 onChange={async (e) => {
                                   const file = e.target.files?.[0];
+                                  e.target.value = '';
                                   if (file) {
-                                    setTaskAudioUploading((prev) => ({ ...prev, [task.id]: true }));
-                                    try {
-                                      const res = await uploadFileToServer(file);
-                                      if (res.url) {
-                                        setTaskAnswers((prev) => ({
-                                          ...prev,
-                                          [task.id]: { ...prev[task.id], voiceAudioUrl: res.url },
-                                        }));
-                                      }
-                                    } catch (uploadErr) {
-                                      console.error('Audio file upload error', uploadErr);
-                                    } finally {
-                                      setTaskAudioUploading((prev) => ({ ...prev, [task.id]: false }));
-                                    }
+                                    await uploadTaskAudio(task.id, file, file.name);
                                   }
                                 }}
                               />
@@ -3661,8 +3834,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             ) : (
                               <button
                                 type="button"
+                                disabled={Boolean(taskAudioUploading[task.id])}
                                 onClick={() => startTaskStudentRecording(task.id)}
-                                className="px-2.5 py-1.5 bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 font-bold text-[10px] rounded-lg flex items-center space-x-1.5 hover:bg-emerald-600/40 transition-all shadow-sm"
+                                className="px-2.5 py-1.5 bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 disabled:opacity-50 font-bold text-[10px] rounded-lg flex items-center space-x-1.5 hover:bg-emerald-600/40 transition-all shadow-sm"
                               >
                                 <Mic className="w-3.5 h-3.5" />
                                 <span>🎙 Записать голос</span>
@@ -3672,9 +3846,30 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                           {/* Uploading progress indicator */}
                           {Boolean(taskAudioUploading[task.id]) && (
-                            <div className="p-2 rounded-xl bg-sky-500/10 border border-sky-500/20 text-sky-300 text-xs flex items-center space-x-2 animate-pulse">
+                            <div className="p-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center space-x-2 animate-pulse">
                               <div className="w-3.5 h-3.5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin shrink-0" />
-                              <span>Загружаем файл на сервер...</span>
+                              <span>Загрузка аудио...</span>
+                            </div>
+                          )}
+
+                          {/* Audio upload error banner for non-speaking tasks */}
+                          {Boolean(taskAudioErrors[task.id]) && (
+                            <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs space-y-2">
+                              <div className="flex items-start space-x-2">
+                                <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                                <p className="font-semibold leading-snug">{taskAudioErrors[task.id]}</p>
+                              </div>
+                              {Boolean(pendingTaskAudioRef.current[task.id]) && (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(taskAudioUploading[task.id])}
+                                  onClick={() => retryTaskAudioUpload(task.id)}
+                                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                                >
+                                  <RotateCcw className="w-3.5 h-3.5" />
+                                  <span>Попробовать снова</span>
+                                </button>
+                              )}
                             </div>
                           )}
 
@@ -3810,6 +4005,10 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
               )
             );
 
+            const isAnyAudioUploading =
+              isMainAudioUploading || Object.values(taskAudioUploading).some(Boolean);
+            const isAnyRecordingNow = isRecording || recordingTaskId !== null;
+
             const handleMainSubmit = () => {
               if (homework.type === 'test' && homework.testQuestions && homework.testQuestions.length > 0) {
                 handleTestSubmit();
@@ -3819,16 +4018,44 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
             };
 
             return (
-              <div className="pt-3 sticky bottom-0 bg-inherit border-t border-slate-700/80 -mx-4 -mb-4 p-4 shadow-2xl z-10">
+              <div className="pt-3 sticky bottom-0 bg-inherit border-t border-slate-700/80 -mx-4 -mb-4 p-4 shadow-2xl z-10 space-y-2.5">
+                {submitError && (
+                  <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/50 text-rose-200 text-xs space-y-2">
+                    <div className="flex items-start space-x-2">
+                      <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                      <p className="font-semibold leading-snug">{submitError}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isSubmitting || isAnyAudioUploading}
+                      onClick={() => lastSubmitRetryRef.current?.()}
+                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>Попробовать снова</span>
+                    </button>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={handleMainSubmit}
-                  disabled={!hasAnyAnswer}
-                  className="w-full py-3.5 bg-sky-500 hover:bg-sky-600 disabled:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-sky-500/30 transition-all flex items-center justify-center space-x-2"
+                  disabled={!hasAnyAnswer || isAnyAudioUploading || isSubmitting || isAnyRecordingNow}
+                  className="w-full py-3.5 bg-sky-500 hover:bg-sky-600 disabled:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-sky-500/30 transition-all flex items-center justify-center space-x-2"
                 >
-                  <Send className="w-4 h-4" />
+                  {isAnyAudioUploading || isSubmitting ? (
+                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
+                  ) : (
+                    <Send className="w-4 h-4" />
+                  )}
                   <span>
-                    {hasAnyAnswer
+                    {isAnyAudioUploading
+                      ? 'Загрузка аудио...'
+                      : isSubmitting
+                      ? 'Отправка ДЗ...'
+                      : isAnyRecordingNow
+                      ? 'Завершите запись голоса...'
+                      : hasAnyAnswer
                       ? existingSubmission?.status === 'pending'
                         ? '🔄 Обновить ДЗ и отправить Ангелине'
                         : '🚀 Отправить ДЗ на проверку Ангелине'

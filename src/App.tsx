@@ -17,7 +17,7 @@ import {
   initialNotifications,
   initialRegisteredStudents,
 } from './data/mockData';
-import { RegisteredStudent, DiaryEntry } from './types';
+import { RegisteredStudent, DiaryEntry, TrialOfferSettings } from './types';
 import { HeaderTelegram } from './components/HeaderTelegram';
 import { Navigation, NavTab } from './components/Navigation';
 import { WebinarLibrary } from './components/WebinarLibrary';
@@ -28,6 +28,13 @@ import { StudentDiary } from './components/StudentDiary';
 import { TeacherCabinet } from './components/TeacherCabinet';
 import { AuthModal, AuthUser } from './components/AuthModal';
 import { WelcomeAuthScreen } from './components/WelcomeAuthScreen';
+import {
+  TrialOfferModal,
+  TrialExpiredScreen,
+  DEFAULT_TRIAL_OFFER_FALLBACK,
+  formatTrialRemaining,
+  isTrialExpired,
+} from './components/TrialOfferModal';
 import { isDesktopScreen } from './lib/platform';
 import { DesktopLayout } from './components/DesktopLayout';
 import { MonitorSmartphone } from 'lucide-react';
@@ -56,6 +63,9 @@ import {
   dbAddStudent,
   dbDeleteStudent,
   dbUpdateStudent,
+  fetchTrialOfferSettings,
+  unlockTrialWebinarApi,
+  convertTrialStudentToFullApi,
 } from './lib/firebase';
 
 export default function App() {
@@ -96,6 +106,22 @@ export default function App() {
   const [isDarkMode, setIsDarkMode] = useState(true);
   const [forceMobile, setForceMobile] = useState(false);
   const showDesktop = isDesktopScreen() && !forceMobile;
+
+  // 3-Day Camp / Trial state
+  const [isCampEntry] = useState<boolean>(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('camp') === '1' || params.get('trial') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [trialOffer, setTrialOffer] = useState<TrialOfferSettings>(DEFAULT_TRIAL_OFFER_FALLBACK);
+  const [trialOfferModal, setTrialOfferModal] = useState<{ open: boolean; reason: 'upgrade' | 'limit_reached' }>({
+    open: false,
+    reason: 'upgrade',
+  });
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   // Firestore Real-time Application State with Local Storage caching & fallback
   const [webinars, setWebinars] = useState<Webinar[]>(() => {
@@ -808,6 +834,11 @@ export default function App() {
 
   useEffect(() => {
     cleanLegacyDraftKeys();
+    fetchTrialOfferSettings()
+      .then((settings) => {
+        if (settings) setTrialOffer(settings);
+      })
+      .catch(() => {});
   }, []);
 
   // Handle Login / Switch Account
@@ -1052,6 +1083,7 @@ export default function App() {
       id: subId,
       homeworkId: submissionData.homeworkId,
       studentName: existingStudentSub?.studentName || currentUser.name,
+      studentId: existingStudentSub?.studentId || currentRegisteredStudent?.id,
       submittedAt: submissionData.submittedAt && submissionData.submittedAt !== 'Только что' ? submissionData.submittedAt : formattedDateTime,
       status: submissionData.status || 'pending',
       type: submissionData.type || 'written',
@@ -1071,12 +1103,12 @@ export default function App() {
       teacherFeedbackText: submissionData.teacherFeedbackText || existingStudentSub?.teacherFeedbackText,
     };
 
-    setSubmissions((prev) => [newSub, ...prev.filter((s) => s.id !== subId)]);
     if (existingStudentSub) {
       await dbUpdateSubmission(subId, newSub);
     } else {
       await dbAddSubmission(newSub);
     }
+    setSubmissions((prev) => [newSub, ...prev.filter((s) => s.id !== subId)]);
 
     // Ensure streak is updated upon homework submission
     if (currentRegisteredStudent) {
@@ -1260,7 +1292,11 @@ export default function App() {
     setSubmissions((prev) =>
       prev.map((s) => (s.id === submissionId ? { ...s, ...updatedData } : s))
     );
-    await dbUpdateSubmission(submissionId, updatedData);
+    try {
+      await dbUpdateSubmission(submissionId, updatedData);
+    } catch (err) {
+      console.error('Failed to save teacher grade:', err);
+    }
   };
 
   // Finish Speaking Simulator -> Auto create submission
@@ -1283,14 +1319,17 @@ export default function App() {
       await dbAddHomework(targetHw);
     }
 
-    handleSubmitHomework({
-      homeworkId: targetHw.id,
-      status: 'pending',
-      type: 'speaking',
-      speakingAudioUrl: audioUrl,
-    });
-
-    setActiveTab('homeworks');
+    try {
+      await handleSubmitHomework({
+        homeworkId: targetHw.id,
+        status: 'pending',
+        type: 'speaking',
+        speakingAudioUrl: audioUrl,
+      });
+      setActiveTab('homeworks');
+    } catch (err) {
+      console.error('Failed to submit speaking simulator homework:', err);
+    }
   };
 
   // Update Student Profile (Name, Avatar, Target Score, Telegram Handle)
@@ -1360,14 +1399,79 @@ export default function App() {
   };
 
 
+  // Trial Student State & Access Computation
+  const isTrialStudent = currentUser.role === 'student' && Boolean(currentRegisteredStudent?.isTrial);
+  const trialUnlockedWebinarIds = React.useMemo(
+    () => (isTrialStudent ? currentRegisteredStudent?.trialUnlockedWebinarIds || [] : []),
+    [isTrialStudent, currentRegisteredStudent]
+  );
+
+  useEffect(() => {
+    if (!isTrialStudent) return;
+    setNowMs(Date.now());
+    const id = window.setInterval(() => setNowMs(Date.now()), 30000);
+    return () => window.clearInterval(id);
+  }, [isTrialStudent]);
+
+  const trialExpired = isTrialStudent && isTrialExpired(currentRegisteredStudent, nowMs);
+
+  const allowedTrialHomeworkIds = React.useMemo(() => {
+    if (!isTrialStudent) return [];
+    const unlockedSet = new Set(trialUnlockedWebinarIds);
+    const hwIds = new Set<string>();
+    webinars.forEach((w) => {
+      if (unlockedSet.has(w.id)) {
+        if (w.linkedHomeworkId) hwIds.add(w.linkedHomeworkId);
+        homeworks.forEach((h) => {
+          if (h.webinarId === w.id) hwIds.add(h.id);
+        });
+      }
+    });
+    return Array.from(hwIds);
+  }, [isTrialStudent, trialUnlockedWebinarIds, webinars, homeworks]);
+
+  const headerTrialInfo = React.useMemo(() => {
+    if (!isTrialStudent || trialExpired) return undefined;
+    return {
+      isTrial: true,
+      remainingLabel: formatTrialRemaining(currentRegisteredStudent?.trialExpiresAt, nowMs),
+      unlockedCount: trialUnlockedWebinarIds.length,
+      onOpenOffer: () => setTrialOfferModal({ open: true, reason: 'upgrade' }),
+    };
+  }, [isTrialStudent, trialExpired, currentRegisteredStudent?.trialExpiresAt, nowMs, trialUnlockedWebinarIds.length]);
+
+  const handleTrialRegistered = (student: RegisteredStudent) => {
+    setRegisteredStudents((prev) => [student, ...prev.filter((s) => s.id !== student.id)]);
+  };
+
+  const handleUnlockTrialWebinar = async (webinarId: string) => {
+    if (!currentRegisteredStudent) {
+      throw new Error('Не удалось определить аккаунт ученика. Обновите страницу.');
+    }
+    const res = await unlockTrialWebinarApi(currentRegisteredStudent.id, webinarId);
+    if (res.item) {
+      setRegisteredStudents((prev) =>
+        prev.map((s) => (s.id === res.item.id ? res.item : s))
+      );
+    }
+  };
+
+  const handleConvertTrialToFull = async (studentId: string) => {
+    const updated = await convertTrialStudentToFullApi(studentId);
+    setRegisteredStudents((prev) =>
+      prev.map((s) => (s.id === updated.id ? updated : s))
+    );
+  };
+
   // Получаем доступы текущего ученика
   const currentStudentAccess = React.useMemo(() => {
     if (currentUser.role === 'teacher') return ['ALL'];
+    if (isTrialStudent) return ['ALL']; // Showcase mode: show all blocks & lessons
     const months = currentRegisteredStudent?.accessibleMonths;
     // Если у ученика не ограничены месяцы (массив пуст или не задан), открыт полный доступ
     if (!months || months.length === 0) return ['ALL'];
     return months;
-  }, [currentUser.role, currentRegisteredStudent]);
+  }, [currentUser.role, isTrialStudent, currentRegisteredStudent]);
 
   const visibleHomeworks = React.useMemo(() => {
     let hwList = homeworks.filter((hw) => !deletedHwIds.includes(hw.id));
@@ -1563,7 +1667,16 @@ export default function App() {
           onLogin={handleLogin}
           registeredStudents={registeredStudents}
           onSetStudentPassword={handleSetStudentPassword}
+          onTrialRegistered={handleTrialRegistered}
+          isCampEntry={isCampEntry}
           isDarkMode={isDarkMode}
+        />
+      ) : trialExpired ? (
+        <TrialExpiredScreen
+          offer={trialOffer}
+          studentName={currentUser.name}
+          isDarkMode={isDarkMode}
+          onLogout={handleLogout}
         />
       ) : (
         <>
@@ -1575,6 +1688,12 @@ export default function App() {
               onNavigateToHomeworkItem={handleNavigateToSpecificHomework}
               isDarkMode={isDarkMode}
               onSaveProgress={handleSaveWebinarProgress}
+              isTrialStudent={isTrialStudent}
+              trialUnlockedWebinarIds={trialUnlockedWebinarIds}
+              onUnlockTrialWebinar={handleUnlockTrialWebinar}
+              onOpenTrialOffer={(reason = 'upgrade') =>
+                setTrialOfferModal({ open: true, reason })
+              }
             />
           )}
           {activeTab === 'homeworks' && (
@@ -1589,6 +1708,11 @@ export default function App() {
               currentUserId={currentRegisteredStudent?.id}
               targetHomeworkId={targetHomeworkId}
               onClearTargetHomework={() => setTargetHomeworkId(null)}
+              isTrialStudent={isTrialStudent}
+              allowedTrialHomeworkIds={allowedTrialHomeworkIds}
+              onOpenTrialOffer={(reason = 'limit_reached') =>
+                setTrialOfferModal({ open: true, reason })
+              }
             />
           )}
           {activeTab === 'simulator' && (
@@ -1609,7 +1733,29 @@ export default function App() {
             <StudentProfile profile={activeStudentProfile} isDarkMode={isDarkMode} onUpdateProfile={handleUpdateProfile} isAdmin={currentUser.role === 'teacher'} registeredStudents={registeredStudents} submissions={visibleSubmissions} homeworks={visibleHomeworks} />
           )}
           {activeTab === 'teacher' && (
-            <TeacherCabinet submissions={visibleSubmissions} homeworks={visibleHomeworks} webinars={webinars} registeredStudents={registeredStudents} onAddStudent={handleAddStudent} onDeleteStudent={handleDeleteStudent} onGradeSubmission={handleGradeSubmission} onAddWebinar={handleAddWebinar} onUpdateWebinar={handleUpdateWebinar} onDeleteWebinar={handleDeleteWebinar} onAddHomework={handleAddHomework} onUpdateHomework={handleUpdateHomework} onDeleteHomework={handleDeleteHomework} onDeleteSubmission={handleDeleteSubmission} isDarkMode={isDarkMode} onUpdateStudentAccess={handleUpdateStudentAccess} onUpdateStudent={handleUpdateStudent} onAddDiaryEntry={handleAddDiaryEntry} />
+            <TeacherCabinet
+              submissions={visibleSubmissions}
+              homeworks={visibleHomeworks}
+              webinars={webinars}
+              registeredStudents={registeredStudents}
+              onAddStudent={handleAddStudent}
+              onDeleteStudent={handleDeleteStudent}
+              onGradeSubmission={handleGradeSubmission}
+              onAddWebinar={handleAddWebinar}
+              onUpdateWebinar={handleUpdateWebinar}
+              onDeleteWebinar={handleDeleteWebinar}
+              onAddHomework={handleAddHomework}
+              onUpdateHomework={handleUpdateHomework}
+              onDeleteHomework={handleDeleteHomework}
+              onDeleteSubmission={handleDeleteSubmission}
+              isDarkMode={isDarkMode}
+              onUpdateStudentAccess={handleUpdateStudentAccess}
+              onUpdateStudent={handleUpdateStudent}
+              onAddDiaryEntry={handleAddDiaryEntry}
+              trialOffer={trialOffer}
+              onTrialOfferChange={setTrialOffer}
+              onConvertTrialToFull={handleConvertTrialToFull}
+            />
           )}
         </>
       )}
@@ -1634,15 +1780,30 @@ export default function App() {
           onNotificationRead={handleNotificationRead}
           onDeleteNotification={handleDeleteNotification}
           onClearAllNotifications={handleClearAllNotifications}
+          trialInfo={headerTrialInfo}
         >
           {appContent}
         </DesktopLayout>
       ) : (
         <>
           <div className="max-w-md mx-auto min-h-screen flex flex-col shadow-2xl relative bg-inherit">
-            <HeaderTelegram currentUser={currentUser} isLoggedIn={isLoggedIn} onOpenAuthModal={() => setIsAuthModalOpen(true)} onSelectTab={setActiveTab} onLogout={handleLogout} streakDays={activeStudentProfile.streakDays} notifications={visibleNotifications} onNotificationRead={handleNotificationRead} onDeleteNotification={handleDeleteNotification} onClearAllNotifications={handleClearAllNotifications} isDarkMode={isDarkMode} onToggleDarkMode={() => setIsDarkMode(!isDarkMode)} />
+            <HeaderTelegram
+              currentUser={currentUser}
+              isLoggedIn={isLoggedIn}
+              onOpenAuthModal={() => setIsAuthModalOpen(true)}
+              onSelectTab={setActiveTab}
+              onLogout={handleLogout}
+              streakDays={activeStudentProfile.streakDays}
+              notifications={visibleNotifications}
+              onNotificationRead={handleNotificationRead}
+              onDeleteNotification={handleDeleteNotification}
+              onClearAllNotifications={handleClearAllNotifications}
+              isDarkMode={isDarkMode}
+              onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+              trialInfo={headerTrialInfo}
+            />
             <main className="flex-1 px-3.5 pt-3 pb-20">{appContent}</main>
-            {isLoggedIn && <Navigation activeTab={activeTab} onSelectTab={setActiveTab} pendingCount={pendingHwCount} currentRole={currentUser.role} isDarkMode={isDarkMode} currentUser={currentUser} />}
+            {isLoggedIn && !trialExpired && <Navigation activeTab={activeTab} onSelectTab={setActiveTab} pendingCount={pendingHwCount} currentRole={currentUser.role} isDarkMode={isDarkMode} currentUser={currentUser} />}
           </div>
           
           {/* Плавающая кнопка возврата на десктоп */}
@@ -1659,6 +1820,15 @@ export default function App() {
       )}
       
       <AuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} currentUser={currentUser} isLoggedIn={isLoggedIn} onLogin={handleLogin} onLogout={handleLogout} isDarkMode={isDarkMode} registeredStudents={registeredStudents} />
+
+      <TrialOfferModal
+        isOpen={trialOfferModal.open}
+        onClose={() => setTrialOfferModal((prev) => ({ ...prev, open: false }))}
+        offer={trialOffer}
+        isDarkMode={isDarkMode}
+        reason={trialOfferModal.reason}
+        unlockedCount={trialUnlockedWebinarIds.length}
+      />
     </div>
   );
 }

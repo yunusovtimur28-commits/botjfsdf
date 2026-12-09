@@ -1,4 +1,5 @@
 import { Pool, PoolConfig } from "pg";
+import crypto from "crypto";
 import type {
   RegisteredStudent,
   Webinar,
@@ -6,6 +7,8 @@ import type {
   Submission,
   DiaryEntry,
   TGNotification,
+  TrialOfferSettings,
+  TrialOfferFeature,
 } from "../src/types";
 
 let pool: Pool | null = null;
@@ -133,12 +136,24 @@ export async function ensureSchema(db: Pool): Promise<void> {
       last_visit_date TEXT,
       first_login_date TEXT,
       accessible_months JSONB NOT NULL DEFAULT '[]'::jsonb,
+      is_trial BOOLEAN NOT NULL DEFAULT FALSE,
+      trial_expires_at TIMESTAMPTZ,
+      trial_unlocked_webinar_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
       data JSONB NOT NULL DEFAULT '{}'::jsonb,
       created_at TIMESTAMPTZ DEFAULT NOW(),
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS is_trial BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS trial_expires_at TIMESTAMPTZ;
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS trial_unlocked_webinar_ids JSONB NOT NULL DEFAULT '[]'::jsonb;
     CREATE INDEX IF NOT EXISTS idx_students_login ON students (login);
     CREATE INDEX IF NOT EXISTS idx_students_name ON students (name);
+
+    CREATE TABLE IF NOT EXISTS platform_settings (
+      key TEXT PRIMARY KEY,
+      value JSONB NOT NULL DEFAULT '{}'::jsonb,
+      updated_at TIMESTAMPTZ DEFAULT NOW()
+    );
 
     CREATE TABLE IF NOT EXISTS webinars (
       id TEXT PRIMARY KEY,
@@ -286,23 +301,121 @@ export async function isStudentsTableEmpty(db: Pool): Promise<boolean> {
   return parseInt(res.rows[0]?.cnt || "0", 10) === 0;
 }
 
-// ==================== STUDENTS ====================
+// ==================== STUDENTS & TRIAL ACCESS ====================
+
+const HASH_PREFIX = "scrypt$";
+const HASHED_PLACEHOLDER = "__HASHED__";
+
+export function hashPassword(plain: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(plain, salt, 64).toString("hex");
+  return `${HASH_PREFIX}${salt}$${derived}`;
+}
+
+export function verifyPassword(plain: string, stored: string): boolean {
+  if (!stored) return false;
+  if (stored.startsWith(HASH_PREFIX)) {
+    const parts = stored.split("$");
+    if (parts.length !== 3) return false;
+    const [, salt, hashHex] = parts;
+    if (!salt || !hashHex) return false;
+    try {
+      const derived = crypto.scryptSync(plain, salt, 64);
+      const expected = Buffer.from(hashHex, "hex");
+      if (derived.length !== expected.length) return false;
+      return crypto.timingSafeEqual(derived, expected);
+    } catch {
+      return false;
+    }
+  }
+  return plain === stored;
+}
+
+function sanitizeStudentForClient(st: RegisteredStudent): RegisteredStudent {
+  const copy = { ...st };
+  if (copy.password && String(copy.password).startsWith(HASH_PREFIX)) {
+    copy.password = HASHED_PLACEHOLDER;
+  }
+  return copy;
+}
+
+function rowToStudent(row: {
+  id: string;
+  data: any;
+  is_trial?: boolean | null;
+  trial_expires_at?: Date | string | null;
+  trial_unlocked_webinar_ids?: any;
+}): RegisteredStudent {
+  const raw = { ...(row.data || {}), id: row.id } as RegisteredStudent;
+  const isTrial = Boolean(row.is_trial ?? raw.isTrial ?? false);
+  let trialExpiresAt: string | undefined = raw.trialExpiresAt;
+  if (row.trial_expires_at) {
+    trialExpiresAt = new Date(row.trial_expires_at).toISOString();
+  } else if (!isTrial) {
+    trialExpiresAt = undefined;
+  }
+  const unlocked = Array.isArray(row.trial_unlocked_webinar_ids)
+    ? row.trial_unlocked_webinar_ids
+    : Array.isArray(raw.trialUnlockedWebinarIds)
+    ? raw.trialUnlockedWebinarIds
+    : [];
+
+  return sanitizeStudentForClient({
+    ...raw,
+    isTrial,
+    trialExpiresAt,
+    trialUnlockedWebinarIds: unlocked,
+  });
+}
 
 export async function listStudents(db: Pool): Promise<RegisteredStudent[]> {
-  const res = await db.query<{ id: string; data: any }>(
-    "SELECT id, data FROM students ORDER BY created_at ASC, id ASC"
+  const res = await db.query<{
+    id: string;
+    data: any;
+    is_trial: boolean;
+    trial_expires_at: Date | string | null;
+    trial_unlocked_webinar_ids: any;
+  }>(
+    "SELECT id, data, is_trial, trial_expires_at, trial_unlocked_webinar_ids FROM students ORDER BY created_at ASC, id ASC"
   );
-  return res.rows.map((r) => ({ ...(r.data || {}), id: r.id } as RegisteredStudent));
+  return res.rows.map(rowToStudent);
 }
 
 export async function upsertStudent(db: Pool, student: RegisteredStudent): Promise<RegisteredStudent> {
   const clean = stripUndefined({ ...student });
+  if (clean.password === HASHED_PLACEHOLDER) {
+    const existing = await db.query<{ password: string | null }>(
+      "SELECT password FROM students WHERE id = $1",
+      [clean.id]
+    );
+    if (existing.rows[0]?.password) {
+      clean.password = existing.rows[0].password;
+    } else {
+      delete clean.password;
+    }
+  }
+
+  const isTrial = Boolean(clean.isTrial);
+  const trialExpiresAtIso =
+    isTrial && clean.trialExpiresAt ? new Date(clean.trialExpiresAt).toISOString() : null;
+  if (!isTrial) {
+    delete clean.trialExpiresAt;
+  } else if (trialExpiresAtIso) {
+    clean.trialExpiresAt = trialExpiresAtIso;
+  }
+  const unlockedIds = Array.isArray(clean.trialUnlockedWebinarIds)
+    ? clean.trialUnlockedWebinarIds.filter((x) => typeof x === "string")
+    : [];
+  clean.trialUnlockedWebinarIds = unlockedIds;
+  clean.isTrial = isTrial;
+
   await db.query(
     `INSERT INTO students (
       id, name, login, telegram_handle, password, added_at, is_first_login,
-      streak_days, last_visit_date, first_login_date, accessible_months, data, updated_at
+      streak_days, last_visit_date, first_login_date, accessible_months,
+      is_trial, trial_expires_at, trial_unlocked_webinar_ids, data, updated_at
     ) VALUES (
-      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, NOW()
+      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::timestamptz, $14::jsonb, $15::jsonb, NOW()
     )
     ON CONFLICT (id) DO UPDATE SET
       name = EXCLUDED.name,
@@ -315,6 +428,9 @@ export async function upsertStudent(db: Pool, student: RegisteredStudent): Promi
       last_visit_date = EXCLUDED.last_visit_date,
       first_login_date = EXCLUDED.first_login_date,
       accessible_months = EXCLUDED.accessible_months,
+      is_trial = EXCLUDED.is_trial,
+      trial_expires_at = EXCLUDED.trial_expires_at,
+      trial_unlocked_webinar_ids = EXCLUDED.trial_unlocked_webinar_ids,
       data = EXCLUDED.data,
       updated_at = NOW()`,
     [
@@ -329,10 +445,13 @@ export async function upsertStudent(db: Pool, student: RegisteredStudent): Promi
       clean.lastVisitDate ?? null,
       clean.firstLoginDate ?? null,
       JSON.stringify(Array.isArray(clean.accessibleMonths) ? clean.accessibleMonths : []),
+      isTrial,
+      trialExpiresAtIso,
+      JSON.stringify(unlockedIds),
       JSON.stringify(clean),
     ]
   );
-  return clean;
+  return sanitizeStudentForClient(clean);
 }
 
 export async function mergeUpdateStudent(
@@ -340,14 +459,456 @@ export async function mergeUpdateStudent(
   id: string,
   patch: Partial<RegisteredStudent>
 ): Promise<RegisteredStudent | null> {
-  const existing = await db.query<{ data: any }>("SELECT data FROM students WHERE id = $1", [id]);
-  const prev = existing.rows[0]?.data || {};
-  const merged = stripUndefined({ ...prev, ...patch, id }) as RegisteredStudent;
+  const existing = await db.query<{
+    data: any;
+    password: string | null;
+    is_trial: boolean;
+    trial_expires_at: Date | string | null;
+    trial_unlocked_webinar_ids: any;
+  }>(
+    "SELECT data, password, is_trial, trial_expires_at, trial_unlocked_webinar_ids FROM students WHERE id = $1",
+    [id]
+  );
+  const row = existing.rows[0];
+  const prev = row
+    ? {
+        ...(row.data || {}),
+        password: row.password ?? row.data?.password,
+        isTrial: Boolean(row.is_trial ?? row.data?.isTrial ?? false),
+        trialExpiresAt: row.trial_expires_at
+          ? new Date(row.trial_expires_at).toISOString()
+          : row.data?.trialExpiresAt,
+        trialUnlockedWebinarIds: Array.isArray(row.trial_unlocked_webinar_ids)
+          ? row.trial_unlocked_webinar_ids
+          : row.data?.trialUnlockedWebinarIds || [],
+      }
+    : {};
+
+  const safePatch = { ...patch };
+  if (safePatch.password === HASHED_PLACEHOLDER) {
+    delete safePatch.password;
+  }
+  const merged = stripUndefined({ ...prev, ...safePatch, id }) as RegisteredStudent;
   return upsertStudent(db, merged);
 }
 
 export async function deleteStudent(db: Pool, id: string): Promise<void> {
   await db.query("DELETE FROM students WHERE id = $1", [id]);
+}
+
+export async function registerTrialStudent(
+  db: Pool,
+  nameOrLogin: string,
+  password: string
+): Promise<{ student?: RegisteredStudent; error?: string; code?: string; status?: number }> {
+  const displayName = nameOrLogin.trim();
+  const cleanLogin = displayName.toLowerCase().replace(/^@+/, "");
+
+  if (displayName.length < 2 || !cleanLogin) {
+    return {
+      error: "Укажите имя или логин (минимум 2 символа).",
+      code: "INVALID_LOGIN",
+      status: 400,
+    };
+  }
+  if (!password || password.length < 4) {
+    return {
+      error: "Пароль должен содержать минимум 4 символа.",
+      code: "INVALID_PASSWORD",
+      status: 400,
+    };
+  }
+
+  const dupCheck = await db.query<{ id: string }>(
+    `SELECT id FROM students
+     WHERE LOWER(login) = $1
+        OR LOWER(name) = $2
+        OR LOWER(REPLACE(COALESCE(telegram_handle, ''), '@', '')) = $1
+     LIMIT 1`,
+    [cleanLogin, displayName.toLowerCase()]
+  );
+
+  if (dupCheck.rows.length > 0) {
+    return {
+      error: "Такое имя или логин уже заняты. Если вы уже регистрировались, нажмите «Уже есть аккаунт — войти».",
+      code: "DUPLICATE_LOGIN",
+      status: 409,
+    };
+  }
+
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const expiresAt = new Date(now.getTime() + 72 * 60 * 60 * 1000).toISOString();
+  const studentId = `st-${Date.now()}-${crypto.randomBytes(2).toString("hex")}`;
+
+  const newStudent: RegisteredStudent = {
+    id: studentId,
+    name: displayName,
+    login: cleanLogin,
+    telegramHandle: `@${cleanLogin}`,
+    password: hashPassword(password),
+    addedAt: todayStr,
+    firstLoginDate: todayStr,
+    lastVisitDate: todayStr,
+    isFirstLogin: false,
+    streakDays: 1,
+    accessibleMonths: [],
+    isTrial: true,
+    trialExpiresAt: expiresAt,
+    trialUnlockedWebinarIds: [],
+  };
+
+  const saved = await upsertStudent(db, newStudent);
+  return { student: saved };
+}
+
+export async function authenticateStudent(
+  db: Pool,
+  loginOrName: string,
+  password: string
+): Promise<{ student?: RegisteredStudent; error?: string; status?: number }> {
+  const cleanInput = loginOrName.trim().toLowerCase().replace(/^@+/, "");
+  if (!cleanInput || !password) {
+    return { error: "Введите логин и пароль.", status: 400 };
+  }
+
+  const res = await db.query<{
+    id: string;
+    data: any;
+    password: string | null;
+    is_trial: boolean;
+    trial_expires_at: Date | string | null;
+    trial_unlocked_webinar_ids: any;
+  }>(
+    `SELECT id, data, password, is_trial, trial_expires_at, trial_unlocked_webinar_ids
+     FROM students
+     WHERE LOWER(login) = $1
+        OR LOWER(REPLACE(COALESCE(telegram_handle, ''), '@', '')) = $1
+        OR LOWER(name) = $1
+     LIMIT 1`,
+    [cleanInput]
+  );
+
+  const row = res.rows[0];
+  if (!row) {
+    return { error: `Логин "${loginOrName.trim()}" не найден.`, status: 404 };
+  }
+
+  const storedPwd = row.password || row.data?.password || "";
+  const isHashed = typeof storedPwd === "string" && storedPwd.startsWith(HASH_PREFIX);
+
+  if (storedPwd) {
+    const valid = verifyPassword(password, storedPwd) || (!isHashed && !row.is_trial && password === "123");
+    if (!valid) {
+      return { error: "Неверный пароль. Попробуйте ещё раз.", status: 401 };
+    }
+  }
+
+  return { student: rowToStudent(row) };
+}
+
+export async function unlockTrialWebinar(
+  db: Pool,
+  studentId: string,
+  webinarId: string
+): Promise<{ student?: RegisteredStudent; alreadyUnlocked?: boolean; error?: string; code?: string; status?: number }> {
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+    const res = await client.query<{
+      id: string;
+      data: any;
+      password: string | null;
+      is_trial: boolean;
+      trial_expires_at: Date | string | null;
+      trial_unlocked_webinar_ids: any;
+    }>(
+      `SELECT id, data, password, is_trial, trial_expires_at, trial_unlocked_webinar_ids
+       FROM students
+       WHERE id = $1
+       FOR UPDATE`,
+      [studentId]
+    );
+
+    const row = res.rows[0];
+    if (!row) {
+      await client.query("ROLLBACK");
+      return { error: "Ученик не найден.", code: "NOT_FOUND", status: 404 };
+    }
+
+    const isTrial = Boolean(row.is_trial ?? row.data?.isTrial);
+    if (!isTrial) {
+      await client.query("COMMIT");
+      return { student: rowToStudent(row), alreadyUnlocked: true };
+    }
+
+    const expiresAtRaw = row.trial_expires_at || row.data?.trialExpiresAt;
+    if (expiresAtRaw && Date.now() > new Date(expiresAtRaw).getTime()) {
+      await client.query("ROLLBACK");
+      return {
+        error: "Срок пробного доступа (72 часа) истёк. Оформите полный доступ к курсу.",
+        code: "TRIAL_EXPIRED",
+        status: 403,
+      };
+    }
+
+    const unlocked: string[] = Array.isArray(row.trial_unlocked_webinar_ids)
+      ? row.trial_unlocked_webinar_ids.filter((x: unknown) => typeof x === "string")
+      : Array.isArray(row.data?.trialUnlockedWebinarIds)
+      ? row.data.trialUnlockedWebinarIds.filter((x: unknown) => typeof x === "string")
+      : [];
+
+    if (unlocked.includes(webinarId)) {
+      await client.query("COMMIT");
+      return { student: rowToStudent(row), alreadyUnlocked: true };
+    }
+
+    if (unlocked.length >= 2) {
+      await client.query("ROLLBACK");
+      return {
+        error: "Лимит 2 бесплатных уроков исчерпан — оформи полный доступ.",
+        code: "TRIAL_LIMIT_REACHED",
+        status: 403,
+      };
+    }
+
+    const nextUnlocked = [...unlocked, webinarId];
+    const updatedData = stripUndefined({
+      ...(row.data || {}),
+      id: row.id,
+      password: row.password ?? row.data?.password,
+      isTrial: true,
+      trialExpiresAt: expiresAtRaw ? new Date(expiresAtRaw).toISOString() : undefined,
+      trialUnlockedWebinarIds: nextUnlocked,
+    });
+
+    await client.query(
+      `UPDATE students
+       SET trial_unlocked_webinar_ids = $2::jsonb,
+           data = $3::jsonb,
+           updated_at = NOW()
+       WHERE id = $1`,
+      [studentId, JSON.stringify(nextUnlocked), JSON.stringify(updatedData)]
+    );
+
+    await client.query("COMMIT");
+    return {
+      student: rowToStudent({
+        id: row.id,
+        data: updatedData,
+        is_trial: true,
+        trial_expires_at: expiresAtRaw,
+        trial_unlocked_webinar_ids: nextUnlocked,
+      }),
+    };
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+export async function convertTrialStudentToFull(
+  db: Pool,
+  studentId: string
+): Promise<RegisteredStudent | null> {
+  const existing = await db.query<{ id: string; data: any; password: string | null }>(
+    "SELECT id, data, password FROM students WHERE id = $1",
+    [studentId]
+  );
+  const row = existing.rows[0];
+  if (!row) return null;
+
+  const updatedData = stripUndefined({
+    ...(row.data || {}),
+    id: row.id,
+    password: row.password ?? row.data?.password,
+    isTrial: false,
+    trialUnlockedWebinarIds: [],
+  });
+  delete updatedData.trialExpiresAt;
+
+  await db.query(
+    `UPDATE students
+     SET is_trial = FALSE,
+         trial_expires_at = NULL,
+         trial_unlocked_webinar_ids = '[]'::jsonb,
+         data = $2::jsonb,
+         updated_at = NOW()
+     WHERE id = $1`,
+    [studentId, JSON.stringify(updatedData)]
+  );
+
+  return sanitizeStudentForClient(updatedData as RegisteredStudent);
+}
+
+// ==================== PLATFORM SETTINGS (TRIAL OFFER) ====================
+
+export const DEFAULT_TRIAL_OFFER_FEATURES: TrialOfferFeature[] = [
+  {
+    id: "feat_mini_groups",
+    title: "Мини-группы 5–6 человек",
+    description: "Живые вебинары с Ангелиной, разбор каждого вопроса и персональное внимание на уроке",
+  },
+  {
+    id: "feat_fipi_check",
+    title: "Проверка ДЗ по критериям ФИПИ",
+    description: "Детальная проверка письменных и устных заданий с персональными аудиоразборами",
+  },
+  {
+    id: "feat_error_diary",
+    title: "Личный дневник ошибок",
+    description: "Умный словарь повторяющихся пробелов с тренировкой до уверенного запоминания",
+  },
+  {
+    id: "feat_materials",
+    title: "Конспекты, чек-листы и таймкоды",
+    description: "Готовые PDF-материалы, шаблоны эссе и удобная навигация по каждому вебинару",
+  },
+  {
+    id: "feat_support_chat",
+    title: "Закрытый чат и поддержка",
+    description: "Оперативные ответы на любые вопросы по заданиям и стратегии подготовки к экзамену",
+  },
+];
+
+export const DEFAULT_TRIAL_OFFER: TrialOfferSettings = {
+  courseMonth: "Полный поток месяца",
+  headline: "Твой 3-дневный бесплатный доступ к Кемпу завершён",
+  description:
+    "Ты уже попробовал формат платформы «Делай и Точка». Присоединяйся к полному курсу, чтобы открыть все вебинары, все ДЗ с проверкой от Ангелины и личный словарь ошибок.",
+  price: "3 490 ₽ / мес",
+  buttonText: "Открыть полный доступ",
+  buttonUrl: "https://t.me/angelina_ege",
+  scheduleImageUrl: "",
+  features: DEFAULT_TRIAL_OFFER_FEATURES,
+};
+
+export function isAllowedExternalUrl(rawUrl: string): boolean {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" || parsed.protocol === "tg:";
+  } catch {
+    return false;
+  }
+}
+
+export function isAllowedMediaUrl(rawUrl: string): boolean {
+  const trimmed = (rawUrl || "").trim();
+  if (!trimmed) return true;
+  if (
+    trimmed.startsWith("/uploads/") &&
+    !trimmed.includes("..") &&
+    !trimmed.includes("\\") &&
+    !trimmed.includes("\0")
+  ) {
+    return true;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+export function normalizeTrialFeatures(raw: unknown): TrialOfferFeature[] {
+  if (!Array.isArray(raw)) {
+    return DEFAULT_TRIAL_OFFER_FEATURES.map((f) => ({ ...f }));
+  }
+  const normalized: TrialOfferFeature[] = [];
+  raw.forEach((item, index) => {
+    if (!item || typeof item !== "object") return;
+    const rawTitle = typeof (item as any).title === "string" ? (item as any).title.trim() : "";
+    const rawDesc = typeof (item as any).description === "string" ? (item as any).description.trim() : "";
+    if (!rawTitle && !rawDesc) return;
+    const rawId = typeof (item as any).id === "string" && (item as any).id.trim()
+      ? (item as any).id.trim().slice(0, 80)
+      : `feat_${index + 1}_${Date.now()}`;
+    normalized.push({
+      id: rawId,
+      title: rawTitle.slice(0, 140),
+      description: rawDesc.slice(0, 500),
+    });
+  });
+  return normalized;
+}
+
+export async function getTrialOfferSettings(db: Pool): Promise<TrialOfferSettings> {
+  const res = await db.query<{ value: any }>(
+    "SELECT value FROM platform_settings WHERE key = 'trial_offer' LIMIT 1"
+  );
+  const saved = res.rows[0]?.value;
+  if (!saved || typeof saved !== "object") {
+    return {
+      ...DEFAULT_TRIAL_OFFER,
+      features: DEFAULT_TRIAL_OFFER_FEATURES.map((f) => ({ ...f })),
+    };
+  }
+  return {
+    courseMonth: typeof saved.courseMonth === "string" ? saved.courseMonth : DEFAULT_TRIAL_OFFER.courseMonth,
+    headline: typeof saved.headline === "string" ? saved.headline : DEFAULT_TRIAL_OFFER.headline,
+    description: typeof saved.description === "string" ? saved.description : DEFAULT_TRIAL_OFFER.description,
+    price: typeof saved.price === "string" ? saved.price : DEFAULT_TRIAL_OFFER.price,
+    buttonText: typeof saved.buttonText === "string" ? saved.buttonText : DEFAULT_TRIAL_OFFER.buttonText,
+    buttonUrl:
+      typeof saved.buttonUrl === "string" && isAllowedExternalUrl(saved.buttonUrl)
+        ? saved.buttonUrl
+        : DEFAULT_TRIAL_OFFER.buttonUrl,
+    scheduleImageUrl:
+      typeof saved.scheduleImageUrl === "string" && isAllowedMediaUrl(saved.scheduleImageUrl)
+        ? saved.scheduleImageUrl.trim()
+        : "",
+    features: normalizeTrialFeatures(saved.features),
+  };
+}
+
+export async function saveTrialOfferSettings(
+  db: Pool,
+  input: Partial<TrialOfferSettings>
+): Promise<TrialOfferSettings> {
+  const current = await getTrialOfferSettings(db);
+  const nextScheduleImageUrl =
+    input.scheduleImageUrl !== undefined
+      ? String(input.scheduleImageUrl || "").trim()
+      : (current.scheduleImageUrl || "");
+
+  if (!isAllowedMediaUrl(nextScheduleImageUrl)) {
+    throw new Error("Некорректная ссылка на изображение расписания");
+  }
+
+  const nextFeatures =
+    input.features !== undefined
+      ? normalizeTrialFeatures(input.features)
+      : normalizeTrialFeatures(current.features);
+
+  const next: TrialOfferSettings = {
+    courseMonth: (input.courseMonth ?? current.courseMonth).trim() || DEFAULT_TRIAL_OFFER.courseMonth,
+    headline: (input.headline ?? current.headline).trim() || DEFAULT_TRIAL_OFFER.headline,
+    description: (input.description ?? current.description).trim() || DEFAULT_TRIAL_OFFER.description,
+    price: (input.price ?? current.price).trim() || DEFAULT_TRIAL_OFFER.price,
+    buttonText: (input.buttonText ?? current.buttonText).trim() || DEFAULT_TRIAL_OFFER.buttonText,
+    buttonUrl: (input.buttonUrl ?? current.buttonUrl).trim(),
+    scheduleImageUrl: nextScheduleImageUrl,
+    features: nextFeatures,
+  };
+
+  if (!isAllowedExternalUrl(next.buttonUrl)) {
+    throw new Error("Ссылка для оплаты должна начинаться с https://, http:// или tg://");
+  }
+
+  await db.query(
+    `INSERT INTO platform_settings (key, value, updated_at)
+     VALUES ('trial_offer', $1::jsonb, NOW())
+     ON CONFLICT (key) DO UPDATE SET
+       value = EXCLUDED.value,
+       updated_at = NOW()`,
+    [JSON.stringify(next)]
+  );
+  return next;
 }
 
 // ==================== WEBINARS ====================

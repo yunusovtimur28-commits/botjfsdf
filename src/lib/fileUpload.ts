@@ -76,6 +76,105 @@ export async function uploadBlobWithBase64(blob: Blob, fileName: string): Promis
   });
 }
 
+/**
+ * Strict multipart upload for student voice recordings & audio files.
+ * Uploads directly to /api/upload and returns only the persistent server URL.
+ * Throws on any failure (never silently falls back to blob: or data: base64).
+ */
+export async function uploadAudioToServer(
+  blobOrFile: Blob | File,
+  fileName: string
+): Promise<{ url: string; fileName: string; size: string }> {
+  if (!blobOrFile || blobOrFile.size === 0) {
+    throw new Error('Запись пустая (0 байт). Проверьте микрофон и попробуйте снова.');
+  }
+
+  const finalName = fileName || (blobOrFile instanceof File ? blobOrFile.name : `voice_${Date.now()}.m4a`);
+  const formData = new FormData();
+  formData.append('file', blobOrFile, finalName);
+  formData.append('fileName', finalName);
+
+  const res = await fetch('/api/upload', {
+    method: 'POST',
+    body: formData,
+  });
+
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    // non-JSON response
+  }
+
+  if (!res.ok || !data?.success || !data?.url) {
+    const serverMsg = data?.error || `Ошибка сервера (HTTP ${res.status})`;
+    throw new Error(serverMsg);
+  }
+
+  if (typeof data.url !== 'string' || data.url.startsWith('blob:') || data.url.startsWith('data:')) {
+    throw new Error('Сервер вернул некорректную ссылку на аудиофайл.');
+  }
+
+  return {
+    url: data.url,
+    fileName: data.fileName || finalName,
+    size: data.size || `${(blobOrFile.size / (1024 * 1024)).toFixed(1)} МБ`,
+  };
+}
+
+/**
+ * Strict multipart upload for images (e.g., Camp schedule poster) via POST /api/upload.
+ * Returns persistent /uploads/... URL and throws on invalid type or server errors.
+ */
+export async function uploadImageToServer(
+  file: File
+): Promise<{ url: string; fileName: string; size: string }> {
+  if (!file || file.size === 0) {
+    throw new Error('Выбранный файл пустой.');
+  }
+
+  const isImageMime = file.type.startsWith('image/');
+  const isImageExt = /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(file.name);
+  if (!isImageMime && !isImageExt) {
+    throw new Error('Пожалуйста, выберите изображение (PNG, JPG, WebP или GIF).');
+  }
+
+  if (file.size > 50 * 1024 * 1024) {
+    throw new Error('Изображение слишком большое. Максимальный размер — 50 МБ.');
+  }
+
+  const formData = new FormData();
+  formData.append('file', file, file.name);
+  formData.append('fileName', file.name);
+
+  const res = await fetch('/api/upload', {
+    method: 'POST',
+    body: formData,
+  });
+
+  let data: any = null;
+  try {
+    data = await res.json();
+  } catch {
+    // non-JSON response
+  }
+
+  if (!res.ok || !data?.success || !data?.url) {
+    const serverMsg = data?.error || `Ошибка сервера (HTTP ${res.status})`;
+    throw new Error(serverMsg);
+  }
+
+  if (typeof data.url !== 'string' || data.url.startsWith('blob:') || data.url.startsWith('data:')) {
+    throw new Error('Сервер вернул некорректную ссылку на изображение.');
+  }
+
+  return {
+    url: data.url,
+    fileName: data.fileName || file.name,
+    size: data.size || `${(file.size / (1024 * 1024)).toFixed(1)} МБ`,
+  };
+}
+
 export async function uploadBlobToServer(blob: Blob, fileName: string): Promise<string> {
   const res = await uploadBlobWithBase64(blob, fileName);
   return res.url || res.base64;

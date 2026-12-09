@@ -15,6 +15,7 @@ import {
   Sparkles,
   Search,
   X,
+  Lock,
 } from 'lucide-react';
 
 interface HomeworkListProps {
@@ -28,6 +29,9 @@ interface HomeworkListProps {
   currentUserId?: string;
   targetHomeworkId?: string | null;
   onClearTargetHomework?: () => void;
+  isTrialStudent?: boolean;
+  allowedTrialHomeworkIds?: string[];
+  onOpenTrialOffer?: (reason?: 'limit_reached' | 'upgrade') => void;
 }
 
 export const HomeworkList: React.FC<HomeworkListProps> = ({
@@ -41,6 +45,9 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
   currentUserId,
   targetHomeworkId,
   onClearTargetHomework,
+  isTrialStudent = false,
+  allowedTrialHomeworkIds = [],
+  onOpenTrialOffer,
 }) => {
   const [activeTab, setActiveTab] = useState<HomeworkStatus>('todo');
   const [selectedMonth, setSelectedMonth] = useState<string>('all');
@@ -48,17 +55,27 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedHomework, setSelectedHomework] = useState<Homework | null>(null);
 
+  const allowedSet = React.useMemo(() => new Set(allowedTrialHomeworkIds), [allowedTrialHomeworkIds]);
+  const isHwLockedByTrial = React.useCallback(
+    (hwId: string) => isTrialStudent && !allowedSet.has(hwId),
+    [isTrialStudent, allowedSet]
+  );
+
   React.useEffect(() => {
     if (targetHomeworkId) {
       const target = homeworks.find((h) => h.id === targetHomeworkId);
       if (target) {
-        setSelectedHomework(target);
+        if (isHwLockedByTrial(target.id)) {
+          if (onOpenTrialOffer) onOpenTrialOffer('limit_reached');
+        } else {
+          setSelectedHomework(target);
+        }
       }
       if (onClearTargetHomework) {
         onClearTargetHomework();
       }
     }
-  }, [targetHomeworkId, homeworks, onClearTargetHomework]);
+  }, [targetHomeworkId, homeworks, onClearTargetHomework, isHwLockedByTrial, onOpenTrialOffer]);
 
   const categories: { id: BlockCategory | 'all'; label: string }[] = [
     { id: 'all', label: 'Все блоки' },
@@ -218,6 +235,32 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
         </div>
       </div>
 
+      {isTrialStudent && (
+        <div
+          className={`p-3 rounded-2xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+            isDarkMode
+              ? 'bg-[#17212b] border-slate-700 text-slate-200'
+              : 'bg-sky-50 border-sky-200 text-slate-800'
+          }`}
+        >
+          <div className="flex items-center space-x-2">
+            <Lock className="w-4 h-4 text-sky-500 shrink-0" />
+            <span>
+              В бесплатном Кемпе открыты ДЗ к выбранным тобой урокам (до 2 уроков). Остальные ДЗ откроются на полном курсе.
+            </span>
+          </div>
+          {onOpenTrialOffer && (
+            <button
+              type="button"
+              onClick={() => onOpenTrialOffer('upgrade')}
+              className="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white font-bold text-[11px] shrink-0 transition-colors"
+            >
+              Открыть полный доступ
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Search Bar & Category Filter */}
       <div className="space-y-2.5">
         {/* Search Bar */}
@@ -324,13 +367,24 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
           {sortedHomeworks.map((hw) => {
             const sub = getSubmissionForHomework(hw.id);
             const status = getHomeworkStatus(hw);
+            const trialLocked = isHwLockedByTrial(hw.id);
 
             return (
               <div
                 key={hw.id}
-                onClick={() => setSelectedHomework(hw)}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer hover:shadow-md ${
-                  isDarkMode
+                onClick={() => {
+                  if (trialLocked) {
+                    if (onOpenTrialOffer) onOpenTrialOffer('limit_reached');
+                    return;
+                  }
+                  setSelectedHomework(hw);
+                }}
+                className={`p-4 rounded-2xl border transition-all cursor-pointer hover:shadow-md relative ${
+                  trialLocked
+                    ? isDarkMode
+                      ? 'bg-[#17212b] border-slate-800 opacity-85 hover:border-amber-500/40'
+                      : 'bg-slate-50 border-slate-200 opacity-90 hover:border-amber-400'
+                    : isDarkMode
                     ? 'bg-[#1e2c3a] border-slate-800 hover:border-slate-700'
                     : 'bg-white border-slate-200 hover:border-sky-300'
                 }`}
@@ -382,9 +436,20 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">
                       {hw.description}
                     </p>
+
+                    {trialLocked && (
+                      <div className="pt-1 flex items-center gap-1.5 text-[11px] font-semibold text-amber-600 dark:text-amber-300">
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                        <span>Доступно после выбора привязанного урока или на полном курсе</span>
+                      </div>
+                    )}
                   </div>
 
-                  <ChevronRight className="w-5 h-5 text-slate-400 shrink-0 self-center" />
+                  {trialLocked ? (
+                    <Lock className="w-5 h-5 text-amber-400 shrink-0 self-center" />
+                  ) : (
+                    <ChevronRight className="w-5 h-5 text-slate-400 shrink-0 self-center" />
+                  )}
                 </div>
 
                 {/* Bottom Row */}
@@ -404,58 +469,67 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
 
                   {/* Status outcome */}
                   <div>
-                    {status === 'graded' && sub?.totalScore != null && (
-                      <span className="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
-                        <Award className="w-3.5 h-3.5" />
-                        <span>
-                          {sub.totalScore} / {hw.maxPoints} баллов
-                        </span>
+                    {trialLocked ? (
+                      <span className="text-xs font-bold text-amber-500 dark:text-amber-300 flex items-center space-x-1">
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>Закрыто (Кемп)</span>
                       </span>
-                    )}
+                    ) : (
+                      <>
+                        {status === 'graded' && sub?.totalScore != null && (
+                          <span className="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
+                            <Award className="w-3.5 h-3.5" />
+                            <span>
+                              {sub.totalScore} / {hw.maxPoints} баллов
+                            </span>
+                          </span>
+                        )}
 
-                    {status === 'graded' && sub?.totalScore == null && sub?.testScore == null && sub?.schoolGrade == null && (
-                      <span className="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
-                        <CheckCircle2 className="w-3.5 h-3.5"/>
-                        <span>Проверено</span>
-                      </span>
-                    )}
+                        {status === 'graded' && sub?.totalScore == null && sub?.testScore == null && sub?.schoolGrade == null && (
+                          <span className="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
+                            <CheckCircle2 className="w-3.5 h-3.5"/>
+                            <span>Проверено</span>
+                          </span>
+                        )}
 
-                    {status === 'graded' && sub?.totalScore == null && sub?.schoolGrade != null && (
-                      <span className="text-xs font-bold text-indigo-400 bg-indigo-500/20 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
-                        <Award className="w-3.5 h-3.5" />
-                        <span>Оценка: {sub.schoolGrade}</span>
-                      </span>
-                    )}
+                        {status === 'graded' && sub?.totalScore == null && sub?.schoolGrade != null && (
+                          <span className="text-xs font-bold text-indigo-400 bg-indigo-500/20 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
+                            <Award className="w-3.5 h-3.5" />
+                            <span>Оценка: {sub.schoolGrade}</span>
+                          </span>
+                        )}
 
-                    {status === 'graded' && sub?.totalScore == null && sub?.testScore != null && sub?.schoolGrade == null && (
-                      <span className="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
-                        <Award className="w-3.5 h-3.5" />
-                        <span>{sub.testScore} / {sub.maxScore || hw.maxPoints} баллов</span>
-                      </span>
-                    )}
+                        {status === 'graded' && sub?.totalScore == null && sub?.testScore != null && sub?.schoolGrade == null && (
+                          <span className="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
+                            <Award className="w-3.5 h-3.5" />
+                            <span>{sub.testScore} / {sub.maxScore || hw.maxPoints} баллов</span>
+                          </span>
+                        )}
 
-                    {status === 'pending' && (
-                      <span className="text-xs font-semibold text-sky-400 bg-sky-500/20 px-2.5 py-0.5 rounded-full">
-                        На проверке у Ангелины
-                      </span>
-                    )}
+                        {status === 'pending' && (
+                          <span className="text-xs font-semibold text-sky-400 bg-sky-500/20 px-2.5 py-0.5 rounded-full">
+                            На проверке у Ангелины
+                          </span>
+                        )}
 
-                    {status === 'todo' && (
-                      <span className="text-xs font-bold text-sky-500 hover:underline">
-                        Сдать ДЗ →
-                      </span>
-                    )}
+                        {status === 'todo' && (
+                          <span className="text-xs font-bold text-sky-500 hover:underline">
+                            Сдать ДЗ →
+                          </span>
+                        )}
 
-                    {status === 'archive' && !sub && (
-                      <span className="text-xs font-semibold text-purple-400">
-                        В архиве 📚
-                      </span>
-                    )}
+                        {status === 'archive' && !sub && (
+                          <span className="text-xs font-semibold text-purple-400">
+                            В архиве 📚
+                          </span>
+                        )}
 
-                    {status === 'overdue' && !sub && (
-                      <span className="text-xs font-semibold text-rose-400">
-                        Просрочено ⏳
-                      </span>
+                        {status === 'overdue' && !sub && (
+                          <span className="text-xs font-semibold text-rose-400">
+                            Просрочено ⏳
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
