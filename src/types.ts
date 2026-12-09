@@ -241,6 +241,9 @@ export interface RegisteredStudent {
   firstLoginDate?: string;
   accessibleMonths?: string[];
   isTrial?: boolean;
+  wasTrial?: boolean;
+  convertedFromTrial?: boolean;
+  trialConvertedAt?: string;
   trialExpiresAt?: string;
   trialUnlockedWebinarIds?: string[];
 }

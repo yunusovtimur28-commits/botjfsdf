@@ -44,6 +44,7 @@ import {
   authenticateStudent,
   unlockTrialWebinar,
   convertTrialStudentToFull,
+  cleanupLegacyDemoWebinars,
 } from "./server/postgres";
 import { migrateFirestoreToPostgres, runAutoMigrationIfEmpty } from "./server/migrateFromFirestore";
 
@@ -1219,6 +1220,9 @@ function startServer() {
       try {
         const pgPool = await initPostgres();
         await runAutoMigrationIfEmpty(dbFirestore, pgPool);
+        if (pgPool) {
+          await cleanupLegacyDemoWebinars(pgPool);
+        }
       } catch (err: any) {
         console.warn("[Migration] Background auto-migration skipped safely:", err?.message || err);
       }

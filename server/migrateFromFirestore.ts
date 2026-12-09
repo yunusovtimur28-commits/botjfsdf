@@ -9,6 +9,7 @@ import {
   upsertNotification,
   upsertUploadedFile,
   isStudentsTableEmpty,
+  LEGACY_DEMO_WEBINAR_TITLES,
 } from "./postgres";
 import type {
   RegisteredStudent,
@@ -115,7 +116,12 @@ export async function migrateFirestoreToPostgres(
   };
 
   await migrateSimpleCollection<RegisteredStudent>("students", (s) => upsertStudent(pgPool, s));
-  await migrateSimpleCollection<Webinar>("webinars", (w) => upsertWebinar(pgPool, w));
+  await migrateSimpleCollection<Webinar>("webinars", async (w) => {
+    if (w?.title && LEGACY_DEMO_WEBINAR_TITLES.includes(w.title.trim())) {
+      return;
+    }
+    return upsertWebinar(pgPool, w);
+  });
   await migrateSimpleCollection<Homework>("homeworks", (h) => upsertHomework(pgPool, h));
   await migrateSimpleCollection<Submission>("submissions", (s) => upsertSubmission(pgPool, s));
   await migrateSimpleCollection<DiaryEntry>("diary", (d) => upsertDiaryEntry(pgPool, d));

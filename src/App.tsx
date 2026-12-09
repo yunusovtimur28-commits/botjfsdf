@@ -10,7 +10,6 @@ import {
 } from './types';
 import { getFormattedDateTime, getCurrentMonthLabel, getMonthLabelFromDate, formatRussianDate, getTodayDateString } from './lib/dateUtils';
 import {
-  initialWebinars,
   initialHomeworks,
   initialSubmissions,
   initialStudentProfile,
@@ -123,24 +122,39 @@ export default function App() {
   });
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  // Firestore Real-time Application State with Local Storage caching & fallback
+  const REMOVED_DEMO_WEBINAR_TITLES = React.useMemo(
+    () =>
+      new Set([
+        'Лексика C1: Связки, Синонимы и Топ-50 фраз для устной части',
+        'Письмо и Эссе (Задание 38): Идеальный план графиков и таблиц',
+        'Past Simple vs Present Perfect: Секреты разграничения времена в ЕГЭ',
+        'Speaking Задание 3: Как набрать 4/4 без пауз и клише',
+      ]),
+    []
+  );
+
+  // Application State with Local Storage caching
   const [webinars, setWebinars] = useState<Webinar[]>(() => {
     try {
       const saved = localStorage.getItem('ege_app_cached_webinars');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const merged = [...parsed];
-          initialWebinars.forEach((initW) => {
-            if (!merged.some((w) => w.id === initW.id)) {
-              merged.push(initW);
-            }
-          });
-          return merged;
+        if (Array.isArray(parsed)) {
+          return parsed.filter(
+            (w) =>
+              w &&
+              typeof w.title === 'string' &&
+              ![
+                'Лексика C1: Связки, Синонимы и Топ-50 фраз для устной части',
+                'Письмо и Эссе (Задание 38): Идеальный план графиков и таблиц',
+                'Past Simple vs Present Perfect: Секреты разграничения времена в ЕГЭ',
+                'Speaking Задание 3: Как набрать 4/4 без пауз и клише',
+              ].includes(w.title.trim())
+          );
         }
       }
     } catch (e) {}
-    return initialWebinars;
+    return [];
   });
 
   const [homeworks, setHomeworks] = useState<Homework[]>(() => {
@@ -719,18 +733,17 @@ export default function App() {
     // Base collections always loaded (for catalog & auth)
     const unsubWebinars = subscribeWebinars(
       (list) => {
-        if (list && list.length > 0) {
-          const combined = [...list];
-          initialWebinars.forEach((initW) => {
-            if (!combined.some((w) => w.id === initW.id)) {
-              combined.push(initW);
-            }
-          });
-          setWebinars(combined);
-          try { localStorage.setItem('ege_app_cached_webinars', JSON.stringify(combined)); } catch (e) {}
+        if (Array.isArray(list)) {
+          const cleaned = list.filter(
+            (w) => !w?.title || !REMOVED_DEMO_WEBINAR_TITLES.has(w.title.trim())
+          );
+          setWebinars(cleaned);
+          try {
+            localStorage.setItem('ege_app_cached_webinars', JSON.stringify(cleaned));
+          } catch (e) {}
         }
       },
-      (err) => console.warn('Webinars snapshot offline/quota fallback:', err)
+      (err) => console.warn('Webinars API fallback:', err)
     );
 
     const unsubHomeworks = subscribeHomeworks(

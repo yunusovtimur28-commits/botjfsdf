@@ -108,6 +108,7 @@ export async function initPostgres(): Promise<Pool | null> {
       await ensureSchema(pool);
       schemaReady = true;
       lastInitError = null;
+      await cleanupLegacyDemoWebinars(pool);
       console.log("[Postgres] Connected and schema verified (7 tables ready).");
       return pool;
     } catch (schemaErr: any) {
@@ -137,6 +138,9 @@ export async function ensureSchema(db: Pool): Promise<void> {
       first_login_date TEXT,
       accessible_months JSONB NOT NULL DEFAULT '[]'::jsonb,
       is_trial BOOLEAN NOT NULL DEFAULT FALSE,
+      was_trial BOOLEAN NOT NULL DEFAULT FALSE,
+      converted_from_trial BOOLEAN NOT NULL DEFAULT FALSE,
+      trial_converted_at TIMESTAMPTZ,
       trial_expires_at TIMESTAMPTZ,
       trial_unlocked_webinar_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
       data JSONB NOT NULL DEFAULT '{}'::jsonb,
@@ -144,8 +148,12 @@ export async function ensureSchema(db: Pool): Promise<void> {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     );
     ALTER TABLE students ADD COLUMN IF NOT EXISTS is_trial BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS was_trial BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS converted_from_trial BOOLEAN NOT NULL DEFAULT FALSE;
+    ALTER TABLE students ADD COLUMN IF NOT EXISTS trial_converted_at TIMESTAMPTZ;
     ALTER TABLE students ADD COLUMN IF NOT EXISTS trial_expires_at TIMESTAMPTZ;
     ALTER TABLE students ADD COLUMN IF NOT EXISTS trial_unlocked_webinar_ids JSONB NOT NULL DEFAULT '[]'::jsonb;
+    UPDATE students SET was_trial = TRUE WHERE is_trial = TRUE AND was_trial = FALSE;
     CREATE INDEX IF NOT EXISTS idx_students_login ON students (login);
     CREATE INDEX IF NOT EXISTS idx_students_name ON students (name);
 
@@ -343,17 +351,25 @@ function rowToStudent(row: {
   id: string;
   data: any;
   is_trial?: boolean | null;
+  was_trial?: boolean | null;
+  converted_from_trial?: boolean | null;
+  trial_converted_at?: Date | string | null;
   trial_expires_at?: Date | string | null;
   trial_unlocked_webinar_ids?: any;
 }): RegisteredStudent {
   const raw = { ...(row.data || {}), id: row.id } as RegisteredStudent;
   const isTrial = Boolean(row.is_trial ?? raw.isTrial ?? false);
+  const convertedFromTrial = Boolean(row.converted_from_trial ?? raw.convertedFromTrial ?? false);
+  const wasTrial = Boolean(row.was_trial ?? raw.wasTrial ?? isTrial ?? convertedFromTrial);
   let trialExpiresAt: string | undefined = raw.trialExpiresAt;
   if (row.trial_expires_at) {
     trialExpiresAt = new Date(row.trial_expires_at).toISOString();
   } else if (!isTrial) {
     trialExpiresAt = undefined;
   }
+  const trialConvertedAt = row.trial_converted_at
+    ? new Date(row.trial_converted_at).toISOString()
+    : raw.trialConvertedAt;
   const unlocked = Array.isArray(row.trial_unlocked_webinar_ids)
     ? row.trial_unlocked_webinar_ids
     : Array.isArray(raw.trialUnlockedWebinarIds)
@@ -363,6 +379,9 @@ function rowToStudent(row: {
   return sanitizeStudentForClient({
     ...raw,
     isTrial,
+    wasTrial,
+    convertedFromTrial,
+    trialConvertedAt,
     trialExpiresAt,
     trialUnlockedWebinarIds: unlocked,
   });
@@ -373,10 +392,16 @@ export async function listStudents(db: Pool): Promise<RegisteredStudent[]> {
     id: string;
     data: any;
     is_trial: boolean;
+    was_trial: boolean;
+    converted_from_trial: boolean;
+    trial_converted_at: Date | string | null;
     trial_expires_at: Date | string | null;
     trial_unlocked_webinar_ids: any;
   }>(
-    "SELECT id, data, is_trial, trial_expires_at, trial_unlocked_webinar_ids FROM students ORDER BY created_at ASC, id ASC"
+    `SELECT id, data, is_trial, was_trial, converted_from_trial, trial_converted_at,
+            trial_expires_at, trial_unlocked_webinar_ids
+     FROM students
+     ORDER BY created_at ASC, id ASC`
   );
   return res.rows.map(rowToStudent);
 }
@@ -396,6 +421,8 @@ export async function upsertStudent(db: Pool, student: RegisteredStudent): Promi
   }
 
   const isTrial = Boolean(clean.isTrial);
+  const convertedFromTrial = Boolean(clean.convertedFromTrial);
+  const wasTrial = Boolean(clean.wasTrial ?? isTrial ?? convertedFromTrial);
   const trialExpiresAtIso =
     isTrial && clean.trialExpiresAt ? new Date(clean.trialExpiresAt).toISOString() : null;
   if (!isTrial) {
@@ -403,19 +430,30 @@ export async function upsertStudent(db: Pool, student: RegisteredStudent): Promi
   } else if (trialExpiresAtIso) {
     clean.trialExpiresAt = trialExpiresAtIso;
   }
+  const trialConvertedAtIso =
+    convertedFromTrial && clean.trialConvertedAt
+      ? new Date(clean.trialConvertedAt).toISOString()
+      : null;
+  if (trialConvertedAtIso) {
+    clean.trialConvertedAt = trialConvertedAtIso;
+  }
   const unlockedIds = Array.isArray(clean.trialUnlockedWebinarIds)
     ? clean.trialUnlockedWebinarIds.filter((x) => typeof x === "string")
     : [];
   clean.trialUnlockedWebinarIds = unlockedIds;
   clean.isTrial = isTrial;
+  clean.wasTrial = wasTrial;
+  clean.convertedFromTrial = convertedFromTrial;
 
   await db.query(
     `INSERT INTO students (
       id, name, login, telegram_handle, password, added_at, is_first_login,
       streak_days, last_visit_date, first_login_date, accessible_months,
-      is_trial, trial_expires_at, trial_unlocked_webinar_ids, data, updated_at
+      is_trial, was_trial, converted_from_trial, trial_converted_at,
+      trial_expires_at, trial_unlocked_webinar_ids, data, updated_at
     ) VALUES (
-      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13::timestamptz, $14::jsonb, $15::jsonb, NOW()
+      $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb,
+      $12, $13, $14, $15::timestamptz, $16::timestamptz, $17::jsonb, $18::jsonb, NOW()
     )
     ON CONFLICT (id) DO UPDATE SET
       name = EXCLUDED.name,
@@ -429,6 +467,9 @@ export async function upsertStudent(db: Pool, student: RegisteredStudent): Promi
       first_login_date = EXCLUDED.first_login_date,
       accessible_months = EXCLUDED.accessible_months,
       is_trial = EXCLUDED.is_trial,
+      was_trial = EXCLUDED.was_trial,
+      converted_from_trial = EXCLUDED.converted_from_trial,
+      trial_converted_at = EXCLUDED.trial_converted_at,
       trial_expires_at = EXCLUDED.trial_expires_at,
       trial_unlocked_webinar_ids = EXCLUDED.trial_unlocked_webinar_ids,
       data = EXCLUDED.data,
@@ -446,6 +487,9 @@ export async function upsertStudent(db: Pool, student: RegisteredStudent): Promi
       clean.firstLoginDate ?? null,
       JSON.stringify(Array.isArray(clean.accessibleMonths) ? clean.accessibleMonths : []),
       isTrial,
+      wasTrial,
+      convertedFromTrial,
+      trialConvertedAtIso,
       trialExpiresAtIso,
       JSON.stringify(unlockedIds),
       JSON.stringify(clean),
@@ -463,10 +507,15 @@ export async function mergeUpdateStudent(
     data: any;
     password: string | null;
     is_trial: boolean;
+    was_trial: boolean;
+    converted_from_trial: boolean;
+    trial_converted_at: Date | string | null;
     trial_expires_at: Date | string | null;
     trial_unlocked_webinar_ids: any;
   }>(
-    "SELECT data, password, is_trial, trial_expires_at, trial_unlocked_webinar_ids FROM students WHERE id = $1",
+    `SELECT data, password, is_trial, was_trial, converted_from_trial, trial_converted_at,
+            trial_expires_at, trial_unlocked_webinar_ids
+     FROM students WHERE id = $1`,
     [id]
   );
   const row = existing.rows[0];
@@ -475,6 +524,11 @@ export async function mergeUpdateStudent(
         ...(row.data || {}),
         password: row.password ?? row.data?.password,
         isTrial: Boolean(row.is_trial ?? row.data?.isTrial ?? false),
+        wasTrial: Boolean(row.was_trial ?? row.data?.wasTrial ?? row.is_trial ?? false),
+        convertedFromTrial: Boolean(row.converted_from_trial ?? row.data?.convertedFromTrial ?? false),
+        trialConvertedAt: row.trial_converted_at
+          ? new Date(row.trial_converted_at).toISOString()
+          : row.data?.trialConvertedAt,
         trialExpiresAt: row.trial_expires_at
           ? new Date(row.trial_expires_at).toISOString()
           : row.data?.trialExpiresAt,
@@ -554,6 +608,8 @@ export async function registerTrialStudent(
     streakDays: 1,
     accessibleMonths: [],
     isTrial: true,
+    wasTrial: true,
+    convertedFromTrial: false,
     trialExpiresAt: expiresAt,
     trialUnlockedWebinarIds: [],
   };
@@ -713,34 +769,81 @@ export async function convertTrialStudentToFull(
   db: Pool,
   studentId: string
 ): Promise<RegisteredStudent | null> {
-  const existing = await db.query<{ id: string; data: any; password: string | null }>(
-    "SELECT id, data, password FROM students WHERE id = $1",
+  const existing = await db.query<{
+    id: string;
+    data: any;
+    password: string | null;
+    trial_unlocked_webinar_ids: any;
+  }>(
+    "SELECT id, data, password, trial_unlocked_webinar_ids FROM students WHERE id = $1",
     [studentId]
   );
   const row = existing.rows[0];
   if (!row) return null;
+
+  const preservedUnlockedIds: string[] = Array.isArray(row.trial_unlocked_webinar_ids)
+    ? row.trial_unlocked_webinar_ids.filter((x: unknown) => typeof x === "string")
+    : Array.isArray(row.data?.trialUnlockedWebinarIds)
+    ? row.data.trialUnlockedWebinarIds.filter((x: unknown) => typeof x === "string")
+    : [];
+
+  const convertedAtIso = new Date().toISOString();
 
   const updatedData = stripUndefined({
     ...(row.data || {}),
     id: row.id,
     password: row.password ?? row.data?.password,
     isTrial: false,
-    trialUnlockedWebinarIds: [],
+    wasTrial: true,
+    convertedFromTrial: true,
+    trialConvertedAt: convertedAtIso,
+    trialUnlockedWebinarIds: preservedUnlockedIds,
   });
   delete updatedData.trialExpiresAt;
 
   await db.query(
     `UPDATE students
      SET is_trial = FALSE,
+         was_trial = TRUE,
+         converted_from_trial = TRUE,
+         trial_converted_at = $3::timestamptz,
          trial_expires_at = NULL,
-         trial_unlocked_webinar_ids = '[]'::jsonb,
+         trial_unlocked_webinar_ids = $4::jsonb,
          data = $2::jsonb,
          updated_at = NOW()
      WHERE id = $1`,
-    [studentId, JSON.stringify(updatedData)]
+    [studentId, JSON.stringify(updatedData), convertedAtIso, JSON.stringify(preservedUnlockedIds)]
   );
 
   return sanitizeStudentForClient(updatedData as RegisteredStudent);
+}
+
+// ==================== LEGACY DEMO WEBINARS CLEANUP ====================
+
+export const LEGACY_DEMO_WEBINAR_TITLES = [
+  "Лексика C1: Связки, Синонимы и Топ-50 фраз для устной части",
+  "Письмо и Эссе (Задание 38): Идеальный план графиков и таблиц",
+  "Past Simple vs Present Perfect: Секреты разграничения времена в ЕГЭ",
+  "Speaking Задание 3: Как набрать 4/4 без пауз и клише",
+];
+
+export async function cleanupLegacyDemoWebinars(db: Pool): Promise<number> {
+  try {
+    const res = await db.query(
+      `DELETE FROM webinars
+       WHERE TRIM(title) = ANY($1::text[])
+          OR TRIM(COALESCE(data->>'title', '')) = ANY($1::text[])`,
+      [LEGACY_DEMO_WEBINAR_TITLES]
+    );
+    const removed = res.rowCount || 0;
+    if (removed > 0) {
+      console.log(`[Cleanup] Removed ${removed} legacy demo webinar(s) from PostgreSQL.`);
+    }
+    return removed;
+  } catch (err: any) {
+    console.warn("[Cleanup] Failed to remove legacy demo webinars:", err?.message || err);
+    return 0;
+  }
 }
 
 // ==================== PLATFORM SETTINGS (TRIAL OFFER) ====================

@@ -11,6 +11,7 @@ import {
   convertTrialStudentToFullApi,
 } from '../lib/api';
 import { DEFAULT_TRIAL_OFFER_FALLBACK, DEFAULT_TRIAL_OFFER_FEATURES, formatTrialRemaining, isTrialExpired } from './TrialOfferModal';
+import { CampAnalyticsPanel } from './CampAnalyticsPanel';
 import { uploadFileToServer, uploadBase64ToServer, uploadBlobWithBase64, uploadImageToServer } from '../lib/fileUpload';
 import { TaskVoiceAudioPlayer } from './TaskVoiceAudioPlayer';
 import {
@@ -7057,6 +7058,17 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               </button>
             </div>
           </div>
+
+          {/* Camp Statistics Panel (Funnel, Top-5 Lessons, Participant Table) */}
+          <CampAnalyticsPanel
+            students={activeRegisteredStudents}
+            submissions={activeSubmissions}
+            webinars={webinars}
+            isDarkMode={isDarkMode}
+            convertingStudentId={convertingStudentId}
+            onConvertTrialStudent={handleConvertTrialStudent}
+            onDeleteStudent={handleTriggerDeleteStudent}
+          />
 
           {/* Offer Editor Card */}
           <div
