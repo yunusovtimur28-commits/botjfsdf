@@ -26,13 +26,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   onSelectTab,
   pendingCount,
   currentRole,
-  isDarkMode,
-  currentUser,
 }) => {
-  const isBetaTester =
-    currentUser.name === 'timur_yunusov' ||
-    currentUser.telegramHandle === '@timur_yunusov';
-
   const navItems = currentRole === 'teacher' ? [
     {
       id: 'teacher' as NavTab,
@@ -80,11 +74,7 @@ export const Navigation: React.FC<NavigationProps> = ({
   ];
 
   return (
-    <nav className={`fixed bottom-0 left-0 right-0 z-40 border-t transition-colors ${
-      isDarkMode
-        ? 'bg-[#17212b]/95 border-[#0b141d] text-slate-300'
-        : 'bg-white/95 border-slate-200 text-slate-600'
-    } backdrop-blur-lg`}>
+    <nav className="fixed bottom-0 left-0 right-0 z-40 border-t backdrop-blur-lg bg-[#041B3B]/95 border-[rgba(254,254,254,0.08)] text-[#A9BAD4]">
       <div className="max-w-md mx-auto px-2 py-1.5 flex items-center justify-around">
         {navItems.map((item) => {
           const Icon = item.icon;
@@ -95,23 +85,21 @@ export const Navigation: React.FC<NavigationProps> = ({
               onClick={() => onSelectTab(item.id)}
               className={`relative flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all ${
                 isActive
-                  ? isDarkMode
-                    ? 'text-sky-400 font-bold scale-105'
-                    : 'text-sky-600 font-bold scale-105'
-                  : 'hover:opacity-80 font-medium text-xs'
+                  ? 'text-[#F3C3CF] font-medium'
+                  : 'hover:text-[#FEFEFE] font-normal text-xs'
               }`}
             >
               <div className="relative">
                 <Icon className={`w-5 h-5 transition-transform ${isActive ? 'scale-110' : ''}`} />
                 {item.badge !== null && (
-                  <span className="absolute -top-1.5 -right-2 bg-rose-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full border border-white dark:border-[#17212b]">
+                  <span className="absolute -top-1.5 -right-2 bg-[#F3C3CF] text-[#042045] text-[10px] font-bold px-1.5 py-0.2 rounded-full border border-[#041B3B]">
                     {item.badge}
                   </span>
                 )}
               </div>
               <span className="text-[10px] mt-1 tracking-tight leading-none">{item.label}</span>
               {isActive && (
-                <span className="absolute -bottom-1 w-5 h-0.5 bg-sky-500 rounded-full" />
+                <span className="absolute -bottom-1 w-5 h-0.5 rounded-full bg-[#F3C3CF]" />
               )}
             </button>
           );

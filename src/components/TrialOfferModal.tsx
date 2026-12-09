@@ -175,22 +175,15 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isLightboxOpen]);
 
-  const cardSurfaceClass = isDarkMode
-    ? 'bg-[#131c27] border-white/10 text-slate-100'
-    : 'bg-slate-50/90 border-slate-200 text-slate-900';
-
-  const mutedTextClass = isDarkMode ? 'text-slate-400' : 'text-slate-600';
+  const cardSurfaceClass = 'bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE]';
+  const mutedTextClass = 'text-[#A9BAD4]';
 
   return (
     <>
-      <div className="space-y-5">
+      <div className="space-y-6">
         {/* Header section */}
         <div className="space-y-2 pr-8">
-          <div
-            className={`flex flex-wrap items-center gap-2 text-xs font-medium ${
-              isDarkMode ? 'text-sky-400' : 'text-sky-700'
-            }`}
-          >
+          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#F3C3CF]">
             <Calendar className="w-3.5 h-3.5 shrink-0" />
             <span>{offer.courseMonth || DEFAULT_TRIAL_OFFER_FALLBACK.courseMonth}</span>
             {subtitleMeta && (
@@ -203,11 +196,7 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
             )}
           </div>
 
-          <h2
-            className={`text-xl sm:text-2xl font-bold tracking-tight leading-snug [text-wrap:balance] ${
-              isDarkMode ? 'text-white' : 'text-slate-950'
-            }`}
-          >
+          <h2 className="font-display text-lg sm:text-xl tracking-tight leading-snug [text-wrap:balance] text-[#FEFEFE]">
             {headingText}
           </h2>
         </div>
@@ -215,19 +204,13 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
         {/* Status notice */}
         {noticeText && (
           <div
-            className={`px-4 py-3 rounded-xl border text-xs sm:text-sm leading-relaxed flex items-start gap-2.5 ${
+            className={`px-4 py-3.5 rounded-xl border text-xs sm:text-sm leading-relaxed flex items-start gap-2.5 ${
               noticeTone === 'amber'
-                ? isDarkMode
-                  ? 'bg-amber-500/[0.08] border-amber-500/25 text-amber-200'
-                  : 'bg-amber-50 border-amber-200 text-amber-950'
+                ? 'bg-amber-500/10 border-amber-400/25 text-amber-200'
                 : cardSurfaceClass
             }`}
           >
-            <Lock
-              className={`w-4 h-4 shrink-0 mt-0.5 ${
-                isDarkMode ? 'text-amber-400' : 'text-amber-600'
-              }`}
-            />
+            <Lock className="w-4 h-4 shrink-0 mt-0.5 text-amber-300" />
             <span>{noticeText}</span>
           </div>
         )}
@@ -237,21 +220,17 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
           <div
             className={`grid grid-cols-1 ${
               hasFeatures && hasSchedule ? 'lg:grid-cols-12' : ''
-            } gap-4 items-stretch`}
+            } gap-6 items-stretch`}
           >
             {hasFeatures && (
               <section
                 aria-label="Что внутри курса"
-                className={`rounded-2xl border p-5 sm:p-6 flex flex-col justify-between ${cardSurfaceClass} ${
+                className={`rounded-2xl border p-6 flex flex-col justify-between ${cardSurfaceClass} ${
                   hasSchedule ? 'lg:col-span-7' : ''
                 }`}
               >
                 <div>
-                  <h3
-                    className={`text-sm sm:text-base font-bold tracking-tight mb-4 ${
-                      isDarkMode ? 'text-white' : 'text-slate-900'
-                    }`}
-                  >
+                  <h3 className="text-sm sm:text-base font-bold tracking-tight mb-4 text-[#FEFEFE]">
                     Что внутри курса
                   </h3>
                   <ul className="space-y-3.5">
@@ -259,30 +238,18 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
                       <li key={feat.id} className="flex items-start gap-3">
                         <span
                           aria-hidden="true"
-                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 ${
-                            isDarkMode
-                              ? 'bg-emerald-500/15 border-emerald-500/25 text-emerald-400'
-                              : 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                          }`}
+                          className="w-5 h-5 rounded-md border flex items-center justify-center shrink-0 mt-0.5 bg-[#F3C3CF]/15 border-[#F3C3CF]/30 text-[#F3C3CF]"
                         >
                           <Check className="w-3.5 h-3.5 stroke-[2.5]" />
                         </span>
                         <div className="min-w-0">
                           {feat.title && (
-                            <p
-                              className={`text-sm font-semibold leading-snug ${
-                                isDarkMode ? 'text-slate-100' : 'text-slate-900'
-                              }`}
-                            >
+                            <p className="text-sm font-semibold leading-snug text-[#FEFEFE]">
                               {feat.title}
                             </p>
                           )}
                           {feat.description && (
-                            <p
-                              className={`text-xs leading-relaxed mt-0.5 ${
-                                isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                              }`}
-                            >
+                            <p className="text-xs leading-relaxed mt-0.5 text-[#A9BAD4]">
                               {feat.description}
                             </p>
                           )}
@@ -297,17 +264,13 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
             {hasSchedule && (
               <section
                 aria-label="Расписание курса"
-                className={`rounded-2xl border p-5 sm:p-6 flex flex-col justify-between ${cardSurfaceClass} ${
+                className={`rounded-2xl border p-6 flex flex-col justify-between ${cardSurfaceClass} ${
                   hasFeatures ? 'lg:col-span-5' : ''
                 }`}
               >
                 <div className="space-y-3 flex-1 flex flex-col">
                   <div className="flex items-center justify-between gap-2">
-                    <h3
-                      className={`text-sm sm:text-base font-bold tracking-tight ${
-                        isDarkMode ? 'text-white' : 'text-slate-900'
-                      }`}
-                    >
+                    <h3 className="text-sm sm:text-base font-medium tracking-tight text-[#FEFEFE]">
                       Расписание на {offer.courseMonth || 'месяц'}
                     </h3>
                   </div>
@@ -316,11 +279,7 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsLightboxOpen(true)}
-                      className={`group relative flex-1 w-full rounded-xl border overflow-hidden transition-colors flex items-center justify-center p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                        isDarkMode
-                          ? 'bg-[#0b1118] border-white/10 hover:border-sky-400/50'
-                          : 'bg-white border-slate-200 hover:border-sky-400'
-                      }`}
+                      className="group relative flex-1 w-full rounded-xl border overflow-hidden transition-colors flex items-center justify-center p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3C3CF] bg-[#031633] border-[rgba(254,254,254,0.14)] hover:border-[rgba(243,195,207,0.45)]"
                     >
                       <img
                         src={safeScheduleUrl}
@@ -329,24 +288,12 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
                         onError={() => setIsScheduleImageBroken(true)}
                         className="w-full max-h-72 object-contain rounded-lg transition-transform duration-200 group-hover:scale-[1.02]"
                       />
-                      <span
-                        className={`absolute bottom-2.5 right-2.5 w-8 h-8 rounded-lg flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity ${
-                          isDarkMode
-                            ? 'bg-slate-900/85 text-white border border-white/15'
-                            : 'bg-white/95 text-slate-800 border border-slate-300 shadow-sm'
-                        }`}
-                      >
+                      <span className="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-lg flex items-center justify-center opacity-85 group-hover:opacity-100 transition-opacity bg-[#041B3B]/90 text-[#FEFEFE] border border-[rgba(254,254,254,0.18)]">
                         <ZoomIn className="w-4 h-4" />
                       </span>
                     </button>
                   ) : (
-                    <div
-                      className={`flex-1 min-h-44 rounded-xl border flex flex-col items-center justify-center gap-2 p-4 text-center ${
-                        isDarkMode
-                          ? 'bg-[#0b1118] border-white/10 text-slate-400'
-                          : 'bg-white border-slate-200 text-slate-500'
-                      }`}
-                    >
+                    <div className="flex-1 min-h-44 rounded-xl border flex flex-col items-center justify-center gap-2 p-4 text-center bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#A9BAD4]">
                       <ImageIcon className="w-6 h-6 opacity-70" />
                       <span className="text-xs">Изображение расписания недоступно</span>
                     </div>
@@ -357,11 +304,7 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsLightboxOpen(true)}
-                    className={`mt-3 w-full py-1.5 text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors ${
-                      isDarkMode
-                        ? 'text-slate-400 hover:text-sky-400'
-                        : 'text-slate-600 hover:text-sky-700'
-                    }`}
+                    className="mt-3 w-full py-1.5 text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors text-[#A9BAD4] hover:text-[#F3C3CF]"
                   >
                     <ZoomIn className="w-3.5 h-3.5" />
                     <span>Нажмите на расписание, чтобы увеличить</span>
@@ -375,26 +318,18 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
         {/* Pricing, Offer Summary & CTA Block */}
         <section
           aria-label="Условия и оплата"
-          className={`rounded-2xl border p-5 sm:p-6 space-y-4 ${cardSurfaceClass}`}
+          className={`rounded-2xl border p-6 space-y-4 ${cardSurfaceClass}`}
         >
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             <div className="shrink-0">
               <p className={`text-xs font-medium ${mutedTextClass}`}>Стоимость участия</p>
-              <p
-                className={`text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums mt-0.5 ${
-                  isDarkMode ? 'text-white' : 'text-slate-950'
-                }`}
-              >
+              <p className="font-bold text-2xl sm:text-3xl tracking-tight tabular-nums mt-0.5 text-[#F3C3CF]">
                 {offer.price || DEFAULT_TRIAL_OFFER_FALLBACK.price}
               </p>
             </div>
 
             {offer.description && (
-              <p
-                className={`text-xs sm:text-sm leading-relaxed sm:max-w-lg ${
-                  isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                }`}
-              >
+              <p className="text-xs sm:text-sm leading-relaxed sm:max-w-lg text-[#A9BAD4]">
                 {offer.description}
               </p>
             )}
@@ -405,11 +340,7 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
               href={safeHref}
               target="_blank"
               rel="noopener noreferrer"
-              className={`w-full py-3.5 px-6 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-                isDarkMode
-                  ? 'bg-sky-500 hover:bg-sky-400 text-slate-950'
-                  : 'bg-sky-600 hover:bg-sky-700 text-white'
-              }`}
+              className="w-full py-3.5 px-6 rounded-xl font-bold text-sm flex items-center justify-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3C3CF] bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] shadow-lg"
             >
               <span>{offer.buttonText || DEFAULT_TRIAL_OFFER_FALLBACK.buttonText}</span>
               <ExternalLink className="w-4 h-4 shrink-0" />
@@ -426,13 +357,13 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
           aria-modal="true"
           aria-label="Просмотр расписания"
           onClick={() => setIsLightboxOpen(false)}
-          className="fixed inset-0 z-[120] bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 animate-in fade-in duration-150"
+          className="fixed inset-0 z-[120] bg-[#021229]/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 animate-in fade-in duration-150"
         >
           <button
             type="button"
             onClick={() => setIsLightboxOpen(false)}
             aria-label="Закрыть расписание"
-            className="fixed top-4 right-4 z-[125] w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/15 flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            className="fixed top-4 right-4 z-[125] w-11 h-11 rounded-full bg-[#082752] hover:bg-[#0B3063] text-[#FEFEFE] border border-[rgba(254,254,254,0.14)] flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3C3CF]"
           >
             <X className="w-5 h-5" />
           </button>
@@ -445,9 +376,9 @@ const TrialOfferShowcaseBody: React.FC<TrialOfferShowcaseBodyProps> = ({
               src={safeScheduleUrl}
               alt={`Расписание на ${offer.courseMonth || 'будущий месяц'}`}
               referrerPolicy="no-referrer"
-              className="max-w-full max-h-[82vh] w-auto h-auto object-contain rounded-2xl border border-white/15 shadow-2xl"
+              className="max-w-full max-h-[82vh] w-auto h-auto object-contain rounded-2xl border border-[rgba(254,254,254,0.14)] shadow-[0_12px_32px_rgba(0,0,0,0.45)]"
             />
-            <p className="mt-3 text-xs text-slate-300 text-center">
+            <p className="mt-3 text-xs text-[#A9BAD4] text-center">
               Расписание · {offer.courseMonth || 'Основной курс'} — нажмите Esc или в любое место для закрытия
             </p>
           </div>
@@ -481,25 +412,17 @@ export const TrialOfferModal: React.FC<TrialOfferModalProps> = ({
       role="dialog"
       aria-modal="true"
       onClick={onClose}
-      className="fixed inset-0 z-[80] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
+      className="fixed inset-0 z-[80] bg-[#021229]/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-in fade-in duration-200"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl p-5 sm:p-7 shadow-2xl border relative my-auto ${
-          isDarkMode
-            ? 'bg-[#0f1721] border-white/10 text-slate-100'
-            : 'bg-white border-slate-200 text-slate-900'
-        }`}
+        className="w-full max-w-3xl max-h-[92vh] overflow-y-auto rounded-3xl p-6 sm:p-7 shadow-[0_12px_32px_rgba(0,0,0,0.45)] border relative my-auto bg-[#041B3B] border-[rgba(254,254,254,0.10)] text-[#FEFEFE]"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Закрыть"
-          className={`absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${
-            isDarkMode
-              ? 'bg-white/5 hover:bg-white/10 text-slate-300'
-              : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-          }`}
+          className="absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F3C3CF] bg-[#082752] hover:bg-[#0B3063] text-[#A9BAD4] hover:text-[#FEFEFE] border border-[rgba(254,254,254,0.10)]"
         >
           <X className="w-4 h-4" />
         </button>
@@ -522,11 +445,7 @@ export const TrialOfferModal: React.FC<TrialOfferModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-colors ${
-                isDarkMode
-                  ? 'bg-white/5 hover:bg-white/10 text-slate-300'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-              }`}
+              className="w-full py-2.5 px-4 rounded-xl text-xs font-medium transition-colors bg-[#082752] hover:bg-[#0B3063] text-[#A9BAD4] hover:text-[#FEFEFE] border border-[rgba(254,254,254,0.10)]"
             >
               Вернуться к моим открытым урокам
             </button>
@@ -552,14 +471,8 @@ export const TrialExpiredScreen: React.FC<TrialExpiredScreenProps> = ({
 }) => {
   return (
     <div className="min-h-[75vh] flex items-center justify-center px-3 sm:px-5 py-6 sm:py-10">
-      <div
-        className={`w-full max-w-4xl rounded-3xl p-5 sm:p-8 shadow-2xl border ${
-          isDarkMode
-            ? 'bg-[#0f1721] border-white/10 text-slate-100'
-            : 'bg-white border-slate-200 text-slate-900'
-        }`}
-      >
-        <div className="flex items-center gap-2 text-xs font-medium text-amber-400 mb-3">
+      <div className="w-full max-w-4xl rounded-3xl p-6 sm:p-8 shadow-[0_12px_32px_rgba(0,0,0,0.45)] border bg-[#041B3B] border-[rgba(254,254,254,0.10)] text-[#FEFEFE]">
+        <div className="flex items-center gap-2 text-xs font-medium text-[#F3C3CF] mb-3">
           <Clock className="w-4 h-4 shrink-0" />
           <span>72-часовой пробный доступ завершён</span>
         </div>
@@ -575,11 +488,7 @@ export const TrialExpiredScreen: React.FC<TrialExpiredScreenProps> = ({
             <button
               type="button"
               onClick={onLogout}
-              className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors ${
-                isDarkMode
-                  ? 'bg-white/5 hover:bg-white/10 text-slate-300'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-              }`}
+              className="w-full py-2.5 px-4 rounded-xl text-xs font-medium flex items-center justify-center gap-1.5 transition-colors bg-[#082752] hover:bg-[#0B3063] text-[#A9BAD4] hover:text-[#FEFEFE] border border-[rgba(254,254,254,0.10)]"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Выйти или войти под другим логином</span>

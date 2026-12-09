@@ -159,27 +159,21 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
     return participants.filter((p) => p.status === statusFilter);
   }, [participants, statusFilter]);
 
-  const cardSurface = isDarkMode
-    ? 'bg-[#1e2c3a] border-slate-800 text-slate-100'
-    : 'bg-white border-slate-200 text-slate-900';
-
-  const subCardSurface = isDarkMode
-    ? 'bg-[#17212b] border-slate-800'
-    : 'bg-slate-50 border-slate-200';
-
-  const mutedText = isDarkMode ? 'text-slate-400' : 'text-slate-600';
+  const cardSurface = 'bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE]';
+  const subCardSurface = 'bg-[#031633] border-[rgba(254,254,254,0.10)]';
+  const mutedText = 'text-[#A9BAD4]';
 
   return (
-    <div className={`p-5 rounded-2xl border space-y-5 ${cardSurface}`}>
+    <div className={`p-6 rounded-2xl border space-y-6 ${cardSurface}`}>
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/40 pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(254,254,254,0.10)] pb-4">
         <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/25 shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[rgba(243,195,207,0.14)] text-[#F3C3CF] flex items-center justify-center border border-[rgba(243,195,207,0.25)] shrink-0">
             <BarChart3 className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="font-bold text-sm">Статистика Кемпа</h3>
-            <p className={`text-xs ${mutedText}`}>
+            <h3 className="font-medium text-base text-[#FEFEFE]">Статистика Кемпа</h3>
+            <p className={`text-xs mt-0.5 ${mutedText}`}>
               Воронка триальных участников, активность по урокам, ДЗ и конверсия в полный курс
             </p>
           </div>
@@ -191,9 +185,9 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
         <div className={`p-3.5 rounded-xl border ${subCardSurface}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`text-[11px] font-medium ${mutedText}`}>Всего в Кемпе</span>
-            <Users className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <Users className="w-3.5 h-3.5 text-[#F3C3CF] shrink-0" />
           </div>
-          <p className="text-2xl font-extrabold tabular-nums mt-1.5">{summary.total}</p>
+          <p className="font-display text-2xl tabular-nums mt-1.5 text-[#FEFEFE]">{summary.total}</p>
           <p className={`text-[11px] mt-1 tabular-nums ${mutedText}`}>
             Триал и переведённые
           </p>
@@ -202,11 +196,11 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
         <div className={`p-3.5 rounded-xl border ${subCardSurface}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`text-[11px] font-medium ${mutedText}`}>Активных / Истёк</span>
-            <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+            <Clock className="w-3.5 h-3.5 text-amber-300 shrink-0" />
           </div>
-          <p className="text-2xl font-extrabold tabular-nums mt-1.5">
+          <p className="font-display text-2xl tabular-nums mt-1.5 text-[#FEFEFE]">
             <span>{summary.active}</span>
-            <span className={`text-base font-semibold mx-1 ${mutedText}`}>/</span>
+            <span className={`text-base font-sans font-semibold mx-1 ${mutedText}`}>/</span>
             <span className={mutedText}>{summary.expired}</span>
           </p>
           <p className={`text-[11px] mt-1 tabular-nums ${mutedText}`}>
@@ -217,9 +211,9 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
         <div className={`p-3.5 rounded-xl border ${subCardSurface}`}>
           <div className="flex items-center justify-between gap-2">
             <span className={`text-[11px] font-medium ${mutedText}`}>Открыли уроки</span>
-            <BookOpen className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <BookOpen className="w-3.5 h-3.5 text-[#8AA8FF] shrink-0" />
           </div>
-          <p className="text-2xl font-extrabold tabular-nums mt-1.5">{summary.openedAny}</p>
+          <p className="font-display text-2xl tabular-nums mt-1.5 text-[#FEFEFE]">{summary.openedAny}</p>
           <p className={`text-[11px] mt-1 tabular-nums ${mutedText}`}>
             1 урок: {summary.openedOne} · 2/2: {summary.openedTwo}
           </p>
@@ -230,7 +224,7 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
             <span className={`text-[11px] font-medium ${mutedText}`}>Сдали ≥ 1 ДЗ</span>
             <FileCheck2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           </div>
-          <p className="text-2xl font-extrabold tabular-nums mt-1.5">{summary.submittedAny}</p>
+          <p className="font-display text-2xl tabular-nums mt-1.5 text-[#FEFEFE]">{summary.submittedAny}</p>
           <p className={`text-[11px] mt-1 tabular-nums ${mutedText}`}>
             {summary.hwPct}% от участников
           </p>
@@ -242,7 +236,7 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
             <TrendingUp className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
           </div>
           <div className="flex items-baseline gap-2 mt-1.5">
-            <p className="text-2xl font-extrabold tabular-nums text-emerald-400">
+            <p className="font-display text-2xl tabular-nums text-emerald-400">
               {summary.converted}
             </p>
             <span className="text-xs font-bold tabular-nums text-emerald-400">
@@ -254,9 +248,9 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
       </div>
 
       {/* 2. Мини-блок «Самые популярные уроки в Кемпе» */}
-      <div className={`p-4 rounded-xl border space-y-3 ${subCardSurface}`}>
+      <div className={`p-5 rounded-xl border space-y-3 ${subCardSurface}`}>
         <div className="flex items-center justify-between gap-2">
-          <h4 className="font-bold text-xs">Самые популярные уроки в Кемпе (Топ-5)</h4>
+          <h4 className="font-medium text-xs text-[#FEFEFE]">Самые популярные уроки в Кемпе (Топ-5)</h4>
           <span className={`text-[11px] tabular-nums ${mutedText}`}>
             По числу открытий учениками
           </span>
@@ -274,26 +268,18 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
                 <div key={lesson.webinarId} className="space-y-1">
                   <div className="flex items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span
-                        className={`w-5 h-5 rounded-md text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0 ${
-                          isDarkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-700'
-                        }`}
-                      >
+                      <span className="w-5 h-5 rounded-md text-[11px] font-bold tabular-nums flex items-center justify-center shrink-0 bg-[#082752] text-[#A9BAD4] border border-[rgba(254,254,254,0.10)]">
                         {idx + 1}
                       </span>
-                      <span className="font-medium truncate">{lesson.title}</span>
+                      <span className="font-medium truncate text-[#FEFEFE]">{lesson.title}</span>
                     </div>
-                    <span className="text-xs font-bold tabular-nums text-sky-400 whitespace-nowrap shrink-0">
+                    <span className="text-xs font-bold tabular-nums text-[#F3C3CF] whitespace-nowrap shrink-0">
                       {lesson.count} выб.
                     </span>
                   </div>
-                  <div
-                    className={`w-full h-1.5 rounded-full overflow-hidden ${
-                      isDarkMode ? 'bg-slate-800' : 'bg-slate-200'
-                    }`}
-                  >
+                  <div className="w-full h-1.5 rounded-full overflow-hidden bg-[#082752]">
                     <div
-                      className="h-full bg-sky-500 rounded-full transition-all duration-300"
+                      className="h-full bg-gradient-to-r from-[#173CB3] to-[#F3C3CF] rounded-full transition-all duration-300"
                       style={{ width: `${barPct}%` }}
                     />
                   </div>
@@ -307,13 +293,9 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
       {/* 3. Таблица участников Кемпа */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h4 className="font-bold text-xs">Участники Кемпа ({filteredParticipants.length})</h4>
+          <h4 className="font-medium text-xs text-[#FEFEFE]">Участники Кемпа ({filteredParticipants.length})</h4>
 
-          <div
-            className={`inline-flex flex-wrap items-center gap-1 p-1 rounded-xl border text-[11px] font-semibold ${
-              isDarkMode ? 'bg-[#17212b] border-slate-800' : 'bg-slate-100 border-slate-200'
-            }`}
-          >
+          <div className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl border text-[11px] font-medium bg-[#031633] border-[rgba(254,254,254,0.10)]">
             {(
               [
                 { key: 'all', label: `Все (${summary.total})` },
@@ -328,12 +310,10 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
                   key={tab.key}
                   type="button"
                   onClick={() => setStatusFilter(tab.key)}
-                  className={`px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                  className={`px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap shrink-0 ${
                     isSelected
-                      ? 'bg-sky-500 text-slate-950 font-bold'
-                      : isDarkMode
-                      ? 'text-slate-300 hover:text-white'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#F3C3CF] text-[#042045] font-medium'
+                      : 'text-[#A9BAD4] hover:text-[#FEFEFE]'
                   }`}
                 >
                   {tab.label}
@@ -353,13 +333,7 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
           <div className={`rounded-xl border overflow-x-auto ${subCardSurface}`}>
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr
-                  className={`border-b text-[11px] font-semibold ${
-                    isDarkMode
-                      ? 'border-slate-800 text-slate-400 bg-[#131c27]'
-                      : 'border-slate-200 text-slate-600 bg-slate-100/80'
-                  }`}
-                >
+                <tr className="border-b text-[11px] font-medium border-[rgba(254,254,254,0.10)] text-[#A9BAD4] bg-[#041B3B]">
                   <th className="py-2.5 px-3.5 whitespace-nowrap">Имя ученика</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">Дата регистрации</th>
                   <th className="py-2.5 px-3 whitespace-nowrap">Остаток времени / Статус</th>
@@ -368,17 +342,15 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
                   <th className="py-2.5 px-3.5 text-right whitespace-nowrap">Действия</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/40">
+              <tbody className="divide-y divide-[rgba(254,254,254,0.08)]">
                 {filteredParticipants.map(
                   ({ student, status, unlockedLessons, hwCount, registeredDateLabel }) => (
                     <tr
                       key={student.id}
-                      className={`transition-colors ${
-                        isDarkMode ? 'hover:bg-white/[0.02]' : 'hover:bg-slate-100/70'
-                      }`}
+                      className="transition-colors hover:bg-[#082752]/60"
                     >
                       <td className="py-3 px-3.5 align-top">
-                        <div className="font-bold text-xs">
+                        <div className="font-bold text-xs text-[#FEFEFE]">
                           {student.name || student.login || 'Без имени'}
                         </div>
                         <div className={`text-[11px] font-mono mt-0.5 ${mutedText}`}>
@@ -392,17 +364,17 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
 
                       <td className="py-3 px-3 align-top whitespace-nowrap">
                         {status === 'converted' ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 font-semibold text-[11px]">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 font-semibold text-[11px]">
                             <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                             <span>Полный доступ</span>
                           </span>
                         ) : status === 'expired' ? (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-rose-500/15 text-rose-400 border border-rose-500/25 font-semibold text-[11px]">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/25 font-semibold text-[11px]">
                             <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                             <span>Истёк</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/25 font-semibold text-[11px] tabular-nums">
+                          <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/25 font-semibold text-[11px] tabular-nums">
                             <Clock className="w-3.5 h-3.5 shrink-0" />
                             <span>{formatTrialRemaining(student.trialExpiresAt, nowMs)}</span>
                           </span>
@@ -414,10 +386,8 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
                           <span
                             className={`px-1.5 py-0.5 rounded font-bold text-[11px] tabular-nums shrink-0 ${
                               unlockedLessons.length >= 2
-                                ? 'bg-sky-500/15 text-sky-400'
-                                : isDarkMode
-                                ? 'bg-slate-800 text-slate-300'
-                                : 'bg-slate-200 text-slate-700'
+                                ? 'bg-[#F3C3CF]/15 text-[#F3C3CF]'
+                                : 'bg-[#082752] text-[#A9BAD4]'
                             }`}
                           >
                             {unlockedLessons.length}/2
@@ -425,7 +395,7 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
                           {unlockedLessons.length === 0 ? (
                             <span className={`text-[11px] ${mutedText}`}>Не открывал</span>
                           ) : (
-                            <ul className="space-y-0.5 text-[11px] leading-snug">
+                            <ul className="space-y-0.5 text-[11px] leading-snug text-[#FEFEFE]/90">
                               {unlockedLessons.map((lesson, lIdx) => (
                                 <li key={`${lesson.id}_${lIdx}`} className="line-clamp-1">
                                   · {lesson.title}
@@ -436,7 +406,7 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
                         </div>
                       </td>
 
-                      <td className="py-3 px-3 align-top text-right font-bold tabular-nums whitespace-nowrap">
+                      <td className="py-3 px-3 align-top text-right font-bold tabular-nums whitespace-nowrap text-[#FEFEFE]">
                         {hwCount}
                       </td>
 
@@ -447,7 +417,7 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
                               type="button"
                               disabled={convertingStudentId === student.id}
                               onClick={() => onConvertTrialStudent(student.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[11px] transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#F3C3CF] hover:bg-[#eab2c0] disabled:opacity-50 text-[#042045] font-bold text-[11px] transition-colors inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                               title="Перевести ученика на полный доступ"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -468,11 +438,7 @@ export const CampAnalyticsPanel: React.FC<CampAnalyticsPanelProps> = ({
                             }
                             aria-label={`Удалить ${student.name || student.login}`}
                             title="Удалить ученика"
-                            className={`p-1.5 rounded-lg transition-colors shrink-0 ${
-                              isDarkMode
-                                ? 'text-slate-400 hover:text-rose-400 hover:bg-rose-500/10'
-                                : 'text-slate-500 hover:text-rose-600 hover:bg-rose-50'
-                            }`}
+                            className="p-1.5 rounded-lg transition-colors shrink-0 text-[#A9BAD4] hover:text-rose-400 hover:bg-rose-500/10"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>

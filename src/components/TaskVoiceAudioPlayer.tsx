@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { AlertCircle, Paperclip, CheckCircle2, RotateCcw, Volume2, X, ExternalLink, Download, RefreshCw } from 'lucide-react';
+import { AlertCircle, Paperclip, CheckCircle2, RotateCcw, ExternalLink, Download, RefreshCw } from 'lucide-react';
 import { Submission } from '../types';
 import { uploadFileToServer } from '../lib/fileUpload';
 
@@ -20,7 +20,6 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
   submission,
   onGradeSubmission,
   onAutoScoreTask,
-  isDarkMode = true,
 }) => {
   const [hasError, setHasError] = useState(false);
   const [isUploadingAudio, setIsUploadingAudio] = useState(false);
@@ -30,12 +29,10 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
   const effectiveAudioSrc = voiceAudioBase64 || voiceAudioUrl || '';
   const isReRecordRequested = Boolean(submission.reRecordRequestedTaskIds?.includes(taskId));
 
-  // Reset error when src changes
   useEffect(() => {
     setHasError(false);
   }, [effectiveAudioSrc]);
 
-  // Auto-clear reRecordRequested when effectiveAudioSrc is present!
   useEffect(() => {
     if (effectiveAudioSrc && submission.reRecordRequestedTaskIds?.includes(taskId)) {
       const next = (submission.reRecordRequestedTaskIds || []).filter((id) => id !== taskId);
@@ -73,7 +70,6 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
           },
         };
 
-        // Remove from reRecordRequested if attached
         const filteredReRecords = (submission.reRecordRequestedTaskIds || []).filter(
           (id) => id !== taskId
         );
@@ -96,7 +92,6 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
     if (onAutoScoreTask) {
       onAutoScoreTask(taskId, 5, 'Голосовой ответ зачтен преподавателем (без перезаписи).');
     }
-    // Also remove from reRecordRequested if accepted
     const filteredReRecords = (submission.reRecordRequestedTaskIds || []).filter(
       (id) => id !== taskId
     );
@@ -107,14 +102,7 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
 
   const handleToggleRequestReRecord = () => {
     const prev = submission.reRecordRequestedTaskIds || [];
-    let next: string[];
-    if (prev.includes(taskId)) {
-      // Cancel request
-      next = prev.filter((id) => id !== taskId);
-    } else {
-      // Add request
-      next = [...prev, taskId];
-    }
+    const next = prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId];
     onGradeSubmission(submission.id, {
       reRecordRequestedTaskIds: next,
     });
@@ -130,19 +118,17 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
 
   return (
     <div className="space-y-2 mt-1">
-      {/* 1. Main Audio Player (renders if effectiveAudioSrc exists) */}
       {effectiveAudioSrc && (
         <div className="space-y-1.5">
-          <div className="flex items-center space-x-2 bg-black/40 p-2 rounded-xl border border-emerald-500/30 shadow-sm">
+          <div className="flex items-center space-x-2 bg-[#031633] p-2 rounded-xl border border-[rgba(254,254,254,0.12)] shadow-sm">
             <audio
               ref={audioRef}
               controls
               src={effectiveAudioSrc}
               onError={handleAudioError}
-              className="w-full h-8 accent-purple-500"
+              className="w-full h-8 accent-[#F3C3CF]"
             />
 
-            {/* Speed control buttons */}
             <div className="flex items-center space-x-0.5 shrink-0">
               {[1.0, 1.25, 1.5].map((sp) => (
                 <button
@@ -154,10 +140,10 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
                       audioRef.current.playbackRate = sp;
                     }
                   }}
-                  className={`text-[9px] px-1.5 py-0.5 rounded font-bold transition-all ${
+                  className={`text-[9px] px-1.5 py-0.5 rounded font-medium transition-all ${
                     playbackSpeed === sp
-                      ? 'bg-purple-600 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#F3C3CF] text-[#042045] font-bold'
+                      : 'text-[#A9BAD4] hover:text-[#FEFEFE]'
                   }`}
                 >
                   {sp}x
@@ -165,22 +151,20 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
               ))}
             </div>
 
-            {/* Open / Download in new tab */}
             <a
               href={effectiveAudioSrc}
               target="_blank"
               rel="noopener noreferrer"
               download
-              className="p-1.5 text-slate-400 hover:text-emerald-300 rounded-lg hover:bg-emerald-500/10 transition-colors shrink-0"
+              className="p-1.5 text-[#A9BAD4] hover:text-[#F3C3CF] rounded-lg hover:bg-white/5 transition-colors shrink-0"
               title="Открыть или скачать аудиофайл напрямую"
             >
               <Download className="w-3.5 h-3.5" />
             </a>
 
-            {/* Replace file button if teacher wants to attach audio directly */}
             <label
-              className="cursor-pointer p-1.5 text-slate-400 hover:text-sky-300 rounded-lg hover:bg-sky-500/10 transition-colors shrink-0"
-              title="Заменить аудиозапись из Telegram/диктофона"
+              className="cursor-pointer p-1.5 text-[#A9BAD4] hover:text-[#F3C3CF] rounded-lg hover:bg-white/5 transition-colors shrink-0"
+              title="Заменить аудиозапись"
             >
               <Paperclip className="w-3.5 h-3.5" />
               <input
@@ -193,31 +177,29 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
             </label>
           </div>
 
-          {/* Action to request re-recording if needed */}
-          <div className="flex items-center justify-between text-[11px] px-1 text-slate-400">
-            <span className="flex items-center space-x-1 text-emerald-400">
+          <div className="flex items-center justify-between text-[11px] px-1 text-[#A9BAD4]">
+            <span className="flex items-center space-x-1 text-[#F3C3CF]">
               <CheckCircle2 className="w-3 h-3" />
               <span>Голосовой ответ прикреплен</span>
             </span>
             <button
               type="button"
               onClick={handleToggleRequestReRecord}
-              className="hover:text-amber-300 transition-colors text-[10px] flex items-center space-x-1 cursor-pointer"
+              className="hover:text-[#F3C3CF] transition-colors text-[10px] flex items-center space-x-1 cursor-pointer"
             >
               <RotateCcw className="w-3 h-3" />
-              <span>Запросить перезаписать</span>
+              <span>Запросить перезапись</span>
             </button>
           </div>
 
-          {/* If audio failed to load in browser audio tag, offer retry & direct download */}
           {hasError && (
-            <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-between text-xs text-amber-200">
-              <span className="text-[11px]">Файл восстанавливается или поддерживается через прямое прослушивание</span>
+            <div className="p-2 rounded-xl bg-[#041B3B] border border-[rgba(243,195,207,0.30)] flex items-center justify-between text-xs text-[#FEFEFE]">
+              <span className="text-[11px] text-[#A9BAD4]">Файл доступен через прямое прослушивание</span>
               <div className="flex items-center space-x-2">
                 <button
                   type="button"
                   onClick={handleRetryAudio}
-                  className="px-2 py-0.5 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 rounded font-bold text-[10px] flex items-center space-x-1"
+                  className="px-2 py-0.5 bg-white/10 hover:bg-white/15 text-[#FEFEFE] rounded font-medium text-[10px] flex items-center space-x-1"
                 >
                   <RefreshCw className="w-3 h-3" />
                   <span>Обновить плеер</span>
@@ -226,7 +208,7 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
                   href={effectiveAudioSrc}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-2 py-0.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 rounded font-bold text-[10px] flex items-center space-x-1"
+                  className="px-2 py-0.5 bg-[#173CB3] hover:bg-[#1e48d1] text-[#FEFEFE] rounded font-medium text-[10px] flex items-center space-x-1"
                 >
                   <ExternalLink className="w-3 h-3" />
                   <span>Слушать напрямую</span>
@@ -237,47 +219,39 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
         </div>
       )}
 
-      {/* 2. Banner if re-record was requested AND no audio has been provided yet */}
       {!effectiveAudioSrc && isReRecordRequested && (
-        <div className="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs flex items-center justify-between gap-2">
+        <div className="p-2.5 rounded-xl bg-[#041B3B] border border-[rgba(243,195,207,0.30)] text-[#FEFEFE] text-xs flex items-center justify-between gap-2">
           <div className="flex items-center space-x-2 min-w-0">
-            <RotateCcw className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span className="font-semibold text-[11px] truncate">
-              Запрошена перезапись ответа у ученицы
-            </span>
+            <RotateCcw className="w-3.5 h-3.5 text-[#F3C3CF] shrink-0" />
+            <span className="font-medium text-[11px] truncate">Запрошена перезапись ответа у ученика</span>
           </div>
           <button
             type="button"
             onClick={handleCancelReRecordRequest}
-            className="px-2.5 py-1 bg-emerald-600/80 hover:bg-emerald-600 text-white rounded-lg text-[10px] font-bold border border-emerald-500 shrink-0 flex items-center space-x-1 transition-all shadow-sm"
-            title="Снять статус запроса перезаписи"
+            className="px-2.5 py-1 bg-white/10 hover:bg-white/15 text-[#FEFEFE] rounded-lg text-[10px] font-medium border border-[rgba(254,254,254,0.15)] shrink-0 flex items-center space-x-1"
           >
-            <CheckCircle2 className="w-3 h-3" />
+            <CheckCircle2 className="w-3 h-3 text-[#F3C3CF]" />
             <span>Снять запрос</span>
           </button>
         </div>
       )}
 
-      {/* 3. Recovery Card ONLY if no audio is attached yet */}
       {!effectiveAudioSrc && (
-        <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/35 text-amber-200 text-xs space-y-2.5 animate-in fade-in duration-200">
+        <div className="p-3 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.12)] text-[#FEFEFE] text-xs space-y-2.5">
           <div className="flex items-start space-x-2">
-            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 text-[#F3C3CF] shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold text-amber-300">
-                Запись ответа еще не прикреплена ученицей
-              </p>
-              <p className="text-[11px] text-slate-300 mt-0.5 leading-relaxed">
-                Вы можете зачесть задание без перезаписи, прикрепить аудиофайл из Telegram или запросить перезапись у ученицы:
+              <p className="font-medium text-[#FEFEFE]">Запись ответа ещё не прикреплена</p>
+              <p className="text-[11px] text-[#A9BAD4] mt-0.5 leading-relaxed">
+                Можно зачесть задание без перезаписи, прикрепить аудиофайл вручную или запросить перезапись:
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-amber-500/20">
-            {/* Прикрепить аудиозапись из Telegram */}
-            <label className="cursor-pointer px-2.5 py-1.5 bg-sky-600 hover:bg-sky-500 text-white font-bold text-[11px] rounded-lg flex items-center space-x-1.5 transition-all shadow-sm">
+          <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-[rgba(254,254,254,0.10)]">
+            <label className="cursor-pointer px-2.5 py-1.5 bg-[#173CB3] hover:bg-[#1e48d1] text-[#FEFEFE] font-medium text-[11px] rounded-lg flex items-center space-x-1.5 transition-all">
               <Paperclip className="w-3.5 h-3.5" />
-              <span>{isUploadingAudio ? 'Загрузка...' : 'Прикрепить аудио из Telegram'}</span>
+              <span>{isUploadingAudio ? 'Загрузка...' : 'Прикрепить аудио'}</span>
               <input
                 type="file"
                 accept="audio/*"
@@ -287,30 +261,26 @@ export const TaskVoiceAudioPlayer: React.FC<TaskVoiceAudioPlayerProps> = ({
               />
             </label>
 
-            {/* Зачесть без перезаписи */}
             <button
               type="button"
               onClick={handleAcceptWithoutReRecord}
-              className="px-2.5 py-1.5 bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/40 font-bold text-[11px] rounded-lg flex items-center space-x-1.5 transition-all"
+              className="px-2.5 py-1.5 bg-[#F3C3CF]/12 hover:bg-[#F3C3CF]/20 text-[#F3C3CF] border border-[#F3C3CF]/35 font-medium text-[11px] rounded-lg flex items-center space-x-1.5 transition-all"
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#F3C3CF]" />
               <span>Зачесть без перезаписи</span>
             </button>
 
-            {/* Запросить / Снять перезапись */}
             <button
               type="button"
               onClick={handleToggleRequestReRecord}
-              className={`px-2.5 py-1.5 font-bold text-[11px] rounded-lg flex items-center space-x-1.5 transition-all ${
+              className={`px-2.5 py-1.5 font-medium text-[11px] rounded-lg flex items-center space-x-1.5 transition-all ${
                 isReRecordRequested
-                  ? 'bg-amber-500/30 text-amber-300 border border-amber-500/50'
-                  : 'bg-slate-700/60 hover:bg-slate-700 text-slate-300 border border-slate-600'
+                  ? 'bg-[#F3C3CF]/15 text-[#F3C3CF] border border-[#F3C3CF]/40'
+                  : 'bg-[#031633] hover:bg-[#0B3063] text-[#A9BAD4] border border-[rgba(254,254,254,0.12)]'
               }`}
             >
-              <RotateCcw className="w-3.5 h-3.5 text-amber-400" />
-              <span>
-                {isReRecordRequested ? '✓ Запрошено (нажмите для отмены)' : 'Запросить перезапись'}
-              </span>
+              <RotateCcw className="w-3.5 h-3.5 text-[#F3C3CF]" />
+              <span>{isReRecordRequested ? 'Запрошено (отменить)' : 'Запросить перезапись'}</span>
             </button>
           </div>
         </div>

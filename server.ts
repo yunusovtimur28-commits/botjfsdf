@@ -1177,6 +1177,11 @@ app.post("/api/ai-timecodes", async (req, res) => {
   }
 });
 
+// Never let unmatched /api/* routes fall through to Vite SPA HTML or Express default HTML 404
+app.use("/api", (_req, res) => {
+  return res.status(404).json({ error: "API route not found" });
+});
+
 function startServer() {
   const isProduction =
     process.env.NODE_ENV === "production" ||

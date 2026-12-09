@@ -56,6 +56,31 @@ export function refreshAllApiChannels() {
   });
 }
 
+class ApiRequestError extends Error {
+  status: number;
+  code?: string;
+  isFallbackable: boolean;
+
+  constructor(
+    message: string,
+    opts: { status: number; code?: string; isFallbackable?: boolean }
+  ) {
+    super(message);
+    this.name = 'ApiRequestError';
+    this.status = opts.status;
+    this.code = opts.code;
+    this.isFallbackable = Boolean(opts.isFallbackable);
+  }
+}
+
+function logApiMutationError(label: string, err: unknown) {
+  if (err instanceof ApiRequestError && err.isFallbackable) {
+    console.warn(`${label} (local fallback):`, err.message);
+    return;
+  }
+  console.error(`${label}:`, err);
+}
+
 async function apiRequest<T>(url: string, options?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: {
@@ -65,18 +90,48 @@ async function apiRequest<T>(url: string, options?: RequestInit): Promise<T> {
     ...options,
   });
 
-  if (!res.ok) {
-    let message = `HTTP ${res.status}`;
+  const contentType = (res.headers.get('content-type') || '').toLowerCase();
+  const rawText = await res.text();
+  const trimmed = rawText.trim();
+  const looksLikeHtml =
+    contentType.includes('text/html') ||
+    trimmed.startsWith('<!doctype') ||
+    trimmed.startsWith('<!DOCTYPE') ||
+    trimmed.startsWith('<html');
+
+  let parsedBody: any = null;
+  if (trimmed && !looksLikeHtml) {
     try {
-      const errBody = await res.json();
-      if (errBody?.error) message = errBody.error;
+      parsedBody = JSON.parse(trimmed);
     } catch {
-      // ignore non-json body
+      // non-JSON response
     }
-    throw new Error(message);
   }
 
-  return res.json() as Promise<T>;
+  if (!res.ok) {
+    const code = typeof parsedBody?.code === 'string' ? parsedBody.code : undefined;
+    const message =
+      (typeof parsedBody?.error === 'string' && parsedBody.error) ||
+      (looksLikeHtml
+        ? `HTML response received for ${url} (HTTP ${res.status})`
+        : `HTTP ${res.status}`);
+    const isFallbackable =
+      res.status === 503 ||
+      code === 'POSTGRES_UNAVAILABLE' ||
+      looksLikeHtml;
+    throw new ApiRequestError(message, { status: res.status, code, isFallbackable });
+  }
+
+  if (looksLikeHtml || parsedBody === null) {
+    throw new ApiRequestError(
+      looksLikeHtml
+        ? `API returned HTML instead of JSON for ${url}`
+        : `Invalid or empty JSON response for ${url}`,
+      { status: res.status, code: looksLikeHtml ? 'HTML_FALLBACK' : 'INVALID_JSON', isFallbackable: looksLikeHtml }
+    );
+  }
+
+  return parsedBody as T;
 }
 
 function createPollingSubscription<T>(
@@ -318,19 +373,20 @@ export async function dbAddWebinar(webinar: Webinar): Promise<Webinar> {
     notifyChannel('webinars');
     return res.item || sanitized;
   } catch (e) {
-    console.error('Error adding webinar via API:', e);
+    logApiMutationError('Error adding webinar via API', e);
     return webinar;
   }
 }
 
 export async function dbDeleteWebinar(webinarId: string) {
+  if (!webinarId || !webinarId.trim()) return;
   try {
     await apiRequest(`/api/db/webinars/${encodeURIComponent(webinarId)}`, {
       method: 'DELETE',
     });
     notifyChannel('webinars');
   } catch (e) {
-    console.error('Error deleting webinar via API:', e);
+    logApiMutationError('Error deleting webinar via API', e);
   }
 }
 
@@ -338,6 +394,7 @@ export async function dbUpdateWebinar(
   webinarId: string,
   updatedData: Partial<Webinar>
 ): Promise<Webinar | null> {
+  if (!webinarId || !webinarId.trim()) return null;
   try {
     let sanitizedData = updatedData;
     if (updatedData.materials) {
@@ -357,7 +414,7 @@ export async function dbUpdateWebinar(
     notifyChannel('webinars');
     return res.item || (sanitizedData as Webinar);
   } catch (e) {
-    console.error('Error updating webinar via API:', e);
+    logApiMutationError('Error updating webinar via API', e);
     return null;
   }
 }
@@ -375,12 +432,13 @@ export async function dbAddHomework(hw: Homework): Promise<Homework> {
     notifyChannel('homeworks');
     return res.item || sanitized;
   } catch (e) {
-    console.error('Error adding homework via API:', e);
+    logApiMutationError('Error adding homework via API', e);
     return hw;
   }
 }
 
 export async function dbUpdateHomework(hw: Homework): Promise<Homework> {
+  if (!hw?.id || !hw.id.trim()) return hw;
   try {
     const sanitized = await sanitizeHomework(hw);
     const res = await apiRequest<{ item: Homework }>(
@@ -393,19 +451,20 @@ export async function dbUpdateHomework(hw: Homework): Promise<Homework> {
     notifyChannel('homeworks');
     return res.item || sanitized;
   } catch (e) {
-    console.error('Error updating homework via API:', e);
+    logApiMutationError('Error updating homework via API', e);
     return hw;
   }
 }
 
 export async function dbDeleteHomework(hwId: string) {
+  if (!hwId || !hwId.trim()) return;
   try {
     await apiRequest(`/api/db/homeworks/${encodeURIComponent(hwId)}`, {
       method: 'DELETE',
     });
     notifyChannel('homeworks');
   } catch (e) {
-    console.error('Error deleting homework via API:', e);
+    logApiMutationError('Error deleting homework via API', e);
   }
 }
 
@@ -444,24 +503,26 @@ export async function dbUpdateSubmission(
 }
 
 export async function dbDeleteSubmission(submissionId: string) {
+  if (!submissionId || !submissionId.trim()) return;
   try {
     await apiRequest(`/api/db/submissions/${encodeURIComponent(submissionId)}`, {
       method: 'DELETE',
     });
     notifyChannel('submissions');
   } catch (e) {
-    console.error('Error deleting submission via API:', e);
+    logApiMutationError('Error deleting submission via API', e);
   }
 }
 
 export async function dbDeleteSubmissionsForHomework(hwId: string) {
+  if (!hwId || !hwId.trim()) return;
   try {
     await apiRequest(`/api/db/submissions/by-homework/${encodeURIComponent(hwId)}`, {
       method: 'DELETE',
     });
     notifyChannel('submissions');
   } catch (e) {
-    console.error('Error deleting homework submissions via API:', e);
+    logApiMutationError('Error deleting homework submissions via API', e);
   }
 }
 
@@ -473,29 +534,31 @@ export async function dbAddNotification(notification: TGNotification) {
     });
     notifyChannel('notifications');
   } catch (e) {
-    console.error('Error adding notification via API:', e);
+    logApiMutationError('Error adding notification via API', e);
   }
 }
 
 export async function dbMarkNotificationRead(id: string) {
+  if (!id || !id.trim()) return;
   try {
     await apiRequest(`/api/db/notifications/${encodeURIComponent(id)}/read`, {
       method: 'PATCH',
     });
     notifyChannel('notifications');
   } catch (e) {
-    console.error('Error marking notification read via API:', e);
+    logApiMutationError('Error marking notification read via API', e);
   }
 }
 
 export async function dbDeleteNotification(id: string) {
+  if (!id || !id.trim()) return;
   try {
     await apiRequest(`/api/db/notifications/${encodeURIComponent(id)}`, {
       method: 'DELETE',
     });
     notifyChannel('notifications');
   } catch (e) {
-    console.error('Error deleting notification via API:', e);
+    logApiMutationError('Error deleting notification via API', e);
   }
 }
 
@@ -507,18 +570,19 @@ export async function dbAddStudent(student: RegisteredStudent) {
     });
     notifyChannel('students');
   } catch (e) {
-    console.error('Error adding student via API:', e);
+    logApiMutationError('Error adding student via API', e);
   }
 }
 
 export async function dbDeleteStudent(studentId: string) {
+  if (!studentId || !studentId.trim()) return;
   try {
     await apiRequest(`/api/db/students/${encodeURIComponent(studentId)}`, {
       method: 'DELETE',
     });
     notifyChannel('students');
   } catch (e) {
-    console.error('Error deleting student via API:', e);
+    logApiMutationError('Error deleting student via API', e);
   }
 }
 
@@ -526,6 +590,7 @@ export async function dbUpdateStudent(
   studentId: string,
   updatedData: Partial<RegisteredStudent>
 ) {
+  if (!studentId || !studentId.trim()) return;
   try {
     await apiRequest(`/api/db/students/${encodeURIComponent(studentId)}`, {
       method: 'PATCH',
@@ -533,7 +598,7 @@ export async function dbUpdateStudent(
     });
     notifyChannel('students');
   } catch (e) {
-    console.error('Error updating student via API:', e);
+    logApiMutationError('Error updating student via API', e);
   }
 }
 
@@ -545,7 +610,7 @@ export async function dbAddDiaryEntry(entry: DiaryEntry) {
     });
     notifyChannel('diary');
   } catch (e) {
-    console.error('Error saving diary entry via API:', e);
+    logApiMutationError('Error saving diary entry via API', e);
   }
 }
 
@@ -553,6 +618,7 @@ export async function dbUpdateDiaryEntry(
   entryId: string,
   updatedData: Partial<DiaryEntry>
 ) {
+  if (!entryId || !entryId.trim()) return;
   try {
     await apiRequest(`/api/db/diary/${encodeURIComponent(entryId)}`, {
       method: 'PATCH',
@@ -560,18 +626,19 @@ export async function dbUpdateDiaryEntry(
     });
     notifyChannel('diary');
   } catch (e) {
-    console.error('Error updating diary entry via API:', e);
+    logApiMutationError('Error updating diary entry via API', e);
   }
 }
 
 export async function dbDeleteDiaryEntry(entryId: string) {
+  if (!entryId || !entryId.trim()) return;
   try {
     await apiRequest(`/api/db/diary/${encodeURIComponent(entryId)}`, {
       method: 'DELETE',
     });
     notifyChannel('diary');
   } catch (e) {
-    console.error('Error deleting diary entry via API:', e);
+    logApiMutationError('Error deleting diary entry via API', e);
   }
 }
 

@@ -6,11 +6,8 @@ import {
   Play,
   RotateCcw,
   Send,
-  Sparkles,
   CheckCircle2,
   Clock,
-  Volume2,
-  VolumeX,
   AlertCircle,
   UploadCloud,
   Trash2,
@@ -31,13 +28,9 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
   const [stage, setStage] = useState<'intro' | 'prep' | 'transition' | 'recording' | 'finished'>('intro');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
-  // Pre-flight check state
   const [micStatus, setMicStatus] = useState<'idle' | 'success' | 'error'>('idle');
-
-  // Audio progress for custom player
   const [audioProgress, setAudioProgress] = useState(0);
 
-  // Live audio waveform state (Web Audio API)
   const [volumeLevels, setVolumeLevels] = useState<number[]>(new Array(11).fill(10));
   const audioContextRef = useRef<AudioContext | null>(null);
   const animationFrameRef = useRef<number | null>(null);
@@ -87,11 +80,9 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
 
   const currentTask = tasks[selectedTaskIndex];
 
-  // Timer states
   const [countdown, setCountdown] = useState(currentTask.prepTime);
   const timerRef = useRef<any>(null);
 
-  // Audio recording
   const [recordedAudioUrl, setRecordedAudioUrl] = useState<string | null>(null);
   const [isPlayingRecorded, setIsPlayingRecorded] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
@@ -99,30 +90,25 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
   const audioChunksRef = useRef<Blob[]>([]);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
 
-  // Sound effects beep
   const playBeep = () => {
     try {
       const ctx = getAudioContext();
       if (!ctx) return;
       const osc = ctx.createOscillator();
-      const gainNode = ctx.createGain(); // Регулятор громкости
-      
-      gainNode.gain.value = 0.05; // Громкость 5%
-      
+      const gainNode = ctx.createGain();
+
+      gainNode.gain.value = 0.05;
       osc.type = 'sine';
       osc.frequency.setValueAtTime(800, ctx.currentTime);
-      
-      osc.connect(gainNode); // Подключаем звук к регулятору
-      gainNode.connect(ctx.destination); // Выводим на динамики
-      
+
+      osc.connect(gainNode);
+      gainNode.connect(ctx.destination);
+
       osc.start();
       osc.stop(ctx.currentTime + 0.3);
-    } catch (e) {
-      // AudioContext fallback ignored
-    }
+    } catch (e) {}
   };
 
-  // Microphone pre-flight check
   const checkMicrophone = async () => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -135,7 +121,6 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
     }
   };
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
@@ -147,7 +132,6 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
     };
   }, []);
 
-  // Stage transitions & timers
   const startPrep = () => {
     playBeep();
     setAudioError(null);
@@ -155,7 +139,6 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
     setCountdown(currentTask.prepTime);
   };
 
-  // Timer countdown handler
   useEffect(() => {
     if (stage === 'prep') {
       timerRef.current = setInterval(() => {
@@ -213,7 +196,6 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
 
-      // Web Audio API & Analyser initialization
       try {
         const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
         audioContextRef.current = audioCtx;
@@ -227,7 +209,6 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
 
         const updateLiveVolume = () => {
           analyser.getByteFrequencyData(dataArray);
-          // Scale 11 bars from frequency data to responsive heights (10-100)
           const newLevels = Array.from({ length: 11 }, (_, i) => {
             const dataIdx = Math.min(Math.floor((i * bufferLength) / 11), bufferLength - 1);
             const val = dataArray[dataIdx] || 0;
@@ -258,7 +239,7 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
       mediaRecorder.start();
     } catch (err) {
       console.error('Microphone access error in SpeakingSimulator', err);
-      setAudioError('Доступ к микрофону запрещен или не поддерживается. Пожалуйста, запишите аудио на телефон и загрузите файл.');
+      setAudioError('Доступ к микрофону запрещен или не поддерживается. Запиши аудио на телефон и загрузи файл.');
     }
   };
 
@@ -286,17 +267,17 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
   };
 
   return (
-    <div className="space-y-4 pb-20">
+    <div className="space-y-6 pb-20">
       {/* Header */}
       <div>
-        <h2 className="text-lg font-bold tracking-tight">⏳ Тренажёр устной части (ФИПИ)</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          Точная симуляция экзамена: 40 секунд подготовки ➔ Плавный отсчет ➔ Автоматическая запись ответа
+        <h2 className="font-display text-base sm:text-lg tracking-tight text-[#FEFEFE]">Тренажёр устной части (ФИПИ)</h2>
+        <p className="text-xs mt-1 text-[#A9BAD4]">
+          Точная симуляция экзамена: подготовка ➔ обратный отсчёт ➔ автоматическая запись ответа
         </p>
       </div>
 
       {/* Task Selector Tabs */}
-      <div className="flex space-x-2">
+      <div className="flex flex-col sm:flex-row gap-2.5">
         {tasks.map((task, idx) => (
           <button
             key={task.id}
@@ -304,12 +285,10 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
               setSelectedTaskIndex(idx);
               resetSimulator();
             }}
-            className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all border ${
+            className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-medium transition-all border ${
               selectedTaskIndex === idx
-                ? 'bg-sky-500 text-white border-sky-500 shadow-md'
-                : isDarkMode
-                ? 'bg-[#17212b] border-slate-800 text-slate-300'
-                : 'bg-white border-slate-200 text-slate-700'
+                ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF]'
+                : 'bg-[rgba(254,254,254,0.05)] border-[rgba(254,254,254,0.10)] text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[rgba(254,254,254,0.09)]'
             }`}
           >
             {task.number}
@@ -318,20 +297,15 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
       </div>
 
       {/* Simulator Main Card */}
-      <div
-        className={`p-4 rounded-2xl border space-y-4 shadow-sm ${
-          isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-        }`}
-      >
-        {/* Task Title & Prompt */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-sky-400 bg-sky-500/20 px-2.5 py-0.5 rounded-full">
+      <div className="p-6 rounded-2xl border space-y-5 bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE]">
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#F3C3CF] bg-[rgba(243,195,207,0.12)] px-2.5 py-0.5 rounded-full">
               {currentTask.number}
             </span>
-            <div className="flex items-center space-x-3 text-xs text-slate-400">
+            <div className="flex items-center space-x-3 text-xs text-[#A9BAD4]">
               <span className="flex items-center space-x-1">
-                <Clock className="w-3.5 h-3.5 text-amber-400" />
+                <Clock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                 <span>Подготовка: {currentTask.prepTime}с</span>
               </span>
               <span className="flex items-center space-x-1">
@@ -341,22 +315,17 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
             </div>
           </div>
 
-          <h3 className="font-bold text-sm leading-snug">{currentTask.title}</h3>
+          <h3 className="font-medium text-sm sm:text-base leading-snug">{currentTask.title}</h3>
         </div>
 
-        {/* Task Image & Questions - visible ONLY when stage !== 'intro' */}
         {stage !== 'intro' && (
           <div className="max-h-[40vh] overflow-y-auto no-scrollbar pb-2 space-y-3">
-            <div className="rounded-xl overflow-hidden aspect-video max-h-48 bg-slate-900 relative">
-              <img
-                src={currentTask.imageUrl}
-                alt="Exam Task"
-                className="w-full h-full object-cover"
-              />
+            <div className="rounded-xl overflow-hidden aspect-video max-h-48 bg-[#031633] relative">
+              <img src={currentTask.imageUrl} alt="Exam Task" className="w-full h-full object-cover" />
             </div>
 
-            <div className="p-3 rounded-xl bg-black/20 space-y-1.5 text-xs text-slate-200">
-              <span className="font-bold text-slate-300 block mb-1">Вопросы:</span>
+            <div className="p-4 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-1.5 text-xs text-[#FEFEFE]">
+              <span className="font-medium text-[#F3C3CF] block mb-1">Вопросы:</span>
               {currentTask.questions.map((q, i) => (
                 <p key={i} className="leading-relaxed">
                   {q}
@@ -366,277 +335,259 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
           </div>
         )}
 
-        {/* SIMULATOR STAGE CONTROLS (Нижняя часть - панель управления) */}
-        <div className="sticky bottom-0 bg-inherit border-t border-slate-700/50 pt-4 mt-2">
+        {/* Controls */}
+        <div className="sticky bottom-0 bg-inherit border-t border-[rgba(254,254,254,0.10)] pt-4 mt-2">
           {stage === 'intro' && (
-          <div className="pt-2 text-center space-y-3">
-            {/* Pre-flight Check Button & Status */}
-            <div className="flex items-center justify-center space-x-2 pb-1">
-              {micStatus === 'idle' && (
-                <button
-                  type="button"
-                  onClick={checkMicrophone}
-                  className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors flex items-center space-x-1.5"
-                >
-                  <Mic className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Проверить микрофон</span>
-                </button>
-              )}
-              {micStatus === 'success' && (
-                <div className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center space-x-1.5 border border-emerald-500/30">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span>Микрофон работает отлично!</span>
-                </div>
-              )}
-              {micStatus === 'error' && (
-                <div className="text-xs font-semibold px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-400 flex items-center space-x-1.5 border border-rose-500/30">
-                  <AlertCircle className="w-4 h-4 text-rose-400" />
-                  <span>Микрофон недоступен</span>
-                </div>
-              )}
-            </div>
-
-            <p className="text-xs text-slate-400">
-              Нажмите кнопку ниже. У вас будет <span className="text-amber-400 font-bold">{currentTask.prepTime} секунд</span> на подготовку, после чего запись ответа включится автоматически.
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                onClick={startPrep}
-                className="px-5 py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2"
-              >
-                <Timer className="w-4 h-4" />
-                <span>Запустить симулятор экзамена (Начать подготовку)</span>
-              </button>
-
-              <label className="cursor-pointer px-4 py-3 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold text-xs rounded-xl border border-sky-500/30 inline-flex items-center space-x-2 transition-all">
-                <UploadCloud className="w-4 h-4" />
-                <span>Загрузить файл</span>
-                <input
-                  type="file"
-                  accept="audio/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      setRecordedAudioUrl(URL.createObjectURL(file));
-                      setStage('finished');
-                    }
-                  }}
-                />
-              </label>
-            </div>
-
-            {audioError && (
-              <p className="text-rose-400 text-[10px] mt-1 font-medium">{audioError}</p>
-            )}
-          </div>
-        )}
-
-        {stage === 'prep' && (
-          <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/40 text-center space-y-3 animate-in fade-in">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-widest">
-              ⏳ ИДЕТ ПОДГОТОВКА К ОТВЕТУ
-            </span>
-
-            <div className="text-4xl font-mono font-extrabold text-amber-400">
-              {formatSeconds(countdown)}
-            </div>
-
-            <p className="text-xs text-slate-300">
-              Прочитайте вопросы, продумайте вступительные и связующие фразы.
-            </p>
-
-            <button
-              onClick={() => {
-                if (timerRef.current) clearInterval(timerRef.current);
-                playBeep();
-                setStage('transition');
-                setCountdown(3);
-              }}
-              className="text-xs font-bold text-sky-400 hover:underline"
-            >
-              Пропустить таймер подготовки ➔
-            </button>
-          </div>
-        )}
-
-        {stage === 'transition' && (
-          <div className="p-6 rounded-2xl bg-amber-500/10 border border-amber-500/40 text-center space-y-3 animate-in fade-in">
-            <span className="text-xs font-bold text-amber-400 uppercase tracking-widest">
-              ⚡ ПРИГОТОВЬТЕСЬ К ЗАПИСИ
-            </span>
-
-            <div className="text-5xl font-mono font-extrabold text-amber-400 animate-pulse my-2">
-              {countdown}
-            </div>
-
-            <p className="text-xs text-slate-300 font-medium">
-              Приготовьтесь... Запись начнётся через секунду!
-            </p>
-          </div>
-        )}
-
-        {stage === 'recording' && (
-          <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-center space-y-3 animate-in fade-in">
-            <div className="flex items-center justify-center space-x-2">
-              <span className="w-3 h-3 rounded-full bg-rose-500 animate-ping" />
-              <span className="text-xs font-bold text-rose-400 uppercase tracking-widest">
-                🔴 АВТОМАТИЧЕСКАЯ ЗАПИСЬ ОТВЕТА
-              </span>
-            </div>
-
-            <div className="text-4xl font-mono font-extrabold text-rose-500">
-              {formatSeconds(countdown)}
-            </div>
-
-            {/* Audio Waveform with dynamic volume levels */}
-            <div className="flex items-center justify-center space-x-1.5 py-2 h-14">
-              {volumeLevels.map((h, idx) => (
-                <span
-                  key={idx}
-                  className="w-1.5 bg-rose-500 rounded-full transition-all duration-75"
-                  style={{
-                    height: `${Math.max(6, Math.round(h * 0.45))}px`,
-                  }}
-                />
-              ))}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-              <button
-                onClick={finishRecording}
-                className="px-4 py-2 bg-slate-800 text-white font-bold text-xs rounded-xl hover:bg-slate-900 transition-colors inline-flex items-center space-x-2"
-              >
-                <Square className="w-3.5 h-3.5 fill-white" />
-                <span>Завершить ответ раньше</span>
-              </button>
-
-              <label className="cursor-pointer px-4 py-2 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold text-xs rounded-xl border border-sky-500/30 inline-flex items-center space-x-2 transition-all">
-                <UploadCloud className="w-3.5 h-3.5" />
-                <span>Загрузить аудиофайл</span>
-                <input
-                  type="file"
-                  accept="audio/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) {
-                      setRecordedAudioUrl(URL.createObjectURL(file));
-                      finishRecording();
-                    }
-                  }}
-                />
-              </label>
-            </div>
-
-            {audioError && (
-              <p className="text-rose-400 text-[10px] mt-2 font-medium">{audioError}</p>
-            )}
-          </div>
-        )}
-
-        {stage === 'finished' && (
-          <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/40 text-center space-y-3 animate-in fade-in">
-            <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-6 h-6" />
-            </div>
-
-            <h4 className="font-bold text-sm text-emerald-400">
-              Запись успешно сформирована!
-            </h4>
-
-            {/* Custom Audio Preview */}
-            {Boolean(recordedAudioUrl) && (
-              <div className="flex items-center space-x-3 bg-black/30 p-3 rounded-xl max-w-sm mx-auto">
-                <button
-                  onClick={() => {
-                    if (audioPlayerRef.current) {
-                      if (isPlayingRecorded) {
-                        audioPlayerRef.current.pause();
-                      } else {
-                        audioPlayerRef.current.play();
-                      }
-                      setIsPlayingRecorded(!isPlayingRecorded);
-                    }
-                  }}
-                  className="w-9 h-9 rounded-full bg-sky-500 text-white flex items-center justify-center shrink-0 hover:bg-sky-400 transition-colors"
-                >
-                  {isPlayingRecorded ? <Square className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 ml-0.5" />}
-                </button>
-
-                <div className="flex-1 space-y-1 text-left">
-                  <div className="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-sky-500 transition-all duration-100"
-                      style={{ width: `${audioProgress}%` }}
-                    />
+            <div className="pt-2 text-center space-y-3">
+              <div className="flex items-center justify-center space-x-2 pb-1">
+                {micStatus === 'idle' && (
+                  <button
+                    type="button"
+                    onClick={checkMicrophone}
+                    className="text-xs font-medium px-3.5 py-2 rounded-xl bg-[#031633] hover:bg-[#0B3063] text-[#FEFEFE] border border-[rgba(254,254,254,0.12)] transition-colors flex items-center space-x-1.5"
+                  >
+                    <Mic className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                    <span>Проверить микрофон</span>
+                  </button>
+                )}
+                {micStatus === 'success' && (
+                  <div className="text-xs font-medium px-3.5 py-2 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center space-x-1.5 border border-emerald-500/30">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                    <span>Микрофон работает отлично</span>
                   </div>
-                  <span className="text-[10px] font-mono text-slate-300 block">
-                    {isPlayingRecorded ? 'Воспроизведение...' : 'Прослушать ответ'}
-                  </span>
-                </div>
-
-                <audio
-                  ref={audioPlayerRef}
-                  src={recordedAudioUrl || undefined}
-                  onTimeUpdate={(e) => {
-                    const dur = e.currentTarget.duration;
-                    if (dur) {
-                      setAudioProgress((e.currentTarget.currentTime / dur) * 100);
-                    }
-                  }}
-                  onEnded={() => {
-                    setIsPlayingRecorded(false);
-                    setAudioProgress(0);
-                  }}
-                />
+                )}
+                {micStatus === 'error' && (
+                  <div className="text-xs font-medium px-3.5 py-2 rounded-xl bg-rose-500/20 text-rose-300 flex items-center space-x-1.5 border border-rose-500/30">
+                    <AlertCircle className="w-4 h-4 text-rose-400" />
+                    <span>Микрофон недоступен</span>
+                  </div>
+                )}
               </div>
-            )}
 
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-              <button
-                onClick={() => setShowDeleteConfirm(true)}
-                className="px-4 py-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs rounded-xl transition-colors border border-rose-500/30 flex items-center space-x-1.5"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>Удалить ответ</span>
-              </button>
-              <button
-                onClick={resetSimulator}
-                className="px-4 py-2 bg-slate-700 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition-colors flex items-center space-x-1.5"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Попробовать снова</span>
-              </button>
+              <p className="text-xs text-[#A9BAD4]">
+                У тебя будет <span className="text-[#F3C3CF] font-medium">{currentTask.prepTime} секунд</span> на подготовку, после чего запись включится автоматически.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                <button
+                  onClick={startPrep}
+                  className="px-5 py-3 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-medium text-xs rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2"
+                >
+                  <Timer className="w-4 h-4" />
+                  <span>Запустить симулятор экзамена</span>
+                </button>
+
+                <label className="cursor-pointer px-4 py-3 bg-[rgba(254,254,254,0.06)] hover:bg-[rgba(254,254,254,0.12)] text-[#FEFEFE] border border-[rgba(254,254,254,0.12)] font-medium text-xs rounded-xl inline-flex items-center space-x-2 transition-all">
+                  <UploadCloud className="w-4 h-4 text-[#F3C3CF]" />
+                  <span>Загрузить файл</span>
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setRecordedAudioUrl(URL.createObjectURL(file));
+                        setStage('finished');
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
+              {audioError && <p className="text-rose-400 text-[11px] mt-1 font-medium">{audioError}</p>}
+            </div>
+          )}
+
+          {stage === 'prep' && (
+            <div className="p-6 rounded-2xl bg-[#031633] border border-[#F3C3CF]/35 text-center space-y-3">
+              <span className="text-xs font-medium text-[#F3C3CF] uppercase tracking-widest">
+                Подготовка к ответу
+              </span>
+              <div className="font-bold text-3xl sm:text-4xl text-[#FEFEFE] tabular-nums">
+                {formatSeconds(countdown)}
+              </div>
+              <p className="text-xs text-[#A9BAD4]">
+                Прочитай вопросы, продумай вступительные и связующие фразы.
+              </p>
               <button
                 onClick={() => {
-                  if (recordedAudioUrl) {
-                    onFinishSimulatedSpeaking(recordedAudioUrl);
-                  }
+                  if (timerRef.current) clearInterval(timerRef.current);
+                  playBeep();
+                  setStage('transition');
+                  setCountdown(3);
                 }}
-                className="px-4 py-2 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl shadow-md transition-colors flex items-center space-x-1.5"
+                className="text-xs font-medium text-[#F3C3CF] hover:underline"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>Отправить Ангелине</span>
+                Пропустить таймер подготовки →
               </button>
             </div>
-          </div>
-        )}
+          )}
+
+          {stage === 'transition' && (
+            <div className="p-6 rounded-2xl bg-[#031633] border border-[#F3C3CF]/40 text-center space-y-3">
+              <span className="text-xs font-medium text-[#F3C3CF] uppercase tracking-widest">
+                Приготовься к записи
+              </span>
+              <div className="font-bold text-4xl sm:text-5xl text-[#F3C3CF] my-2 tabular-nums">
+                {countdown}
+              </div>
+              <p className="text-xs text-[#A9BAD4]">Запись начнётся через секунду...</p>
+            </div>
+          )}
+
+          {stage === 'recording' && (
+            <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-center space-y-3">
+              <div className="flex items-center justify-center space-x-2">
+                <span className="w-3 h-3 rounded-full bg-rose-500 animate-ping" />
+                <span className="text-xs font-medium text-rose-300 uppercase tracking-widest">
+                  Идёт запись ответа
+                </span>
+              </div>
+
+              <div className="font-bold text-3xl sm:text-4xl text-rose-400 tabular-nums">
+                {formatSeconds(countdown)}
+              </div>
+
+              <div className="flex items-center justify-center space-x-1.5 py-2 h-14">
+                {volumeLevels.map((h, idx) => (
+                  <span
+                    key={idx}
+                    className="w-1.5 bg-[#F3C3CF] rounded-full transition-all duration-75"
+                    style={{ height: `${Math.max(6, Math.round(h * 0.45))}px` }}
+                  />
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                <button
+                  onClick={finishRecording}
+                  className="px-4 py-2 bg-[#031633] text-[#FEFEFE] font-medium text-xs rounded-xl hover:bg-[#0B3063] border border-[rgba(254,254,254,0.12)] transition-colors inline-flex items-center space-x-2"
+                >
+                  <Square className="w-3.5 h-3.5 fill-current" />
+                  <span>Завершить раньше</span>
+                </button>
+
+                <label className="cursor-pointer px-4 py-2 bg-[rgba(254,254,254,0.06)] hover:bg-[rgba(254,254,254,0.12)] text-[#FEFEFE] border border-[rgba(254,254,254,0.12)] font-medium text-xs rounded-xl inline-flex items-center space-x-2 transition-all">
+                  <UploadCloud className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                  <span>Загрузить аудиофайл</span>
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setRecordedAudioUrl(URL.createObjectURL(file));
+                        finishRecording();
+                      }
+                    }}
+                  />
+                </label>
+              </div>
+
+              {audioError && <p className="text-rose-400 text-[11px] mt-2 font-medium">{audioError}</p>}
+            </div>
+          )}
+
+          {stage === 'finished' && (
+            <div className="p-5 rounded-2xl bg-[#031633] border border-[rgba(254,254,254,0.10)] text-center space-y-3">
+              <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+
+              <h4 className="font-medium text-sm text-emerald-300">Запись успешно сформирована</h4>
+
+              {Boolean(recordedAudioUrl) && (
+                <div className="flex items-center space-x-3 bg-[#082752] p-3 rounded-xl max-w-sm mx-auto border border-[rgba(254,254,254,0.10)]">
+                  <button
+                    onClick={() => {
+                      if (audioPlayerRef.current) {
+                        if (isPlayingRecorded) {
+                          audioPlayerRef.current.pause();
+                        } else {
+                          audioPlayerRef.current.play();
+                        }
+                        setIsPlayingRecorded(!isPlayingRecorded);
+                      }
+                    }}
+                    className="w-9 h-9 rounded-full bg-[#F3C3CF] text-[#042045] flex items-center justify-center shrink-0 hover:bg-[#eab2c0] transition-colors"
+                  >
+                    {isPlayingRecorded ? <Square className="w-4 h-4 fill-[#042045]" /> : <Play className="w-4 h-4 ml-0.5 fill-[#042045]" />}
+                  </button>
+
+                  <div className="flex-1 space-y-1 text-left">
+                    <div className="w-full h-2 bg-[#031633] rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-[#F3C3CF] transition-all duration-100"
+                        style={{ width: `${audioProgress}%` }}
+                      />
+                    </div>
+                    <span className="text-[10px] font-mono text-[#A9BAD4] block">
+                      {isPlayingRecorded ? 'Воспроизведение...' : 'Прослушать ответ'}
+                    </span>
+                  </div>
+
+                  <audio
+                    ref={audioPlayerRef}
+                    src={recordedAudioUrl || undefined}
+                    onTimeUpdate={(e) => {
+                      const dur = e.currentTarget.duration;
+                      if (dur) {
+                        setAudioProgress((e.currentTarget.currentTime / dur) * 100);
+                      }
+                    }}
+                    onEnded={() => {
+                      setIsPlayingRecorded(false);
+                      setAudioProgress(0);
+                    }}
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                <button
+                  onClick={() => setShowDeleteConfirm(true)}
+                  className="px-4 py-2 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 font-medium text-xs rounded-xl transition-colors border border-rose-500/30 flex items-center space-x-1.5"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Удалить ответ</span>
+                </button>
+                <button
+                  onClick={resetSimulator}
+                  className="px-4 py-2 bg-[#082752] hover:bg-[#0B3063] text-[#FEFEFE] border border-[rgba(254,254,254,0.12)] font-medium text-xs rounded-xl transition-colors flex items-center space-x-1.5"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Попробовать снова</span>
+                </button>
+                <button
+                  onClick={() => {
+                    if (recordedAudioUrl) {
+                      onFinishSimulatedSpeaking(recordedAudioUrl);
+                    }
+                  }}
+                  className="px-4 py-2 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-medium text-xs rounded-xl shadow-md transition-colors flex items-center space-x-1.5"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Отправить Ангелине</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Модальное окно подтверждения удаления */}
+      {/* Delete Confirm Modal */}
       {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className={`w-full max-w-sm p-6 rounded-3xl shadow-2xl border text-center ${isDarkMode ? 'bg-[#1e2c3a] border-slate-700' : 'bg-white border-slate-200'}`}>
-            <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-            <h3 className={`text-base font-bold mb-2 ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>Удалить эту запись?</h3>
-            <p className="text-xs text-slate-400 mb-6">Это действие нельзя отменить. Ваша запись будет удалена навсегда.</p>
+        <div className="fixed inset-0 z-50 bg-[#021229]/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-sm p-6 rounded-3xl shadow-[0_12px_32px_rgba(0,0,0,0.45)] border text-center bg-[#082752] border-[rgba(254,254,254,0.10)] text-[#FEFEFE]">
+            <AlertCircle className="w-12 h-12 text-rose-400 mx-auto mb-3" />
+            <h3 className="text-base font-medium mb-2">Удалить эту запись?</h3>
+            <p className="text-xs text-[#A9BAD4] mb-6">Это действие нельзя отменить. Запись будет удалена навсегда.</p>
             <div className="flex items-center space-x-3">
               <button
                 onClick={() => setShowDeleteConfirm(false)}
-                className="flex-1 py-3 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 transition-colors"
+                className="flex-1 py-3 rounded-xl font-medium text-xs bg-[#031633] text-[#A9BAD4] hover:bg-[#0B3063] hover:text-[#FEFEFE] transition-colors"
               >
                 Отмена
               </button>
@@ -645,7 +596,7 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
                   setShowDeleteConfirm(false);
                   resetSimulator();
                 }}
-                className="flex-1 py-3 rounded-xl font-bold text-xs bg-rose-600 text-white hover:bg-rose-700 transition-colors shadow-lg"
+                className="flex-1 py-3 rounded-xl font-medium text-xs bg-rose-600 text-white hover:bg-rose-700 transition-colors"
               >
                 Да, удалить
               </button>

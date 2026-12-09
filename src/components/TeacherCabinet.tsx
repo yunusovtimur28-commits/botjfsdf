@@ -1215,7 +1215,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
       title: videoTitle.trim(),
       block: videoBlock,
       month: videoMonth,
-      description: videoDescription.trim() || 'Описание не указано',
+      description: videoDescription.trim(),
       videoUrl: finalVideoUrl,
       videoUrlPart2: videoUrl2.trim() || undefined,
       thumbnailUrl: finalThumbUrl,
@@ -1670,127 +1670,131 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
         </div>
       )}
       {/* Admin Panel Header */}
-      <div className={`p-4 rounded-2xl border bg-gradient-to-r from-purple-900/40 via-indigo-900/30 to-sky-900/40 ${
-        isDarkMode ? 'border-purple-500/30 text-white' : 'border-purple-200 text-slate-900'
-      }`}>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-lg shadow-purple-600/30">
+      <div className="p-6 rounded-2xl border bg-[#082752] border-[rgba(254,254,254,0.10)] text-[#FEFEFE] shadow-[0_12px_32px_rgba(0,0,0,0.30)]">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-xl bg-[#F3C3CF] text-[#042045] flex items-center justify-center shadow-lg shrink-0">
               <GraduationCap className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold tracking-tight">👑 Админ Панель Ангелины</h2>
-              <p className="text-[11px] text-purple-300">
+              <h2 className="font-display text-base sm:text-lg tracking-tight text-[#FEFEFE]">Админ Панель Ангелины</h2>
+              <p className="text-[11px] text-[#A9BAD4]">
                 Загрузка роликов, проверка ДЗ и управление курсом «Делай и Точка»
               </p>
             </div>
           </div>
-          <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-emerald-500 text-white flex items-center gap-1">
-            <CheckCircle className="w-3 h-3" />
+          <span className="text-[10px] font-bold px-3 py-1 rounded-full bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] border border-[rgba(243,195,207,0.28)] flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+            <CheckCircle className="w-3 h-3 text-[#F3C3CF]" />
             <span>Админ Доступ</span>
           </span>
         </div>
 
         {/* Admin Navigation Tabs */}
-        <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 mt-4 p-1 rounded-xl bg-black/40 text-[10px] font-bold">
+        <div className="flex items-center gap-1.5 mt-5 p-1.5 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] overflow-x-auto sm:flex-wrap no-scrollbar text-xs font-medium">
           <button
             onClick={() => handleTabChange('upload_video')}
-            className={`py-2 px-1 rounded-lg transition-all flex flex-col items-center justify-center gap-1 ${
+            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               adminTab === 'upload_video'
-                ? 'bg-purple-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#F3C3CF] text-[#042045] font-semibold shadow-sm'
+                : 'text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[rgba(254,254,254,0.05)]'
             }`}
           >
-            <UploadCloud className="w-3.5 h-3.5" />
-            <span className="truncate">Заливка</span>
+            <UploadCloud className="w-3.5 h-3.5 shrink-0" />
+            <span>Заливка</span>
           </button>
 
           <button
             onClick={() => handleTabChange('review_hw')}
-            className={`py-2 px-1 rounded-lg transition-all flex flex-col items-center justify-center gap-1 relative ${
+            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               adminTab === 'review_hw'
-                ? 'bg-purple-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#F3C3CF] text-[#042045] font-semibold shadow-sm'
+                : 'text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[rgba(254,254,254,0.05)]'
             }`}
           >
-            <div className="relative">
-              <FileText className="w-3.5 h-3.5" />
-              {activeSubmissions.filter((s) => s.status === 'pending').length > 0 && (
-                <span className="absolute -top-1 -right-2 bg-rose-500 text-white text-[9px] w-3.5 h-3.5 rounded-full flex items-center justify-center font-bold">
-                  {activeSubmissions.filter((s) => s.status === 'pending').length}
-                </span>
-              )}
-            </div>
-            <span className="truncate">Проверка</span>
+            <FileText className="w-3.5 h-3.5 shrink-0" />
+            <span>Проверка</span>
+            {activeSubmissions.filter((s) => s.status === 'pending').length > 0 && (
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold tabular-nums leading-none ${
+                  adminTab === 'review_hw'
+                    ? 'bg-[#031633]/15 text-[#042045]'
+                    : 'bg-[#F3C3CF] text-[#042045]'
+                }`}
+              >
+                {activeSubmissions.filter((s) => s.status === 'pending').length}
+              </span>
+            )}
           </button>
 
           <button
             onClick={() => handleTabChange('archive_graded')}
-            className={`py-2 px-1 rounded-lg transition-all flex flex-col items-center justify-center gap-1 relative ${
+            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               adminTab === 'archive_graded'
-                ? 'bg-purple-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#F3C3CF] text-[#042045] font-semibold shadow-sm'
+                : 'text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[rgba(254,254,254,0.05)]'
             }`}
           >
-            <div className="relative">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-              {activeSubmissions.filter((s) => s.status === 'graded').length > 0 && (
-                <span className="absolute -top-1 -right-2 bg-emerald-500 text-white text-[9px] px-1 h-3.5 rounded-full flex items-center justify-center font-bold">
-                  {activeSubmissions.filter((s) => s.status === 'graded').length}
-                </span>
-              )}
-            </div>
-            <span className="text-[9px] sm:text-[10px] leading-tight text-center font-extrabold tracking-tight">
-              Проверенные<br />ДЗ
-            </span>
+            <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${adminTab === 'archive_graded' ? 'text-[#042045]' : 'text-emerald-400'}`} />
+            <span>Проверенные ДЗ</span>
+            {activeSubmissions.filter((s) => s.status === 'graded').length > 0 && (
+              <span
+                className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold tabular-nums leading-none ${
+                  adminTab === 'archive_graded'
+                    ? 'bg-[#031633]/15 text-[#042045]'
+                    : 'bg-emerald-500/20 text-emerald-300'
+                }`}
+              >
+                {activeSubmissions.filter((s) => s.status === 'graded').length}
+              </span>
+            )}
           </button>
 
           <button
             onClick={() => handleTabChange('create_hw')}
-            className={`py-2 px-1 rounded-lg transition-all flex flex-col items-center justify-center gap-1 ${
+            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               adminTab === 'create_hw'
-                ? 'bg-purple-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#F3C3CF] text-[#042045] font-semibold shadow-sm'
+                : 'text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[rgba(254,254,254,0.05)]'
             }`}
           >
-            <PlusCircle className="w-3.5 h-3.5" />
-            <span className="truncate">Новое ДЗ</span>
+            <PlusCircle className="w-3.5 h-3.5 shrink-0" />
+            <span>Новое ДЗ</span>
           </button>
 
           <button
             onClick={() => handleTabChange('analytics')}
-            className={`py-2 px-1 rounded-lg transition-all flex flex-col items-center justify-center gap-1 ${
+            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               adminTab === 'analytics'
-                ? 'bg-purple-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#F3C3CF] text-[#042045] font-semibold shadow-sm'
+                : 'text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[rgba(254,254,254,0.05)]'
             }`}
           >
-            <Users className="w-3.5 h-3.5" />
-            <span className="truncate">Ученики</span>
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span>Ученики</span>
           </button>
 
           <button
             onClick={() => handleTabChange('camp_settings')}
-            className={`py-2 px-1 rounded-lg transition-all flex flex-col items-center justify-center gap-1 ${
+            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               adminTab === 'camp_settings'
-                ? 'bg-sky-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#F3C3CF] text-[#042045] font-semibold shadow-sm'
+                : 'text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[rgba(254,254,254,0.05)]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span className="truncate">Кемп</span>
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span>Кемп</span>
           </button>
 
           <button
             onClick={() => handleTabChange('settings')}
-            className={`py-2 px-1 rounded-lg transition-all flex flex-col items-center justify-center gap-1 ${
+            className={`px-3.5 py-2 rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 ${
               adminTab === 'settings'
-                ? 'bg-purple-600 text-white shadow-md'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#F3C3CF] text-[#042045] font-semibold shadow-sm'
+                : 'text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[rgba(254,254,254,0.05)]'
             }`}
           >
-            <KeyRound className="w-3.5 h-3.5" />
-            <span className="truncate">Пароль</span>
+            <KeyRound className="w-3.5 h-3.5 shrink-0" />
+            <span>Пароль</span>
           </button>
         </div>
       </div>
@@ -1816,17 +1820,17 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
       {/* SUCCESS TOAST FOR HOMEWORK POST */}
       {hwSuccessToast && (
-        <div className="p-4 rounded-2xl bg-sky-500 text-white shadow-xl flex items-center justify-between animate-in slide-in-from-top duration-300">
+        <div className="p-4 rounded-2xl bg-[#173CB3] text-[#FEFEFE] border border-[#F3C3CF]/40 shadow-xl flex items-center justify-between animate-in slide-in-from-top duration-300">
           <div className="flex items-center space-x-3">
-            <CheckCircle2 className="w-6 h-6 shrink-0 text-white" />
+            <CheckCircle2 className="w-6 h-6 shrink-0 text-[#F3C3CF]" />
             <div>
               <h4 className="font-bold text-xs">Новое ДЗ опубликовано!</h4>
-              <p className="text-[11px] opacity-90 line-clamp-1">«{hwSuccessToast}» доступно для сдачи учениками.</p>
+              <p className="text-[11px] text-[#A9BAD4] line-clamp-1">«{hwSuccessToast}» доступно для сдачи учениками.</p>
             </div>
           </div>
           <button
             onClick={() => setHwSuccessToast(null)}
-            className="p-1 rounded-lg hover:bg-white/20 text-white"
+            className="p-1 rounded-lg hover:bg-white/10 text-[#FEFEFE]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1835,28 +1839,24 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
       {/* ================= TAB 1: UPLOAD VIDEO & MANAGE LESSONS ================= */}
       {adminTab === 'upload_video' && (
-        <div className="space-y-4">
-          <div className={`p-4 rounded-2xl border space-y-4 ${
-            isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-          }`}>
-            <div className="flex items-center space-x-2 pb-2 border-b border-slate-200 dark:border-slate-700">
-              <Video className="w-5 h-5 text-purple-400" />
-              <h3 className="font-bold text-sm">Загрузить новый видеоурок / вебинар</h3>
+        <div className="space-y-6">
+          <div className="p-6 rounded-2xl border space-y-5 bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE]">
+            <div className="flex items-center space-x-2 pb-3 border-b border-[rgba(254,254,254,0.10)]">
+              <Video className="w-5 h-5 text-[#F3C3CF]" />
+              <h3 className="font-semibold text-base text-[#FEFEFE]">Загрузить новый видеоурок / вебинар</h3>
             </div>
 
             <form onSubmit={handlePublishWebinar} className="space-y-3.5 text-xs">
               {/* Preset Video Loader Quick Selector */}
-              <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 space-y-1.5">
-                <label className="font-bold text-purple-300 flex items-center space-x-1">
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+              <div className="p-3 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 space-y-1.5">
+                <label className="font-bold text-[#F3C3CF] flex items-center space-x-1">
+                  <Sparkles className="w-3.5 h-3.5 text-[#F3C3CF]" />
                   <span>Быстрый выбор демонстрационного видео (или вставьте свою ссылку):</span>
                 </label>
                 <select
                   value={presetVideoSelect}
                   onChange={(e) => handleSelectPresetVideo(e.target.value)}
-                  className={`w-full p-2 rounded-lg text-xs font-medium border ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full p-2 rounded-lg text-xs font-medium border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                 >
                   <option value="custom">✏️ Ввести свою ссылку на MP4 / YouTube</option>
                   {sampleVideos.map((v, idx) => (
@@ -1869,29 +1869,25 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
               {/* Title */}
               <div className="space-y-1">
-                <label className="font-semibold text-slate-400">Название урока:</label>
+                <label className="font-semibold text-[#A9BAD4]">Название урока:</label>
                 <input
                   type="text"
                   required
                   value={videoTitle}
                   onChange={(e) => setVideoTitle(e.target.value)}
                   placeholder="Задание 38: Полный разбор графика и эссе для ФИПИ"
-                  className={`w-full p-2.5 rounded-xl border ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full p-2.5 rounded-xl border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder:text-[#A9BAD4]/60 focus:outline-none focus:border-[#F3C3CF]"
                 />
               </div>
 
               {/* Category, Month, Duration & Linked HW */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-400">Блок / Раздел:</label>
+                  <label className="font-semibold text-[#A9BAD4]">Блок / Раздел:</label>
                   <select
                     value={videoBlock}
                     onChange={(e) => setVideoBlock(e.target.value as BlockCategory)}
-                    className={`w-full p-2.5 rounded-xl border ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                   >
                     <option value="listening">🎧 Аудирование (Listening)</option>
                     <option value="reading">📖 Чтение (Reading)</option>
@@ -1903,13 +1899,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-400">Месяц публикации:</label>
+                  <label className="font-semibold text-[#A9BAD4]">Месяц публикации:</label>
                   <select
                     value={videoMonth}
                     onChange={(e) => setVideoMonth(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                   >
                     {ALL_COURSE_MONTHS.map((m) => (
                       <option key={m} value={m}>{m}</option>
@@ -1918,24 +1912,22 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-400">Длительность (мм:сс):</label>
+                  <label className="font-semibold text-[#A9BAD4]">Длительность (мм:сс):</label>
                   <input
                     type="text"
                     value={videoDuration}
                     onChange={(e) => setVideoDuration(e.target.value)}
                     placeholder="45:00"
-                    className={`w-full p-2.5 rounded-xl border ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-400">Привязать домашку:</label>
+                  <label className="font-semibold text-[#A9BAD4]">Привязать домашку:</label>
                   <select
                     value={linkedHomeworkId}
                     onChange={(e) => setLinkedHomeworkId(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'}`}
+                    className="w-full p-2.5 rounded-xl border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                   >
                     <option value="none">Без домашки</option>
                     {homeworks.map(hw => <option key={hw.id} value={hw.id}>{hw.title} ({hw.month || 'Без месяца'})</option>)}
@@ -1945,61 +1937,55 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
               {/* Video URL */}
               <div className="space-y-1">
-                <label className="font-semibold text-slate-400">Ссылка на видео (YouTube / MP4 / VK / Rutube):</label>
+                <label className="font-semibold text-[#A9BAD4]">Ссылка на видео (YouTube / MP4 / VK / Rutube):</label>
                 <input
                   type="text"
                   value={videoUrl}
                   onChange={(e) => handleVideoUrlInputChange(e.target.value)}
                   placeholder="https://www.youtube.com/watch?v=... или https://rutube.ru/..."
-                  className={`w-full p-2.5 rounded-xl border font-mono text-[11px] ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full p-2.5 rounded-xl border font-mono text-[11px] bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-400">Ссылка на видео (Часть 2, опционально):</label>
+                <label className="font-semibold text-[#A9BAD4]">Ссылка на видео (Часть 2, опционально):</label>
                 <input
                   type="text"
                   value={videoUrl2}
                   onChange={(e) => setVideoUrl2(e.target.value)}
                   placeholder="https://youtube.com/... (если есть вторая часть)"
-                  className={`w-full p-2.5 rounded-xl text-xs border ${isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'}`}
+                  className="w-full p-2.5 rounded-xl text-xs border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                 />
               </div>
 
               {/* Thumbnail URL */}
               <div className="space-y-1">
-                <label className="font-semibold text-slate-400">Обложка урока (Image URL):</label>
+                <label className="font-semibold text-[#A9BAD4]">Обложка урока (Image URL):</label>
                 <input
                   type="text"
                   value={thumbnailUrl}
                   onChange={(e) => setThumbnailUrl(e.target.value)}
                   placeholder="https://images.unsplash.com/photo-..."
-                  className={`w-full p-2.5 rounded-xl border font-mono text-[11px] ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full p-2.5 rounded-xl border font-mono text-[11px] bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                 />
               </div>
 
               {/* Description */}
               <div className="space-y-1">
-                <label className="font-semibold text-slate-400">Описание урока:</label>
+                <label className="font-semibold text-[#A9BAD4]">Описание урока:</label>
                 <textarea
                   rows={3}
                   value={videoDescription}
                   onChange={(e) => setVideoDescription(e.target.value)}
                   placeholder="Подробно разбираем требования ФИПИ, типичные ошибки и ключевые фреймы..."
-                  className={`w-full p-2.5 rounded-xl border resize-y ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full p-2.5 rounded-xl border resize-y bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                 />
               </div>
 
               {/* TIMECODES MANAGER */}
-              <div className="p-3 rounded-xl bg-black/20 space-y-2 border border-slate-700/50">
+              <div className="p-3 rounded-xl bg-[#031633] space-y-2 border border-[#FEFEFE]/10">
                 <div className="flex items-center justify-between">
-                  <label className="font-bold text-sky-400 flex items-center space-x-1">
+                  <label className="font-bold text-[#F3C3CF] flex items-center space-x-1">
                     <Clock className="w-3.5 h-3.5" />
                     <span>Таймкоды к ролику ({timecodes.length})</span>
                   </label>
@@ -2039,23 +2025,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={newTcTime}
                     onChange={(e) => setNewTcTime(e.target.value)}
                     placeholder="10:00"
-                    className={`w-20 p-1.5 rounded-lg border font-mono text-[11px] ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                    }`}
+                    className="w-20 p-1.5 rounded-lg border font-mono text-[11px] bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                   />
                   <input
                     type="text"
                     value={newTcLabel}
                     onChange={(e) => setNewTcLabel(e.target.value)}
                     placeholder="Описание блока (например: Ошибки в вводных словах)"
-                    className={`flex-1 p-1.5 rounded-lg border text-[11px] ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                    }`}
+                    className="flex-1 p-1.5 rounded-lg border text-[11px] bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                   />
                   <button
                     type="button"
                     onClick={handleAddTimecode}
-                    className="p-1.5 bg-sky-500 hover:bg-sky-600 text-white font-bold rounded-lg shrink-0 flex items-center space-x-1"
+                    className="p-1.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-bold rounded-lg shrink-0 flex items-center space-x-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Добавить</span>
@@ -2064,7 +2046,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               </div>
 
               {/* MATERIALS / PDF ATTACHMENTS */}
-              <div className="p-3 rounded-xl bg-black/20 space-y-2 border border-slate-700/50">
+              <div className="p-3 rounded-xl bg-[#031633] space-y-2 border border-[#FEFEFE]/10">
                 <label className="font-bold text-emerald-400 flex items-center space-x-1">
                   <FileText className="w-3.5 h-3.5" />
                   <span>Прикрепить материалы и конспекты PDF ({materials.length})</span>
@@ -2074,9 +2056,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                   {materials.map((m) => (
                     <div
                       key={m.id}
-                      className="flex items-center justify-between p-2 rounded-lg bg-black/30 text-[11px]"
+                      className="flex items-center justify-between p-2 rounded-lg bg-[#082752] text-[11px]"
                     >
-                      <span className="truncate text-slate-200">{m.name}</span>
+                      <span className="truncate text-[#FEFEFE]">{m.name}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveMaterial(m.id)}
@@ -2094,7 +2076,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={newMatName}
                     onChange={(e) => setNewMatName(e.target.value)}
                     placeholder="Название (например: Таблица.pdf)"
-                    className={`w-full p-2.5 rounded-xl text-xs border ${isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'}`}
+                    className="w-full p-2.5 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                   />
                   <div className="flex gap-2">
                     <input
@@ -2102,9 +2084,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       value={newMatLink}
                       onChange={(e) => setNewMatLink(e.target.value)}
                       placeholder="Ссылка на файл..."
-                      className={`flex-1 p-2.5 rounded-xl text-xs border ${isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'}`}
+                      className="flex-1 p-2.5 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                     />
-                    <label className={`cursor-pointer px-3 py-2.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-400 font-bold text-xs rounded-xl border border-sky-500/30 flex items-center shrink-0 transition-all ${isUploadingMaterial ? 'opacity-50 pointer-events-none' : ''}`}>
+                    <label className={`cursor-pointer px-3 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-bold text-xs rounded-xl border border-[#FEFEFE]/15 flex items-center shrink-0 transition-all ${isUploadingMaterial ? 'opacity-50 pointer-events-none' : ''}`}>
                       <UploadCloud className={`w-4 h-4 mr-1 ${isUploadingMaterial ? 'animate-spin' : ''}`} />
                       <span className="hidden sm:inline">{isUploadingMaterial ? 'Загрузка...' : 'С ПК'}</span>
                       <input type="file" accept=".pdf,.doc,.docx" className="hidden" disabled={isUploadingMaterial} onChange={handleMaterialFileUpload} />
@@ -2114,7 +2096,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     type="button"
                     onClick={handleAddMaterialClick}
                     disabled={!newMatName.trim() || !newMatLink.trim()}
-                    className="w-full py-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center space-x-1"
+                    className="w-full py-2 bg-[#082752] hover:bg-[#0B3063] border border-[#FEFEFE]/15 disabled:opacity-50 disabled:cursor-not-allowed text-[#FEFEFE] font-bold text-xs rounded-xl transition-all flex items-center justify-center space-x-1"
                   >
                     <PlusCircle className="w-4 h-4" />
                     <span>Прикрепить материал</span>
@@ -2135,14 +2117,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       setThumbnailUrl('');
                       setLinkedHomeworkId('none');
                     }}
-                    className="py-3 px-4 bg-slate-600 hover:bg-slate-500 text-white font-bold text-xs rounded-xl transition-all shrink-0"
+                    className="py-3 px-4 bg-[#031633] hover:bg-[#0B3063] border border-[#FEFEFE]/15 text-[#FEFEFE] font-bold text-xs rounded-xl transition-all shrink-0"
                   >
                     Отмена
                   </button>
                 )}
                 <button
                   type="submit"
-                  className="flex-1 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-purple-600/30 transition-all flex items-center justify-center space-x-2"
+                  className="flex-1 py-3 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-extrabold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2"
                 >
                   <UploadCloud className="w-4 h-4" />
                   <span>{editingWebinarId ? 'Сохранить изменения' : 'Опубликовать ролик в платформе'}</span>
@@ -2153,7 +2135,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
           {/* LIST OF CURRENTLY PUBLISHED WEBINARS */}
           <div className="space-y-2">
-            <h3 className="font-bold text-xs text-slate-400 uppercase tracking-wider flex items-center justify-between">
+            <h3 className="font-bold text-xs text-[#A9BAD4] uppercase tracking-wider flex items-center justify-between">
               <span>Загруженные видеоуроки ({activeWebinars.length})</span>
             </h3>
 
@@ -2161,9 +2143,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               {activeWebinars.map((web) => (
                 <div
                   key={web.id}
-                  className={`p-3 rounded-xl border flex items-center justify-between ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-800' : 'bg-white border-slate-200'
-                  }`}
+                  className="p-4 rounded-xl border flex items-center justify-between bg-[#082752] border-[rgba(254,254,254,0.10)] hover:bg-[#0B3063] hover:border-[rgba(243,195,207,0.35)] transition-all"
                 >
                   <div className="flex items-center space-x-3 overflow-hidden">
                     <img
@@ -2173,7 +2153,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     />
                     <div className="overflow-hidden">
                       <div className="flex items-center space-x-2">
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30 shrink-0">
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] border border-[rgba(243,195,207,0.28)] shrink-0">
                           {web.block === 'speaking'
                             ? '🗣 Говорение'
                             : web.block === 'writing'
@@ -2184,10 +2164,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             ? '🎧 Аудирование'
                             : '📖 Чтение'}
                         </span>
-                        <h4 className="font-bold text-xs truncate leading-snug">{web.title}</h4>
+                        <h4 className="font-bold text-xs truncate leading-snug text-[#FEFEFE]">{web.title}</h4>
                       </div>
-                      <p className="text-[10px] text-slate-400 mt-0.5">
-                        {web.duration} • {web.timecodes.length} таймкодов • {web.materials.length} PDF
+                      <p className="text-[10px] text-[#A9BAD4] mt-0.5">
+                        {web.duration}
+                        {web.timecodes.length > 0 ? ` • ${web.timecodes.length} таймкодов` : ''}
+                        {web.materials.length > 0 ? ` • ${web.materials.length} PDF` : ''}
                       </p>
                     </div>
                   </div>
@@ -2210,7 +2192,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         setAdminTab('upload_video');
                         window.scrollTo({ top: 0, behavior: 'smooth' });
                       }}
-                      className="p-2 bg-sky-500/20 text-sky-400 hover:bg-sky-500/30 rounded-lg transition-colors"
+                      className="p-2 bg-[#173CB3]/40 text-[#FEFEFE] hover:bg-[#173CB3] rounded-lg transition-colors"
                       title="Редактировать"
                     >
                       <Edit2 className="w-4 h-4" />
@@ -2235,19 +2217,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
       {/* ================= TAB 2: REVIEW SUBMISSIONS ================= */}
       {adminTab === 'review_hw' && (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center gap-2 mb-4">
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setReviewArchiveMode(false)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${!reviewArchiveMode ? 'bg-sky-500 text-white border-sky-500 shadow-md' : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'}`}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all border whitespace-nowrap shrink-0 ${!reviewArchiveMode ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF] shadow-sm' : 'bg-[rgba(254,254,254,0.05)] text-[#A9BAD4] border-[rgba(254,254,254,0.10)] hover:bg-[#0B3063] hover:text-[#FEFEFE]'}`}
             >
               Свежие (актуальные)
             </button>
             <button
               type="button"
               onClick={() => setReviewArchiveMode(true)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition-all border ${reviewArchiveMode ? 'bg-purple-600 text-white border-purple-600 shadow-md' : 'bg-slate-800 text-slate-400 border-slate-700 hover:bg-slate-700'}`}
+              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-all border whitespace-nowrap shrink-0 ${reviewArchiveMode ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF] shadow-sm' : 'bg-[rgba(254,254,254,0.05)] text-[#A9BAD4] border-[rgba(254,254,254,0.10)] hover:bg-[#0B3063] hover:text-[#FEFEFE]'}`}
             >
               Архивные ДЗ (старые)
             </button>
@@ -2255,7 +2237,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
           {/* Submissions List Queue with Sub-Tabs */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-700/50 pb-2 flex-wrap gap-2">
+            <div className="flex items-center justify-between border-b border-[rgba(254,254,254,0.10)] pb-3 flex-wrap gap-2">
               <div className="flex items-center space-x-2 flex-wrap gap-y-2">
                 <button
                   type="button"
@@ -2265,10 +2247,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     if (firstPending) handleSelectSubmission(firstPending);
                     else setSelectedSubmission(null);
                   }}
-                  className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center space-x-1.5 transition-all ${
+                  className={`px-3.5 py-1.5 rounded-xl font-semibold text-xs flex items-center space-x-1.5 transition-all whitespace-nowrap shrink-0 ${
                     reviewSubTab === 'pending'
-                      ? 'bg-amber-500 text-slate-900 shadow-md'
-                      : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-amber-400 text-[#042045] shadow-sm'
+                      : 'bg-[#082752] text-[#A9BAD4] border border-[rgba(254,254,254,0.10)] hover:text-[#FEFEFE]'
                   }`}
                 >
                   <Clock className="w-3.5 h-3.5" />
@@ -2283,10 +2265,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     if (firstGraded) handleSelectSubmission(firstGraded);
                     else setSelectedSubmission(null);
                   }}
-                  className={`px-3 py-1.5 rounded-xl font-bold text-xs flex items-center space-x-1.5 transition-all ${
+                  className={`px-3.5 py-1.5 rounded-xl font-semibold text-xs flex items-center space-x-1.5 transition-all whitespace-nowrap shrink-0 ${
                     reviewSubTab === 'graded'
-                      ? 'bg-emerald-500 text-white shadow-md'
-                      : 'bg-slate-800 text-slate-400 hover:text-slate-200'
+                      ? 'bg-emerald-500 text-[#FEFEFE] shadow-sm'
+                      : 'bg-[#082752] text-[#A9BAD4] border border-[rgba(254,254,254,0.10)] hover:text-[#FEFEFE]'
                   }`}
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
@@ -2295,7 +2277,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               </div>
 
               {/* Review Filter Pills: All / HW / Simulator */}
-              <div className="flex items-center space-x-1 bg-slate-800/80 p-1 rounded-xl border border-slate-700/50">
+              <div className="flex items-center space-x-1 bg-[#031633] p-1 rounded-xl border border-[rgba(254,254,254,0.10)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -2303,10 +2285,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     const firstMatch = activeSubmissions.find((s) => s.status === reviewSubTab);
                     if (firstMatch) handleSelectSubmission(firstMatch);
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
                     reviewFilter === 'all'
-                      ? 'bg-purple-600 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#F3C3CF] text-[#042045] shadow-sm'
+                      : 'text-[#A9BAD4] hover:text-[#FEFEFE]'
                   }`}
                 >
                   Все ({activeSubmissions.filter((s) => s.status === reviewSubTab).length})
@@ -2320,10 +2302,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     );
                     if (firstMatch) handleSelectSubmission(firstMatch);
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
                     reviewFilter === 'hw'
-                      ? 'bg-purple-600 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#F3C3CF] text-[#042045] shadow-sm'
+                      : 'text-[#A9BAD4] hover:text-[#FEFEFE]'
                   }`}
                 >
                   Только ДЗ ({activeSubmissions.filter((s) => s.status === reviewSubTab && !s.homeworkId.startsWith('hw-sim-')).length})
@@ -2337,10 +2319,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     );
                     if (firstMatch) handleSelectSubmission(firstMatch);
                   }}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 ${
                     reviewFilter === 'simulator'
-                      ? 'bg-purple-600 text-white shadow'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#F3C3CF] text-[#042045] shadow-sm'
+                      : 'text-[#A9BAD4] hover:text-[#FEFEFE]'
                   }`}
                 >
                   🎙 Свободная практика ({activeSubmissions.filter((s) => s.status === reviewSubTab && s.homeworkId.startsWith('hw-sim-')).length})
@@ -2350,13 +2332,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
             {/* Submissions List */}
             {filteredReviewSubmissions.filter((s) => s.status === reviewSubTab).length === 0 ? (
-              <div
-                className={`p-6 text-center rounded-2xl border ${
-                  isDarkMode ? 'bg-[#1e2c3a] border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-500'
-                }`}
-              >
-                <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2 opacity-60" />
-                <p className="font-bold text-xs">
+              <div className="p-8 text-center rounded-2xl border bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#A9BAD4]">
+                <CheckCircle2 className="w-8 h-8 text-emerald-400 mx-auto mb-2 opacity-70" />
+                <p className="font-bold text-xs text-[#FEFEFE]">
                   {reviewSubTab === 'pending'
                     ? reviewFilter === 'simulator'
                       ? 'В очереди нет записей свободной практики тренажёра!'
@@ -2365,7 +2343,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 </p>
               </div>
             ) : (
-              <div className="flex space-x-2 overflow-x-auto no-scrollbar py-1">
+              <div className="flex space-x-2.5 overflow-x-auto no-scrollbar py-1">
                 {filteredReviewSubmissions
                   .filter((s) => s.status === reviewSubTab)
                   .map((sub) => {
@@ -2377,16 +2355,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         key={sub.id}
                         type="button"
                         onClick={() => handleSelectSubmission(sub)}
-                        className={`p-3 rounded-xl border text-left shrink-0 w-48 transition-all ${
+                        className={`p-3.5 rounded-xl border text-left shrink-0 w-48 transition-all ${
                           isSelected
-                            ? 'bg-purple-600 text-white border-purple-600 shadow-md'
+                            ? 'bg-[#0B3063] text-[#FEFEFE] border-[#F3C3CF] shadow-md'
                             : sub.status === 'pending'
-                            ? isDarkMode
-                              ? 'bg-amber-950/30 border-amber-500/40 text-slate-200'
-                              : 'bg-amber-50 border-amber-300 text-slate-900'
-                            : isDarkMode
-                            ? 'bg-[#17212b] border-slate-800 text-slate-400'
-                            : 'bg-white border-slate-200 text-slate-700'
+                            ? 'bg-amber-950/30 border-amber-400/40 text-[#FEFEFE] hover:bg-amber-950/45'
+                            : 'bg-[#082752] border-[rgba(254,254,254,0.10)] text-[#A9BAD4] hover:bg-[#0B3063]'
                         }`}
                       >
                         <div className="flex items-center justify-between text-[10px] mb-1">
@@ -2417,26 +2391,22 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
           {/* Selected Submission Review Interface */}
           {selectedSubmission && (
-            <div
-              className={`p-4 rounded-2xl border space-y-4 shadow-md ${
-                isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-              }`}
-            >
+            <div className="p-6 rounded-2xl border space-y-5 shadow-[0_12px_32px_rgba(0,0,0,0.30)] bg-[#082752] border-[rgba(254,254,254,0.10)] text-[#FEFEFE]">
               {/* Student Info Header */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-slate-700">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[rgba(254,254,254,0.10)]">
                 <div>
                   <div className="flex items-center flex-wrap gap-2">
-                    <h3 className="font-bold text-sm">{selectedSubmission.studentName}</h3>
+                    <h3 className="font-semibold text-base text-[#FEFEFE]">{selectedSubmission.studentName}</h3>
                     {selectedSubmission.isLate && (
-                      <span className="text-[10px] font-bold text-rose-400 bg-rose-500/10 px-2 py-0.5 rounded border border-rose-500/20">Сдано с опозданием</span>
+                      <span className="text-[10px] font-bold text-rose-300 bg-rose-500/15 px-2 py-0.5 rounded border border-rose-500/30">Сдано с опозданием</span>
                     )}
                   </div>
-                  <p className="text-xs text-sky-400">
+                  <p className="text-xs text-[#F3C3CF] mt-0.5">
                     Задание: {getHomeworkForSubmission(selectedSubmission.homeworkId)?.title}
                   </p>
                 </div>
                 <div className="flex items-center space-x-3 shrink-0">
-                  <span className="text-xs text-slate-400 font-mono">
+                  <span className="text-xs text-[#A9BAD4] font-mono">
                     Сдано: {selectedSubmission.submittedAt && selectedSubmission.submittedAt !== 'Только что' && selectedSubmission.submittedAt !== 'Ранее' ? selectedSubmission.submittedAt : getFormattedDateTime()}
                   </span>
                   <button
@@ -2458,28 +2428,28 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               {(() => {
                 const hw = getHomeworkForSubmission(selectedSubmission.homeworkId);
                 return hw ? (
-                  <div className="p-3.5 rounded-xl bg-slate-800/50 border border-slate-700/50 space-y-2 mb-4">
-                    <h4 className="text-xs font-bold text-slate-300 flex items-center space-x-1.5">
-                      <BookOpen className="w-4 h-4 text-sky-400" />
+                  <div className="p-3.5 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 space-y-2 mb-4">
+                    <h4 className="text-xs font-bold text-[#FEFEFE] flex items-center space-x-1.5">
+                      <BookOpen className="w-4 h-4 text-[#F3C3CF]" />
                       <span>Условие задания:</span>
                     </h4>
                     
                     {/* Общее описание */}
                     {hw.description && (
-                      <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-line">
+                      <p className="text-xs text-[#FEFEFE]/90 leading-relaxed whitespace-pre-line">
                         {hw.description}
                       </p>
                     )}
 
                     {/* Специфичные данные для Speaking */}
                     {hw.type === 'speaking' && hw.speakingPrompt && (
-                      <div className="space-y-2 pt-1 border-t border-slate-700/50">
-                        <p className="text-xs text-slate-300 italic">{hw.speakingPrompt.textPrompt}</p>
+                      <div className="space-y-2 pt-1 border-t border-[#FEFEFE]/10">
+                        <p className="text-xs text-[#A9BAD4] italic">{hw.speakingPrompt.textPrompt}</p>
                         {hw.speakingPrompt.imageUrl && (
                           <img 
                             src={hw.speakingPrompt.imageUrl} 
                             alt="Prompt" 
-                            className="rounded-lg max-h-40 object-contain border border-slate-700 bg-black/40"
+                            className="rounded-lg max-h-40 object-contain border border-[#FEFEFE]/15 bg-[#031633]"
                           />
                         )}
                       </div>
@@ -2487,9 +2457,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                     {/* Специфичные данные для Written (Эссе/Письмо) */}
                     {hw.type === 'written' && hw.writtenPrompt && (
-                      <div className="space-y-1 pt-1 border-t border-slate-700/50">
-                        <p className="text-xs text-amber-200/90 font-medium">{hw.writtenPrompt.taskTitle}</p>
-                        <p className="text-xs text-slate-300">{hw.writtenPrompt.instructions}</p>
+                      <div className="space-y-1 pt-1 border-t border-[#FEFEFE]/10">
+                        <p className="text-xs text-[#F3C3CF] font-medium">{hw.writtenPrompt.taskTitle}</p>
+                        <p className="text-xs text-[#A9BAD4]">{hw.writtenPrompt.instructions}</p>
                       </div>
                     )}
                   </div>
@@ -2499,19 +2469,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               {/* WORK CONTENT DISPLAY */}
               {/* Speaking Audio Review */}
               {selectedSubmission.type === 'speaking' && (
-                <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-2">
-                  <h4 className="text-xs font-bold text-sky-400 flex items-center space-x-1.5">
+                <div className="p-3.5 rounded-xl bg-[#173CB3]/20 border border-[#173CB3]/50 space-y-2">
+                  <h4 className="text-xs font-bold text-[#F3C3CF] flex items-center space-x-1.5">
                     <Mic className="w-4 h-4" />
                     <span>Запись ответа ученика</span>
                   </h4>
 
                   {Boolean(selectedSubmission.speakingAudioUrl && selectedSubmission.speakingAudioUrl.trim()) ? (
-                    <div className="flex items-center space-x-3 bg-black/30 p-2.5 rounded-xl">
+                    <div className="flex items-center space-x-3 bg-[#031633] border border-[#FEFEFE]/10 p-2.5 rounded-xl">
                       <audio
                         ref={studentAudioRef}
                         src={selectedSubmission.speakingAudioBase64 || selectedSubmission.speakingAudioUrl}
                         controls
-                        className="w-full h-8 accent-sky-500"
+                        className="w-full h-8 accent-[#F3C3CF]"
                       />
 
                       <div className="flex items-center space-x-1">
@@ -2525,7 +2495,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               }
                             }}
                             className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${
-                              playbackSpeed === sp ? 'bg-sky-500 text-white' : 'text-slate-400'
+                              playbackSpeed === sp ? 'bg-[#173CB3] text-[#FEFEFE]' : 'text-[#A9BAD4] hover:text-[#FEFEFE]'
                             }`}
                           >
                             {sp}x
@@ -2534,7 +2504,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       </div>
 
                       <label
-                        className="cursor-pointer p-1.5 text-slate-400 hover:text-sky-300 rounded-lg hover:bg-sky-500/10 transition-colors shrink-0"
+                        className="cursor-pointer p-1.5 text-[#A9BAD4] hover:text-[#F3C3CF] rounded-lg hover:bg-[#173CB3]/20 transition-colors shrink-0"
                         title="Прикрепить или обновить аудиозапись от ученика"
                       >
                         <Paperclip className="w-4 h-4" />
@@ -2560,7 +2530,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       </label>
                     </div>
                   ) : (
-                    <p className="text-xs text-slate-400 italic">Аудиозапись не прикреплена</p>
+                    <p className="text-xs text-[#A9BAD4] italic">Аудиозапись не прикреплена</p>
                   )}
                 </div>
               )}
@@ -2570,8 +2540,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 <div className="space-y-3">
                   {selectedSubmission.essayText && (
                     <div className="space-y-1">
-                      <h4 className="text-xs font-bold text-slate-300">Текст работы ученика:</h4>
-                      <div className="p-3.5 rounded-xl bg-black/20 text-xs leading-relaxed max-h-48 overflow-y-auto whitespace-pre-line border border-slate-700/50">
+                      <h4 className="text-xs font-bold text-[#FEFEFE]">Текст работы ученика:</h4>
+                      <div className="p-3.5 rounded-xl bg-[#031633] text-xs text-[#FEFEFE] leading-relaxed max-h-48 overflow-y-auto whitespace-pre-line border border-[#FEFEFE]/10">
                         {selectedSubmission.essayText}
                       </div>
                     </div>
@@ -2582,7 +2552,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     selectedSubmission.writtenImageUrls.length > 0 &&
                     !Boolean(getHomeworkForSubmission(selectedSubmission.homeworkId)?.tasks?.length) && (
                       <div className="space-y-1.5">
-                        <h4 className="text-xs font-bold text-sky-400">
+                        <h4 className="text-xs font-bold text-[#F3C3CF]">
                           📷 Прикрепленные фото работы ({selectedSubmission.writtenImageUrls.length}):
                         </h4>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -2592,14 +2562,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               href={imgUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="block rounded-xl overflow-hidden border border-slate-700 aspect-square group relative"
+                              className="block rounded-xl overflow-hidden border border-[#FEFEFE]/15 aspect-square group relative"
                             >
                               <img
                                 src={imgUrl}
                                 alt={`Страница ${imgIdx + 1}`}
                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                               />
-                              <span className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-black/70 text-[9px] text-white rounded">
+                              <span className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-[#021229]/85 text-[9px] text-[#FEFEFE] rounded">
                                 Стр. {imgIdx + 1}
                               </span>
                             </a>
@@ -2621,8 +2591,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 if (!hasTasks && !hasTaskAnswers) return null;
 
                 return (
-                  <div className="space-y-2.5 p-3 rounded-xl bg-purple-950/30 border border-purple-500/30">
-                    <h4 className="text-xs font-bold text-purple-300">
+                  <div className="space-y-2.5 p-3 rounded-xl bg-[#031633] border border-[#FEFEFE]/15">
+                    <h4 className="text-xs font-bold text-[#F3C3CF]">
                       📋 Ответы по индивидуальным заданиям:
                     </h4>
                     <div className="space-y-2.5">
@@ -2659,16 +2629,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             return (
                               <div
                                 key={task.id || idx}
-                                className="p-3 rounded-xl bg-black/30 border border-slate-700/80 text-xs space-y-2"
+                                className="p-3 rounded-xl bg-[#082752] border border-[#FEFEFE]/10 text-xs space-y-2"
                               >
-                                <div className="flex items-center justify-between border-b border-slate-700/50 pb-1.5">
-                                  <span className="font-bold text-purple-300">
+                                <div className="flex items-center justify-between border-b border-[#FEFEFE]/10 pb-1.5">
+                                  <span className="font-bold text-[#F3C3CF]">
                                     {task.taskNumber && task.taskNumber !== 'Без номера'
                                       ? task.taskNumber
                                       : `Задание #${idx + 1}`}
                                   </span>
                                   {task.block && (
-                                    <span className="text-[10px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium">
+                                    <span className="text-[10px] px-2 py-0.5 rounded bg-[#173CB3]/40 text-[#FEFEFE] border border-[#173CB3]/60 font-medium">
                                       {task.block === 'speaking'
                                         ? '🗣 Говорение'
                                         : task.block === 'grammar_vocabulary'
@@ -2683,7 +2653,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 </div>
 
                                 {task.taskPrompt && (
-                                  <p className="text-[11px] text-slate-400 italic whitespace-pre-wrap">
+                                  <p className="text-[11px] text-[#A9BAD4] italic whitespace-pre-wrap">
                                     Условие: {task.taskPrompt}
                                   </p>
                                 )}
@@ -2692,14 +2662,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 {Boolean(task.taskImageUrls && task.taskImageUrls.length > 0) && (
                                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                                     {task.taskImageUrls.map((imgUrl, imgIdx) => (
-                                      <a key={imgIdx} href={imgUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg overflow-hidden border border-slate-700 aspect-video block bg-black/40">
+                                      <a key={imgIdx} href={imgUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg overflow-hidden border border-[#FEFEFE]/15 aspect-video block bg-[#031633]">
                                         <img src={imgUrl} alt={`Условие ${imgIdx + 1}`} className="w-full h-full object-cover" />
                                       </a>
                                     ))}
                                   </div>
                                 )}
                                 {task.taskFileLink && (
-                                  <div className="text-[11px] text-indigo-300">
+                                  <div className="text-[11px] text-[#F3C3CF]">
                                     <a href={task.taskFileLink} target="_blank" rel="noopener noreferrer" className="hover:underline flex items-center gap-1">
                                       <Paperclip className="w-3.5 h-3.5" />
                                       <span>Файл к заданию: {task.taskFileName || 'Открыть документ'}</span>
@@ -2709,15 +2679,15 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                                 {/* Teacher Voice condition player: ALWAYS shown under each task if present (except listening_match where external link is shown) */}
                                 {task.taskType !== 'listening_match' && Boolean(task.taskAudioUrl && task.taskAudioUrl.trim()) ? (
-                                  <div className="p-2.5 rounded-xl bg-sky-950/50 border border-sky-500/40 space-y-1.5 my-1.5">
-                                    <div className="flex items-center justify-between text-[11px] font-bold text-sky-400">
+                                  <div className="p-2.5 rounded-xl bg-[#031633] border border-[#173CB3]/50 space-y-1.5 my-1.5">
+                                    <div className="flex items-center justify-between text-[11px] font-bold text-[#F3C3CF]">
                                       <span className="flex items-center space-x-1.5">
-                                        <Volume2 className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                                        <Volume2 className="w-3.5 h-3.5 text-[#F3C3CF] shrink-0" />
                                         <span>🎙 Голосовое от вас (условие задачи):</span>
                                       </span>
-                                      <span className="text-[10px] text-slate-400 font-normal">Условие к номеру</span>
+                                      <span className="text-[10px] text-[#A9BAD4] font-normal">Условие к номеру</span>
                                     </div>
-                                    <audio controls src={task.taskAudioUrl} className="w-full h-8 accent-sky-500" />
+                                    <audio controls src={task.taskAudioUrl} className="w-full h-8 accent-[#F3C3CF]" />
                                   </div>
                                 ) : null}
 
@@ -2725,8 +2695,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   <div className="space-y-1.5 pt-0.5">
                                     {ans.textAnswer && !isSpeakingTask && (
                                       <div>
-                                        <span className="text-[10px] text-slate-400 font-semibold block">Ответ ученика:</span>
-                                        <p className="text-slate-200 bg-slate-800/40 p-2 rounded-lg border border-slate-700/40 leading-relaxed whitespace-pre-line">
+                                        <span className="text-[10px] text-[#A9BAD4] font-semibold block">Ответ ученика:</span>
+                                        <p className="text-[#FEFEFE] bg-[#031633] p-2 rounded-lg border border-[#FEFEFE]/10 leading-relaxed whitespace-pre-line">
                                           {ans.textAnswer}
                                         </p>
                                       </div>
@@ -3001,7 +2971,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                                     {/* Sentence Gaps Review */}
                                     {task.taskType === 'sentence_gaps' && (
-                                      <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs space-y-2 mt-2">
+                                      <div className="p-2.5 rounded-xl bg-[#173CB3]/20 border border-[#173CB3]/50 text-xs space-y-2 mt-2">
                                         {(() => {
                                           const letters = Object.keys(task.correctAnswers || {}).length > 0
                                             ? Object.keys(task.correctAnswers!).sort()
@@ -3012,7 +2982,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                                           return (
                                             <>
-                                              <div className="flex items-center justify-between font-bold text-sky-300 text-[11px]">
+                                              <div className="flex items-center justify-between font-bold text-[#FEFEFE] text-[11px]">
                                                 <span>Проверка заполнения пропусков (Задание 11):</span>
                                                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                                   letters.length > 0 && correctCount === letters.length
@@ -3029,9 +2999,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                                   const isMatch = studentVal !== '' && studentVal === correctVal;
                                                   const partText = task.sentenceParts?.[parseInt(correctVal, 10) - 1] || '';
                                                   return (
-                                                    <div key={letter} className="p-2 rounded-lg bg-black/40 border border-slate-700/80 flex flex-col space-y-1 min-w-[100px] text-[11px]">
+                                                    <div key={letter} className="p-2 rounded-lg bg-[#031633] border border-[#FEFEFE]/15 flex flex-col space-y-1 min-w-[100px] text-[11px]">
                                                       <div className="flex items-center justify-between">
-                                                        <span className="font-extrabold text-sky-400">Пропуск {letter}:</span>
+                                                        <span className="font-extrabold text-[#F3C3CF]">Пропуск {letter}:</span>
                                                         {isMatch ? (
                                                           <span className="text-[10px] text-emerald-400 font-bold">✅</span>
                                                         ) : (
@@ -3127,7 +3097,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                                     {/* Voice Answer */}
                                     {hasTaskVoice && (
-                                      <div className="p-2.5 rounded-xl bg-slate-900/60 border border-emerald-500/30 space-y-2 mt-2">
+                                      <div className="p-2.5 rounded-xl bg-[#031633] border border-emerald-500/30 space-y-2 mt-2">
                                         <span className="text-[11px] text-emerald-400 font-bold block flex items-center space-x-1.5">
                                           <Mic className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                                           <span>🗣 Голосовой ответ ученика на {task.taskNumber && task.taskNumber !== 'Без номера' ? task.taskNumber : `Задание #${idx + 1}`}:</span>
@@ -3160,11 +3130,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     {taskImages.length > 0 && !isSpeakingTask && (
                                       <div className="space-y-1.5 pt-1">
                                         <div className="flex items-center justify-between">
-                                          <span className="text-[11px] font-bold text-sky-400 flex items-center space-x-1.5">
+                                          <span className="text-[11px] font-bold text-[#F3C3CF] flex items-center space-x-1.5">
                                             <ImageIcon className="w-3.5 h-3.5" />
                                             <span>📷 Фото решения к заданию #{idx + 1} ({taskImages.length}):</span>
                                           </span>
-                                          <span className="text-[10px] text-slate-400">Нажмите для просмотра</span>
+                                          <span className="text-[10px] text-[#A9BAD4]">Нажмите для просмотра</span>
                                         </div>
                                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                           {taskImages.map((imgUrl: string, imgIdx: number) => (
@@ -3173,7 +3143,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                               href={imgUrl}
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className="group relative block rounded-xl overflow-hidden border border-sky-500/30 bg-black/40 aspect-square hover:border-sky-400 transition-all shadow-md"
+                                              className="group relative block rounded-xl overflow-hidden border border-[#FEFEFE]/15 bg-[#031633] aspect-square hover:border-[#F3C3CF]/60 transition-all shadow-md"
                                               title="Открыть фото решения в полном размере"
                                             >
                                               <img
@@ -3181,13 +3151,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                                 alt={`Решение задания #${idx + 1}`}
                                                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
                                               />
-                                              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-2">
-                                                <span className="text-[10px] text-white font-bold flex items-center space-x-1">
+                                              <div className="absolute inset-0 bg-gradient-to-t from-[#042045]/90 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end justify-between p-2">
+                                                <span className="text-[10px] text-[#FEFEFE] font-bold flex items-center space-x-1">
                                                   <ExternalLink className="w-3 h-3" />
                                                   <span>Открыть ↗</span>
                                                 </span>
                                               </div>
-                                              <span className="absolute top-1.5 left-1.5 px-2 py-0.5 bg-black/75 backdrop-blur-sm text-[10px] text-sky-300 rounded-md font-mono border border-sky-500/20 font-semibold">
+                                              <span className="absolute top-1.5 left-1.5 px-2 py-0.5 bg-[#021229]/85 backdrop-blur-sm text-[10px] text-[#F3C3CF] rounded-md font-mono border border-[#FEFEFE]/15 font-semibold">
                                                 {taskImages.length > 1 ? `Стр. ${imgIdx + 1}` : `Фото #${idx + 1}`}
                                               </span>
                                             </a>
@@ -3197,19 +3167,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     )}
                                   </div>
                                 ) : (
-                                  <p className="text-slate-500 italic text-[11px]">
+                                  <p className="text-[#A9BAD4] italic text-[11px]">
                                     Ученик не дал ответ на это задание
                                   </p>
                                 )}
 
                                 {/* Teacher Grading Interface for this task */}
-                                <div className="mt-2.5 pt-2.5 border-t border-purple-500/20 bg-purple-950/20 p-2.5 rounded-xl space-y-2">
+                                <div className="mt-2.5 pt-2.5 border-t border-[#FEFEFE]/10 bg-[#031633] p-2.5 rounded-xl space-y-2">
                                   <div className="flex items-center justify-between gap-2">
-                                    <span className="text-[11px] font-bold text-purple-300">
+                                    <span className="text-[11px] font-bold text-[#F3C3CF]">
                                       Оценка за задание:
                                     </span>
                                     <div className="flex items-center space-x-1.5">
-                                      <span className="text-[10px] text-slate-400">Балл:</span>
+                                      <span className="text-[10px] text-[#A9BAD4]">Балл:</span>
                                       <input
                                         type="number"
                                         min={0}
@@ -3227,11 +3197,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                             },
                                           }));
                                         }}
-                                        className={`w-28 px-2 py-1 text-xs rounded-lg border text-center font-bold ${
-                                          isDarkMode
-                                            ? 'bg-[#17212b] border-slate-700 text-white'
-                                            : 'bg-white border-slate-300 text-slate-900'
-                                        }`}
+                                        className="w-28 px-2 py-1 text-xs rounded-lg border text-center font-bold bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                       />
                                     </div>
                                   </div>
@@ -3250,11 +3216,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                           },
                                         }));
                                       }}
-                                      className={`w-full p-2 text-xs rounded-lg border leading-relaxed ${
-                                        isDarkMode
-                                          ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
-                                          : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
-                                      }`}
+                                      className="w-full p-2 text-xs rounded-lg border leading-relaxed bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/60"
                                     />
                                   </div>
                                 </div>
@@ -3264,10 +3226,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         : Object.entries(selectedSubmission.taskAnswers || {}).map(([taskId, ans]: [string, any], aIdx) => (
                             <div
                               key={taskId}
-                              className="p-2.5 rounded-lg bg-black/30 border border-slate-700 text-xs space-y-2"
+                              className="p-2.5 rounded-lg bg-[#082752] border border-[#FEFEFE]/10 text-xs space-y-2"
                             >
-                              <span className="font-bold text-purple-400">Задание #{aIdx + 1}:</span>
-                              {ans.textAnswer && <p className="text-slate-200">{ans.textAnswer}</p>}
+                              <span className="font-bold text-[#F3C3CF]">Задание #{aIdx + 1}:</span>
+                              {ans.textAnswer && <p className="text-[#FEFEFE]">{ans.textAnswer}</p>}
                               {Boolean(
                                 (ans.voiceAudioUrl && ans.voiceAudioUrl.trim()) ||
                                 (ans.voiceAudioBase64 && ans.voiceAudioBase64.trim())
@@ -3298,13 +3260,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               )}
 
                               {/* Teacher Grading Interface for this task */}
-                              <div className="mt-2 pt-2 border-t border-purple-500/20 bg-purple-950/20 p-2 rounded-lg space-y-1.5">
+                              <div className="mt-2 pt-2 border-t border-[#FEFEFE]/10 bg-[#031633] p-2 rounded-lg space-y-1.5">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="text-[11px] font-bold text-purple-300">
+                                  <span className="text-[11px] font-bold text-[#F3C3CF]">
                                     Оценка за задание:
                                   </span>
                                   <div className="flex items-center space-x-1.5">
-                                    <span className="text-[10px] text-slate-400">Балл:</span>
+                                    <span className="text-[10px] text-[#A9BAD4]">Балл:</span>
                                     <input
                                       type="number"
                                       min={0}
@@ -3322,11 +3284,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                           },
                                         }));
                                       }}
-                                      className={`w-28 px-2 py-1 text-xs rounded-lg border text-center font-bold ${
-                                        isDarkMode
-                                          ? 'bg-[#17212b] border-slate-700 text-white'
-                                          : 'bg-white border-slate-300 text-slate-900'
-                                      }`}
+                                      className="w-28 px-2 py-1 text-xs rounded-lg border text-center font-bold bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                     />
                                   </div>
                                 </div>
@@ -3345,11 +3303,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                         },
                                       }));
                                     }}
-                                    className={`w-full p-2 text-xs rounded-lg border leading-relaxed ${
-                                      isDarkMode
-                                        ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
-                                        : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
-                                    }`}
+                                    className="w-full p-2 text-xs rounded-lg border leading-relaxed bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/60"
                                   />
                                 </div>
                               </div>
@@ -3374,10 +3328,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       if (!extraPhotos.length) return null;
 
                       return (
-                        <div className="mt-3 p-3 rounded-xl bg-sky-950/30 border border-sky-500/30 space-y-2">
-                          <div className="flex items-center justify-between text-sky-300 text-xs font-bold">
+                        <div className="mt-3 p-3 rounded-xl bg-[#082752] border border-[#FEFEFE]/15 space-y-2">
+                          <div className="flex items-center justify-between text-[#F3C3CF] text-xs font-bold">
                             <span>📷 Дополнительные фото решений ({extraPhotos.length}):</span>
-                            <span className="text-[10px] text-slate-400 font-normal">Прикреплены ученицей ко всей работе</span>
+                            <span className="text-[10px] text-[#A9BAD4] font-normal">Прикреплены ученицей ко всей работе</span>
                           </div>
                           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             {extraPhotos.map((imgUrl, rIdx) => (
@@ -3417,13 +3371,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 if (!hasTestQuestions && !hasTestAnswers) return null;
 
                 return (
-                  <div className="space-y-2.5 p-3 rounded-xl bg-sky-950/30 border border-sky-500/30">
+                  <div className="space-y-2.5 p-3 rounded-xl bg-[#031633] border border-[#173CB3]/40">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold text-sky-300">
+                      <h4 className="text-xs font-bold text-[#F3C3CF]">
                         📝 Ответы на тестовые вопросы:
                       </h4>
                       {selectedSubmission.testScore !== undefined && (
-                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">
+                        <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#173CB3]/30 text-[#FEFEFE] border border-[#173CB3]/50">
                           Результат: {selectedSubmission.testScore} {selectedSubmission.maxScore ? `/ ${selectedSubmission.maxScore}` : ''}
                         </span>
                       )}
@@ -3438,10 +3392,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             return (
                               <div
                                 key={q.id || qIdx}
-                                className="p-2.5 rounded-lg bg-black/30 border border-slate-700 text-xs space-y-1.5"
+                                className="p-2.5 rounded-lg bg-[#082752] border border-[#FEFEFE]/10 text-xs space-y-1.5"
                               >
                                 <div className="flex items-start justify-between gap-2">
-                                  <span className="font-bold text-sky-400">
+                                  <span className="font-bold text-[#FEFEFE]">
                                     Вопрос #{qIdx + 1}: {q.question}
                                   </span>
                                   {studentAns !== undefined && (
@@ -3456,7 +3410,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-slate-300">
+                                <p className="text-[#A9BAD4]">
                                   Ответ ученика:{' '}
                                   <span
                                     className={`font-semibold ${
@@ -3464,14 +3418,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                         ? isCorrect
                                           ? 'text-emerald-300'
                                           : 'text-rose-300'
-                                        : 'text-slate-500 italic'
+                                        : 'text-[#A9BAD4]/60 italic'
                                     }`}
                                   >
                                     {studentAns || '— (нет ответа)'}
                                   </span>
                                 </p>
                                 {q.correctAnswer && !isCorrect && (
-                                  <p className="text-slate-400 text-[11px]">
+                                  <p className="text-[#A9BAD4] text-[11px]">
                                     Правильный ответ: <span className="text-emerald-400 font-medium">{q.correctAnswer}</span>
                                   </p>
                                 )}
@@ -3479,9 +3433,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             );
                           })
                         : Object.entries(selectedSubmission.testAnswers || {}).map(([qId, studentAns], qIdx) => (
-                            <div key={qId} className="p-2.5 rounded-lg bg-black/30 border border-slate-700 text-xs space-y-1">
-                              <span className="font-bold text-sky-400">Вопрос #{qIdx + 1}:</span>
-                              <p className="text-slate-200">Ответ ученика: <span className="font-semibold text-white">{studentAns}</span></p>
+                            <div key={qId} className="p-2.5 rounded-lg bg-[#082752] border border-[#FEFEFE]/10 text-xs space-y-1">
+                              <span className="font-bold text-[#F3C3CF]">Вопрос #{qIdx + 1}:</span>
+                              <p className="text-[#A9BAD4]">Ответ ученика: <span className="font-semibold text-[#FEFEFE]">{studentAns}</span></p>
                             </div>
                           ))}
                     </div>
@@ -3521,11 +3475,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             const val = e.target.value.trim();
                             setManualTotalScore(val === '' ? '' : (isNaN(Number(val)) ? '' : Number(val)));
                           }}
-                          className={`w-36 p-2 rounded-xl text-xs font-black border text-center ${
-                            isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-amber-300' : 'bg-white border-slate-300 text-slate-900'
-                          }`}
+                          className="w-36 p-2 rounded-xl text-xs font-black border text-center bg-[#031633] border-[#FEFEFE]/15 text-[#F3C3CF]"
                         />
-                        <span className="text-xs text-slate-400 font-semibold">из {maxPoints} макс.</span>
+                        <span className="text-xs text-[#A9BAD4] font-semibold">из {maxPoints} макс.</span>
                       </div>
 
                       {!isPassMode ? (
@@ -3554,18 +3506,18 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               {/* CRITERIA SCORING FORM (ФИПИ) */}
               <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-amber-400 flex items-center space-x-1">
+                  <h4 className="text-xs font-bold text-amber-300 flex items-center space-x-1">
                     <Sliders className="w-4 h-4" />
                     <span>Выставление баллов по критериям ФИПИ</span>
                   </h4>
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-amber-400 bg-amber-400/20 px-2 py-0.5 rounded-full">
+                    <span className="text-xs font-bold text-amber-300 bg-amber-400/20 px-2 py-0.5 rounded-full">
                       Сумма: {totalCalculatedScore} б.
                     </span>
                     <button
                       type="button"
                       onClick={() => setManualTotalScore(totalCalculatedScore)}
-                      className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 underline"
+                      className="text-[11px] font-semibold text-[#F3C3CF] hover:underline"
                       title="Подставить сумму критериев в итоговый балл"
                     >
                       Применить в балл ↵
@@ -3574,8 +3526,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="p-2.5 rounded-xl bg-black/20 space-y-1">
-                    <span className="text-[11px] text-slate-400">К1 (Решение КЗ):</span>
+                  <div className="p-2.5 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 space-y-1">
+                    <span className="text-[11px] text-[#A9BAD4]">К1 (Решение КЗ):</span>
                     <input
                       type="number"
                       min={0}
@@ -3587,12 +3539,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           k1_taskSolution: Number(e.target.value),
                         }))
                       }
-                      className="w-full p-1.5 rounded bg-slate-800 text-white font-bold"
+                      className="w-full p-1.5 rounded bg-[#031633] border border-[#FEFEFE]/15 text-[#FEFEFE] font-bold"
                     />
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-black/20 space-y-1">
-                    <span className="text-[11px] text-slate-400">К2 (Организация):</span>
+                  <div className="p-2.5 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 space-y-1">
+                    <span className="text-[11px] text-[#A9BAD4]">К2 (Организация):</span>
                     <input
                       type="number"
                       min={0}
@@ -3604,12 +3556,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           k2_organization: Number(e.target.value),
                         }))
                       }
-                      className="w-full p-1.5 rounded bg-slate-800 text-white font-bold"
+                      className="w-full p-1.5 rounded bg-[#031633] border border-[#FEFEFE]/15 text-[#FEFEFE] font-bold"
                     />
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-black/20 space-y-1">
-                    <span className="text-[11px] text-slate-400">К3 (Лексика):</span>
+                  <div className="p-2.5 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 space-y-1">
+                    <span className="text-[11px] text-[#A9BAD4]">К3 (Лексика):</span>
                     <input
                       type="number"
                       min={0}
@@ -3618,12 +3570,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       onChange={(e) =>
                         setCriteria((prev) => ({ ...prev, k3_vocabulary: Number(e.target.value) }))
                       }
-                      className="w-full p-1.5 rounded bg-slate-800 text-white font-bold"
+                      className="w-full p-1.5 rounded bg-[#031633] border border-[#FEFEFE]/15 text-[#FEFEFE] font-bold"
                     />
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-black/20 space-y-1">
-                    <span className="text-[11px] text-slate-400">К4 (Грамматика):</span>
+                  <div className="p-2.5 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 space-y-1">
+                    <span className="text-[11px] text-[#A9BAD4]">К4 (Грамматика):</span>
                     <input
                       type="number"
                       min={0}
@@ -3632,18 +3584,18 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       onChange={(e) =>
                         setCriteria((prev) => ({ ...prev, k4_grammar: Number(e.target.value) }))
                       }
-                      className="w-full p-1.5 rounded bg-slate-800 text-white font-bold"
+                      className="w-full p-1.5 rounded bg-[#031633] border border-[#FEFEFE]/15 text-[#FEFEFE] font-bold"
                     />
                   </div>
                 </div>
               </div>
 
               {/* ШКОЛЬНАЯ ОЦЕНКА (1-5) */}
-              <div className="p-3.5 rounded-2xl bg-indigo-950/30 border border-indigo-500/40 space-y-2.5">
+              <div className="p-3.5 rounded-2xl bg-[#031633] border border-[#173CB3]/40 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-2">
-                    <GraduationCap className="w-4 h-4 text-indigo-400" />
-                    <h4 className="text-xs font-bold text-indigo-300">
+                    <GraduationCap className="w-4 h-4 text-[#F3C3CF]" />
+                    <h4 className="text-xs font-bold text-[#FEFEFE]">
                       Школьная оценка (1-5)
                     </h4>
                   </div>
@@ -3651,7 +3603,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     <button
                       type="button"
                       onClick={() => setSchoolGrade(null)}
-                      className="text-[11px] font-medium text-slate-400 hover:text-rose-400 transition-colors"
+                      className="text-[11px] font-medium text-[#A9BAD4] hover:text-rose-400 transition-colors"
                     >
                       Сбросить
                     </button>
@@ -3667,10 +3619,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         onClick={() => setSchoolGrade(isSelected ? null : gradeNum)}
                         className={`py-2 rounded-xl text-sm font-black transition-all border ${
                           isSelected
-                            ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-600/40 scale-105'
-                            : isDarkMode
-                            ? 'bg-slate-800/80 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white'
-                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                            ? 'bg-[#173CB3] border-[#F3C3CF]/60 text-[#FEFEFE] shadow-lg scale-105'
+                            : 'bg-[#082752] border-[#FEFEFE]/15 text-[#A9BAD4] hover:bg-[#0B3063] hover:text-[#FEFEFE]'
                         }`}
                       >
                         {gradeNum}
@@ -3683,16 +3633,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               {/* ANGELINA VOICE & TEXT RESPONSE FORM */}
               <div className="space-y-3 pt-2">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-bold text-slate-300">
+                  <label className="text-xs font-bold text-[#FEFEFE]">
                     Персональный разбор Ангелины:
                   </label>
 
                   <button
                     onClick={handleGenerateAiAssistantDraft}
                     disabled={aiDraftLoading}
-                    className="text-[11px] font-bold text-purple-400 hover:text-purple-300 flex items-center space-x-1"
+                    className="text-[11px] font-bold text-[#F3C3CF] hover:underline flex items-center space-x-1"
                   >
-                    <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#F3C3CF]" />
                     <span>
                       {aiDraftLoading ? 'Генерация...' : '🪄 ИИ-черновик комментария'}
                     </span>
@@ -3704,18 +3654,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                   value={feedbackText}
                   onChange={(e) => setFeedbackText(e.target.value)}
                   placeholder="Саша, отличная работа! Отдельно похвалю за логику..."
-                  className={`w-full p-3 rounded-xl text-xs border ${
-                    isDarkMode
-                      ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
-                      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
-                  }`}
+                  className="w-full p-3 rounded-xl text-xs border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/60"
                 />
 
                 {/* Voice Feedback Recorder & Preview Player */}
-                <div className="p-3 rounded-xl bg-black/20 space-y-2">
+                <div className="p-3 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2 text-xs">
-                      <Mic className="w-4 h-4 text-rose-400" />
+                    <div className="flex items-center space-x-2 text-xs text-[#FEFEFE]">
+                      <Mic className="w-4 h-4 text-[#F3C3CF]" />
                       <span>
                         {teacherVoiceUrl
                           ? '✅ Голосовой разбор записан'
@@ -3727,12 +3673,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                     <button
                       onClick={toggleTeacherVoiceRecording}
-                      className={`p-2 rounded-xl text-xs font-bold transition-all ${
+                      className={`px-3 py-2 rounded-xl text-xs font-bold transition-all ${
                         isRecordingVoice
                           ? 'bg-rose-500 text-white animate-pulse'
                           : teacherVoiceUrl
-                          ? 'bg-amber-500 text-white hover:bg-amber-600'
-                          : 'bg-sky-500 text-white hover:bg-sky-600'
+                          ? 'bg-amber-400 text-[#042045] hover:bg-amber-300'
+                          : 'bg-[#173CB3] text-[#FEFEFE] hover:bg-[#1e48cf]'
                       }`}
                     >
                       {isRecordingVoice ? 'Стоп' : teacherVoiceUrl ? 'Перезаписать' : 'Микрофон'}
@@ -3743,7 +3689,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                   {Boolean(teacherVoiceUrl && teacherVoiceUrl.trim()) && (
                     <div className="pt-1 space-y-1">
                       <div className="flex items-center space-x-2">
-                        <audio controls src={teacherVoiceUrl} className="w-full h-8 rounded-lg flex-1" />
+                        <audio controls src={teacherVoiceUrl} className="w-full h-8 rounded-lg flex-1 accent-[#F3C3CF]" />
                         <button
                           type="button"
                           onClick={() => setTeacherVoiceUrl(null)}
@@ -3753,7 +3699,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      <p className="text-[10px] text-slate-400">Прослушайте или удалите свою запись перед отправкой ученику</p>
+                      <p className="text-[10px] text-[#A9BAD4]">Прослушайте или удалите свою запись перед отправкой ученику</p>
                     </div>
                   )}
                 </div>
@@ -3763,7 +3709,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               <div className="pt-3">
                 <button
                   onClick={handleSaveGrading}
-                  className="w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2"
+                  className="w-full py-3 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2"
                 >
                   <CheckCircle className="w-4 h-4" />
                   <span>Сохранить проверку / Отправить результат ученику</span>
@@ -3776,20 +3722,18 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
       {/* ================= TAB 2: ARCHIVE OF GRADED HOMEWORKS ("БАЗА ПРОВЕРЕННЫХ ДЗ") ================= */}
       {adminTab === 'archive_graded' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {/* Header Banner */}
-          <div className={`p-4 rounded-2xl border bg-gradient-to-r from-emerald-900/40 via-teal-900/30 to-slate-900/40 ${
-            isDarkMode ? 'border-emerald-500/30 text-white' : 'border-emerald-200 text-slate-900'
-          }`}>
+          <div className="p-6 rounded-2xl border bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE]">
             <div className="flex flex-col gap-2.5">
               <div>
-                <h3 className="font-extrabold text-base sm:text-lg flex items-center space-x-2 flex-wrap gap-2">
-                  <span className="text-emerald-400">🗄️ База проверенных ДЗ</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold">
+                <h3 className="font-semibold text-base sm:text-lg flex items-center space-x-2 flex-wrap gap-2">
+                  <span className="text-[#F3C3CF]">🗄️ База проверенных ДЗ</span>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] border border-[rgba(243,195,207,0.28)] font-bold">
                     Всего: {activeSubmissions.filter((s) => s.status === 'graded').length}
                   </span>
                 </h3>
-                <p className="text-xs text-slate-300 mt-1">
+                <p className="text-xs text-[#A9BAD4] mt-1">
                   Архив сданных работ учеников с выставленными оценками, баллами ФИПИ и разборами
                 </p>
               </div>
@@ -3799,7 +3743,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 <button
                   type="button"
                   onClick={handleExportGradedArchive}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center space-x-2 border border-emerald-400/40"
+                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-xs shadow-md transition-all flex items-center justify-center space-x-2"
                 >
                   <Download className="w-4 h-4 shrink-0" />
                   <span>Выгрузить отчет (TXT)</span>
@@ -3808,16 +3752,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             </div>
 
             {/* Filter controls row */}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mt-4 pt-3 border-t border-slate-700/50">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 mt-4 pt-3 border-t border-[#FEFEFE]/10">
               {/* Filter by Student */}
               <div>
-                <label className="text-[11px] font-bold text-slate-300 mb-1 block">👤 Ученик:</label>
+                <label className="text-[11px] font-bold text-[#A9BAD4] mb-1 block">👤 Ученик:</label>
                 <select
                   value={archiveSelectedStudent}
                   onChange={(e) => setArchiveSelectedStudent(e.target.value)}
-                  className={`w-full p-2 rounded-xl text-xs font-bold border ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full p-2 rounded-xl text-xs font-bold border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                 >
                   <option value="all">👥 Все ученики ({archiveStudentOptions.length})</option>
                   {archiveStudentOptions.map((name) => (
@@ -3830,13 +3772,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
               {/* Filter by Month */}
               <div>
-                <label className="text-[11px] font-bold text-slate-300 mb-1 block">📅 Месяц:</label>
+                <label className="text-[11px] font-bold text-[#A9BAD4] mb-1 block">📅 Месяц:</label>
                 <select
                   value={archiveSelectedMonth}
                   onChange={(e) => setArchiveSelectedMonth(e.target.value)}
-                  className={`w-full p-2 rounded-xl text-xs font-bold border ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full p-2 rounded-xl text-xs font-bold border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                 >
                   <option value="all">🗓️ Все месяцы</option>
                   {[
@@ -3862,13 +3802,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
               {/* Filter by Block */}
               <div>
-                <label className="text-[11px] font-bold text-slate-300 mb-1 block">📚 Раздел:</label>
+                <label className="text-[11px] font-bold text-[#A9BAD4] mb-1 block">📚 Раздел:</label>
                 <select
                   value={archiveSelectedBlock}
                   onChange={(e) => setArchiveSelectedBlock(e.target.value)}
-                  className={`w-full p-2 rounded-xl text-xs font-bold border ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full p-2 rounded-xl text-xs font-bold border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                 >
                   <option value="all">🎯 Все разделы</option>
                   <option value="listening">🎧 Аудирование (Listening)</option>
@@ -3881,18 +3819,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
               {/* Search input */}
               <div>
-                <label className="text-[11px] font-bold text-slate-300 mb-1 block">🔍 Поиск:</label>
+                <label className="text-[11px] font-bold text-[#A9BAD4] mb-1 block">🔍 Поиск:</label>
                 <div className="relative">
                   <input
                     type="text"
                     value={archiveSearchQuery}
                     onChange={(e) => setArchiveSearchQuery(e.target.value)}
                     placeholder="Имя или тема..."
-                    className={`w-full p-2 pl-7 rounded-xl text-xs border ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
-                    }`}
+                    className="w-full p-2 pl-7 rounded-xl text-xs border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/60"
                   />
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2 top-2.5" />
+                  <Search className="w-3.5 h-3.5 text-[#A9BAD4] absolute left-2 top-2.5" />
                 </div>
               </div>
             </div>
@@ -3900,12 +3836,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
           {/* List of Graded Submissions */}
           {gradedArchiveSubmissions.length === 0 ? (
-            <div className={`p-8 text-center rounded-2xl border ${
-              isDarkMode ? 'bg-[#1e2c3a] border-slate-800 text-slate-400' : 'bg-white border-slate-200 text-slate-500'
-            }`}>
-              <CheckCircle2 className="w-10 h-10 text-emerald-500/60 mx-auto mb-2" />
-              <h4 className="font-bold text-sm text-slate-300">Нет проверенных ДЗ по выбранным фильтрам</h4>
-              <p className="text-xs text-slate-400 mt-1">
+            <div className="p-8 text-center rounded-2xl border bg-[#082752] border-[#FEFEFE]/10 text-[#A9BAD4]">
+              <CheckCircle2 className="w-10 h-10 text-emerald-400/70 mx-auto mb-2" />
+              <h4 className="font-bold text-sm text-[#FEFEFE]">Нет проверенных ДЗ по выбранным фильтрам</h4>
+              <p className="text-xs text-[#A9BAD4] mt-1">
                 Попробуйте выбрать другого ученика, сбросить поиск или проверить работы во вкладке «Проверка».
               </p>
             </div>
@@ -3916,23 +3850,21 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 return (
                   <div
                     key={sub.id}
-                    className={`p-4 rounded-2xl border transition-all ${
-                      isDarkMode ? 'bg-[#1e2c3a] border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 shadow-sm'
-                    }`}
+                    className="p-6 rounded-2xl border transition-all bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] hover:border-[rgba(243,195,207,0.30)]"
                   >
                     {/* Header line: Student + HW Title + Score Badge */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-700/40">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[rgba(254,254,254,0.10)]">
                       <div className="flex items-start space-x-3">
-                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-purple-500 to-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
+                        <div className="w-9 h-9 rounded-full bg-gradient-to-br from-[#173CB3] to-[#F3C3CF] text-[#FEFEFE] font-black text-xs flex items-center justify-center shrink-0 shadow-sm">
                           {sub.studentName ? sub.studentName.charAt(0) : 'У'}
                         </div>
                         <div>
                           <div className="flex items-center space-x-2 flex-wrap gap-y-1">
-                            <h4 className="font-extrabold text-sm text-white">{sub.studentName}</h4>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                            <h4 className="font-semibold text-sm text-[#FEFEFE]">{sub.studentName}</h4>
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] border border-[rgba(243,195,207,0.28)]">
                               {hw?.month || getCurrentMonthLabel()}
                             </span>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#031633] text-[#A9BAD4] border border-[#FEFEFE]/15">
                               {hw?.block === 'speaking'
                                 ? '🗣 Говорение'
                                 : hw?.block === 'writing'
@@ -3944,22 +3876,22 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 : '📖 Чтение'}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-300 font-medium mt-0.5">
+                          <p className="text-xs text-[#A9BAD4] font-medium mt-0.5">
                             «{hw?.title || 'Домашнее задание'}»
                           </p>
                         </div>
                       </div>
 
                       {/* Final Score Badge & Re-check action stacked vertically */}
-                      <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-700/30">
+                      <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#FEFEFE]/10">
                         <div className="text-left sm:text-right">
-                          <span className="text-[10px] text-slate-400 block font-medium">Оценка:</span>
+                          <span className="text-[10px] text-[#A9BAD4] block font-medium">Оценка:</span>
                           {sub.totalScore !== undefined ? (
                             <span className="text-sm font-black text-emerald-400">
                               {sub.totalScore} / {sub.maxScore ?? hw?.maxPoints ?? 14} баллов
                             </span>
                           ) : sub.schoolGrade !== undefined ? (
-                            <span className="text-sm font-black text-indigo-400">
+                            <span className="text-sm font-black text-[#F3C3CF]">
                               Оценка: {sub.schoolGrade}
                             </span>
                           ) : sub.testScore !== undefined ? (
@@ -3980,10 +3912,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             setReviewSubTab('graded');
                             handleSelectSubmission(sub);
                           }}
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-[11px] border border-slate-700 transition-colors flex items-center space-x-1 shrink-0"
+                          className="px-2.5 py-1.5 rounded-lg bg-[#031633] hover:bg-[#0B3063] text-[#FEFEFE] font-bold text-[11px] border border-[#FEFEFE]/15 transition-colors flex items-center space-x-1 shrink-0"
                           title="Редактировать оценку"
                         >
-                          <Edit2 className="w-3 h-3 text-purple-400" />
+                          <Edit2 className="w-3 h-3 text-[#F3C3CF]" />
                           <span>Перепроверить</span>
                         </button>
                       </div>
@@ -3991,46 +3923,46 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                     {/* Criteria breakdown if criteriaScores exist */}
                     {sub.criteriaScores && (
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 my-3 p-2.5 rounded-xl bg-black/20 border border-slate-800 text-center text-xs">
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 my-3 p-2.5 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 text-center text-xs">
                         <div>
-                          <span className="text-[10px] text-slate-400 block">К1 Решение задачи</span>
-                          <span className="font-bold text-amber-300">{sub.criteriaScores.k1_taskSolution} / 3</span>
+                          <span className="text-[10px] text-[#A9BAD4] block">К1 Решение задачи</span>
+                          <span className="font-bold text-[#F3C3CF]">{sub.criteriaScores.k1_taskSolution} / 3</span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-400 block">К2 Организация</span>
-                          <span className="font-bold text-amber-300">{sub.criteriaScores.k2_organization} / 3</span>
+                          <span className="text-[10px] text-[#A9BAD4] block">К2 Организация</span>
+                          <span className="font-bold text-[#F3C3CF]">{sub.criteriaScores.k2_organization} / 3</span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-400 block">К3 Лексика</span>
-                          <span className="font-bold text-amber-300">{sub.criteriaScores.k3_vocabulary} / 3</span>
+                          <span className="text-[10px] text-[#A9BAD4] block">К3 Лексика</span>
+                          <span className="font-bold text-[#F3C3CF]">{sub.criteriaScores.k3_vocabulary} / 3</span>
                         </div>
                         <div>
-                          <span className="text-[10px] text-slate-400 block">К4 Грамматика</span>
-                          <span className="font-bold text-amber-300">{sub.criteriaScores.k4_grammar} / 3</span>
+                          <span className="text-[10px] text-[#A9BAD4] block">К4 Грамматика</span>
+                          <span className="font-bold text-[#F3C3CF]">{sub.criteriaScores.k4_grammar} / 3</span>
                         </div>
                       </div>
                     )}
 
                     {/* Teacher Feedback Text & Audio */}
                     {sub.teacherFeedbackText && (
-                      <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs text-slate-200 mt-2 space-y-1">
-                        <span className="font-bold text-purple-300 block">💬 Разбор Ангелины:</span>
+                      <div className="p-3 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 text-xs text-[#FEFEFE] mt-2 space-y-1">
+                        <span className="font-bold text-[#F3C3CF] block">💬 Разбор Ангелины:</span>
                         <p className="whitespace-pre-wrap leading-relaxed">{sub.teacherFeedbackText}</p>
                       </div>
                     )}
 
                     {sub.teacherVoiceAudioUrl && (
-                      <div className="p-2.5 rounded-xl bg-black/30 border border-slate-800 mt-2 flex items-center space-x-2">
-                        <Mic className="w-4 h-4 text-rose-400 shrink-0" />
-                        <span className="text-xs font-bold text-slate-300 shrink-0">Голосовой разбор:</span>
-                        <audio src={sub.teacherVoiceAudioUrl} controls className="w-full h-7 rounded-lg accent-purple-500" />
+                      <div className="p-2.5 rounded-xl bg-[#031633] border border-[#FEFEFE]/10 mt-2 flex items-center space-x-2">
+                        <Mic className="w-4 h-4 text-[#F3C3CF] shrink-0" />
+                        <span className="text-xs font-bold text-[#FEFEFE] shrink-0">Голосовой разбор:</span>
+                        <audio src={sub.teacherVoiceAudioUrl} controls className="w-full h-7 rounded-lg accent-[#F3C3CF]" />
                       </div>
                     )}
 
                     {/* Footer Timestamps & Delete HW button */}
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between text-[11px] text-slate-400 mt-3 pt-2 border-t border-slate-800 gap-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between text-[11px] text-[#A9BAD4] mt-3 pt-2 border-t border-[#FEFEFE]/10 gap-2">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span>📤 Сдано учеником: <strong className="text-slate-300">{sub.submittedAt && sub.submittedAt !== 'Ранее' ? sub.submittedAt : getFormattedDateTime()}</strong></span>
+                        <span>📤 Сдано учеником: <strong className="text-[#FEFEFE]">{sub.submittedAt && sub.submittedAt !== 'Ранее' ? sub.submittedAt : getFormattedDateTime()}</strong></span>
                         <span>✅ Проверено: <strong className="text-emerald-300">{sub.teacherCheckedAt && sub.teacherCheckedAt !== 'Да' && sub.teacherCheckedAt !== 'Только что' ? sub.teacherCheckedAt : getFormattedDateTime()}</strong></span>
                       </div>
                       <button
@@ -4051,14 +3983,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
         </div>
       )}
       {adminTab === 'create_hw' && (
-        <div className={`p-4 rounded-2xl border space-y-4 ${
-          isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-        }`}>
+        <div className="p-6 rounded-2xl border space-y-5 bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE]">
           {/* Edit mode banner */}
           {editingHomeworkId && (
-            <div className="p-3.5 rounded-xl bg-purple-500/20 border border-purple-500/40 text-purple-200 flex items-center justify-between shadow-lg animate-in fade-in duration-300">
+            <div className="p-3.5 rounded-xl bg-[rgba(243,195,207,0.10)] border border-[rgba(243,195,207,0.35)] text-[#FEFEFE] flex items-center justify-between shadow-lg animate-in fade-in duration-300">
               <div className="flex items-center space-x-2">
-                <Sparkles className="w-4 h-4 text-purple-300 animate-pulse" />
+                <Sparkles className="w-4 h-4 text-[#F3C3CF] animate-pulse" />
                 <span className="font-bold text-xs sm:text-sm">
                   ✏️ Редактирование ДЗ: «{hwTitle || 'Домашнее задание'}»
                 </span>
@@ -4066,24 +3996,24 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               <button
                 type="button"
                 onClick={handleCancelEditHomework}
-                className="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs border border-slate-600 transition-all flex items-center space-x-1"
+                className="px-3 py-1 rounded-lg bg-[#031633] hover:bg-[#0B3063] text-[#FEFEFE] font-bold text-xs border border-[rgba(254,254,254,0.14)] transition-all flex items-center space-x-1"
               >
                 <span>❌ Отмена</span>
               </button>
             </div>
           )}
 
-          <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-700">
+          <div className="flex items-center justify-between pb-3 border-b border-[rgba(254,254,254,0.10)]">
             <div className="flex items-center space-x-2">
-              <PlusCircle className="w-5 h-5 text-purple-400" />
-              <h3 className="font-bold text-sm">
+              <PlusCircle className="w-5 h-5 text-[#F3C3CF]" />
+              <h3 className="font-semibold text-base text-[#FEFEFE]">
                 {editingHomeworkId ? '✏️ Редактирование домашнего задания' : 'Опубликовать новое домашнее задание'}
               </h3>
             </div>
             <button
               type="button"
               onClick={handleAddTask}
-              className="px-3 py-1.5 rounded-xl bg-purple-500/20 text-purple-300 hover:bg-purple-500/30 font-bold text-xs flex items-center space-x-1 transition-all border border-purple-500/30"
+              className="px-3.5 py-1.5 rounded-xl bg-[rgba(243,195,207,0.14)] text-[#F3C3CF] hover:bg-[#F3C3CF] hover:text-[#042045] font-semibold text-xs flex items-center space-x-1 transition-all border border-[rgba(243,195,207,0.30)]"
             >
               <PlusCircle className="w-3.5 h-3.5" />
               <span>+ Добавить задание</span>
@@ -4094,24 +4024,22 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             {/* HW Title & Deadline */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2 space-y-1">
-                <label className="font-semibold text-slate-400">Название домашнего задания:</label>
+                <label className="font-semibold text-[#A9BAD4]">Название домашнего задания:</label>
                 <input
                   type="text"
                   required
                   value={hwTitle}
                   onChange={(e) => setHwTitle(e.target.value)}
                   placeholder="Домашнее задание ЕГЭ #1"
-                  className={`w-full p-2.5 rounded-xl border ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full p-2.5 rounded-xl border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/60"
                 />
               </div>
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <label className="font-semibold text-slate-400">Дедлайн сдачи:</label>
-                  <label className="flex items-center space-x-1.5 text-xs text-slate-400 cursor-pointer hover:text-slate-300">
-                    <input type="checkbox" checked={hasNoDeadline} onChange={(e) => setHasNoDeadline(e.target.checked)} className="accent-sky-500 w-3.5 h-3.5 rounded" />
+                  <label className="font-semibold text-[#A9BAD4]">Дедлайн сдачи:</label>
+                  <label className="flex items-center space-x-1.5 text-xs text-[#A9BAD4] cursor-pointer hover:text-[#FEFEFE]">
+                    <input type="checkbox" checked={hasNoDeadline} onChange={(e) => setHasNoDeadline(e.target.checked)} className="accent-[#F3C3CF] w-3.5 h-3.5 rounded" />
                     <span>Без дедлайна</span>
                   </label>
                 </div>
@@ -4120,13 +4048,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     type="datetime-local"
                     value={hwDeadlineIso}
                     onChange={(e) => setHwDeadlineIso(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border ${isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'}`}
+                    className="w-full p-2.5 rounded-xl border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                   />
                 )}
               </div>
 
               <div className="space-y-1 sm:col-span-3">
-                <label className="font-semibold text-slate-400">Основной раздел / блок домашнего задания:</label>
+                <label className="font-semibold text-[#A9BAD4]">Основной раздел / блок домашнего задания:</label>
                 <select
                   value={hwBlock}
                   onChange={(e) => {
@@ -4144,9 +4072,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       );
                     }
                   }}
-                  className={`w-full p-2.5 rounded-xl border font-bold ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-sky-400' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full p-2.5 rounded-xl border font-bold bg-[#031633] border-[#FEFEFE]/15 text-[#F3C3CF]"
                 >
                   <option value="speaking">🗣 Говорение (Speaking / Спикинг - только аудиоответы)</option>
                   <option value="listening">🎧 Аудирование (Listening)</option>
@@ -4155,34 +4081,32 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                   <option value="writing">✍️ Письмо (Writing)</option>
                 </select>
                 {hwBlock === 'speaking' && (
-                  <p className="text-[11px] text-purple-300 font-medium bg-purple-500/10 p-2 rounded-lg border border-purple-500/20">
+                  <p className="text-[11px] text-[#F3C3CF] font-medium bg-[#173CB3]/25 p-2 rounded-lg border border-[#173CB3]/50">
                     ✨ <b>Выбран блок «Говорение»:</b> ученики слушают ваше голосовое условие и сдают <u>только голосовой ответ</u>. Ввод текста и прикрепление фото полностью отключены.
                   </p>
                 )}
               </div>
 
               <div className="space-y-1 sm:col-span-3">
-                <label className="font-semibold text-slate-400">Дата публикации (для архива):</label>
+                <label className="font-semibold text-[#A9BAD4]">Дата публикации (для архива):</label>
                 <input
                   type="datetime-local"
                   value={hwCreatedAtIso}
                   onChange={(e) => setHwCreatedAtIso(e.target.value)}
-                  className={`w-full p-2.5 rounded-xl border ${isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'}`}
+                  className="w-full p-2.5 rounded-xl border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                 />
-                <p className="text-[10px] text-slate-500">Если пусто — подставится текущее время.</p>
+                <p className="text-[10px] text-[#A9BAD4]">Если пусто — подставится текущее время.</p>
               </div>
 
               {/* HW Description */}
               <div className="space-y-1 sm:col-span-3">
-                <label className="font-semibold text-slate-400">Описание домашнего задания (для учеников):</label>
+                <label className="font-semibold text-[#A9BAD4]">Описание домашнего задания (для учеников):</label>
                 <textarea
                   rows={3}
                   value={hwDescription}
                   onChange={(e) => setHwDescription(e.target.value)}
                   placeholder="Опишите требования или дайте напутствие к домашнему заданию..."
-                  className={`w-full p-2.5 rounded-xl border resize-y ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300'
-                  }`}
+                  className="w-full p-2.5 rounded-xl border resize-y bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/60"
                 />
               </div>
             </div>
@@ -4190,7 +4114,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             {/* List of Sub-tasks */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
-                <h4 className="font-bold text-xs text-slate-300">
+                <h4 className="font-bold text-xs text-[#FEFEFE]">
                   Задания в домашней работе ({hwTasks.length}):
                 </h4>
               </div>
@@ -4200,12 +4124,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 return (
                   <div
                     key={task.id}
-                    className={`p-3.5 rounded-2xl border space-y-3 relative ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700/80' : 'bg-slate-50 border-slate-200'
-                    }`}
+                    className="p-3.5 rounded-2xl border space-y-3 relative bg-[#031633] border-[#FEFEFE]/15"
                   >
-                    <div className="flex items-center justify-between border-b border-slate-700/50 pb-2">
-                      <span className="font-extrabold text-xs text-purple-400">
+                    <div className="flex items-center justify-between border-b border-[#FEFEFE]/10 pb-2">
+                      <span className="font-extrabold text-xs text-[#F3C3CF]">
                         Задание #{idx + 1}
                       </span>
                       {hwTasks.length > 1 && (
@@ -4222,7 +4144,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       {/* Task Type selector */}
                       <div className="space-y-1">
-                        <label className="text-[11px] font-bold text-slate-300 block">Тип задания:</label>
+                        <label className="text-[11px] font-bold text-[#FEFEFE] block">Тип задания:</label>
                         <select
                           value={task.taskType || 'test'}
                           onChange={(e) => {
@@ -4369,9 +4291,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               )
                             );
                           }}
-                          className={`w-full p-2 rounded-xl text-xs font-bold border ${
-                            isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-amber-300' : 'bg-white border-slate-300 text-slate-900'
-                          }`}
+                          className="w-full p-2 rounded-xl text-xs font-bold border bg-[#031633] border-[#FEFEFE]/15 text-[#F3C3CF]"
                         >
                           <option value="test">📝 Тест (С выбором ответа)</option>
                           <option value="listening_match">🎧 Задание 1: Аудирование — Соответствие (A–F / 1–7)</option>
@@ -4389,7 +4309,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                       {/* Section select */}
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-400 block">Раздел:</label>
+                        <label className="text-[11px] font-semibold text-[#A9BAD4] block">Раздел:</label>
                         <select
                           value={task.block}
                           onChange={(e) => {
@@ -4407,9 +4327,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               )
                             );
                           }}
-                          className={`w-full p-2 rounded-xl text-xs border ${
-                            isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'
-                          }`}
+                          className="w-full p-2 rounded-xl text-xs border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                         >
                           <option value="listening">🎧 Аудирование (Listening)</option>
                           <option value="reading">📖 Чтение (Reading)</option>
@@ -4421,7 +4339,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                       {/* Task Number select */}
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-400 block">Номер задания:</label>
+                        <label className="text-[11px] font-semibold text-[#A9BAD4] block">Номер задания:</label>
                         <select
                           value={task.taskNumber}
                           onChange={(e) => {
@@ -4430,9 +4348,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               prev.map((t, i) => (i === idx ? { ...t, taskNumber: val } : t))
                             );
                           }}
-                          className={`w-full p-2 rounded-xl text-xs border ${
-                            isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'
-                          }`}
+                          className="w-full p-2 rounded-xl text-xs border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                         >
                           {options.map((opt) => (
                             <option key={opt} value={opt}>
@@ -4445,9 +4361,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                     {/* TEST TYPE OPTIONS EDITOR */}
                     {(task.taskType === 'test' || !task.taskType) && (
-                      <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 space-y-2">
+                      <div className="p-3 rounded-xl bg-[#031633]/70 border border-[#FEFEFE]/15 space-y-2">
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-amber-300">Варианты ответа (отметьте правильный):</span>
+                          <span className="text-xs font-bold text-[#F3C3CF]">Варианты ответа (отметьте правильный):</span>
                           <button
                             type="button"
                             onClick={() => {
@@ -4461,7 +4377,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 })
                               );
                             }}
-                            className="text-[11px] font-bold text-amber-400 hover:underline"
+                            className="text-[11px] font-bold text-[#F3C3CF] hover:underline"
                           >
                             + Вариант
                           </button>
@@ -4481,7 +4397,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   className={`px-2.5 py-1.5 rounded-lg text-[10px] font-bold border transition-all shrink-0 ${
                                     isCorrect
                                       ? 'bg-emerald-500 text-white border-emerald-400 shadow-sm'
-                                      : 'bg-slate-800 text-slate-400 border-slate-700 hover:text-white'
+                                      : 'bg-[#082752] text-[#A9BAD4] border-[#FEFEFE]/15 hover:text-[#FEFEFE]'
                                   }`}
                                 >
                                   {isCorrect ? '✅ Правильный' : 'Отметить'}
@@ -4503,9 +4419,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     );
                                   }}
                                   placeholder={`Вариант ${optIdx + 1}`}
-                                  className={`flex-1 p-2 rounded-xl text-xs border ${
-                                    isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'
-                                  }`}
+                                  className="flex-1 p-2 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                 />
                                 <button
                                   type="button"
@@ -4523,7 +4437,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                       })
                                     );
                                   }}
-                                  className="p-2 text-slate-400 hover:text-rose-500 bg-black/10 hover:bg-rose-500/10 rounded-xl transition-colors shrink-0"
+                                  className="p-2 text-[#A9BAD4] hover:text-rose-400 bg-[#082752] hover:bg-rose-500/10 rounded-xl transition-colors shrink-0"
                                   title="Удалить вариант"
                                 >
                                   <X className="w-4 h-4" />
@@ -4537,9 +4451,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                     {/* GAP FILL AUTO-CHECK EDITOR */}
                     {task.taskType === 'gap_fill' && (
-                      <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20 space-y-3">
+                      <div className="p-3 rounded-xl bg-[#031633]/70 border border-[#FEFEFE]/15 space-y-3">
                         <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-amber-300 block">
+                          <label className="text-[11px] font-bold text-[#F3C3CF] block">
                             Базовое слово (для трансформации в номерах 19-24 и 25-29):
                           </label>
                           <input
@@ -4552,14 +4466,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               );
                             }}
                             placeholder="Базовое слово (например, ENJOY или NOT NEED)"
-                            className={`w-full p-2 rounded-xl text-xs border font-mono uppercase tracking-wider ${
-                              isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                            }`}
+                            className="w-full p-2 rounded-xl text-xs border font-mono uppercase tracking-wider bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-purple-300 block">
+                          <label className="text-[11px] font-bold text-emerald-300 block">
                             Правильный ответ (для автопроверки):
                           </label>
                           <input
@@ -4572,14 +4484,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               );
                             }}
                             placeholder="Правильный ответ (для автопроверки)"
-                            className={`w-full p-2 rounded-xl text-xs border ${
-                              isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                            }`}
+                            className="w-full p-2 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                           />
                         </div>
 
                         <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-slate-300 block">
+                          <label className="text-[11px] font-bold text-[#A9BAD4] block">
                             Объяснение при ошибке:
                           </label>
                           <textarea
@@ -4592,9 +4502,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               );
                             }}
                             placeholder="Объяснение при ошибке"
-                            className={`w-full p-2 rounded-xl text-xs border resize-y ${
-                              isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                            }`}
+                            className="w-full p-2 rounded-xl text-xs border resize-y bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                           />
                         </div>
                       </div>
@@ -4602,7 +4510,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                     {/* Instruction input */}
                     <div className="space-y-1">
-                      <label className="text-[11px] font-semibold text-slate-400 block">
+                      <label className="text-[11px] font-semibold text-[#A9BAD4] block">
                         Инструкция к заданию:
                       </label>
                       <textarea
@@ -4615,16 +4523,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           );
                         }}
                         placeholder="Внимательно прочитайте задание..."
-                        className={`w-full p-2 rounded-xl text-xs border resize-y ${
-                          isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                        }`}
+                        className="w-full p-2 rounded-xl text-xs border resize-y bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/60"
                       />
                     </div>
 
                     {/* Task Prompt text area */}
                     {task.taskType !== 'text_bank' && (
                       <div className="space-y-1">
-                        <label className="text-[11px] font-semibold text-slate-400 block">
+                        <label className="text-[11px] font-semibold text-[#A9BAD4] block">
                           {task.taskType === 'ege_gap_fill'
                             ? 'Заголовок / Общее условие текста (например: "The History of Tea"):'
                             : task.taskType === 'qna'
@@ -4647,26 +4553,24 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               ? 'Используйте a scientist / a writer...'
                               : 'Текст задания, вопрос или предложение с пропусками...'
                           }
-                          className={`w-full p-2 rounded-xl text-xs border resize-y ${
-                            isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                          }`}
+                          className="w-full p-2 rounded-xl text-xs border resize-y bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/60"
                         />
                       </div>
                     )}
 
                     {/* EGE GAP FILL (19-29) ITEMS LIST */}
                     {task.taskType === 'ege_gap_fill' && (
-                      <div className="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 space-y-4">
-                        <div className="flex items-center justify-between border-b border-indigo-500/20 pb-2">
+                      <div className="p-3.5 rounded-2xl bg-[#031633]/70 border border-[#173CB3]/50 space-y-4">
+                        <div className="flex items-center justify-between border-b border-[#FEFEFE]/10 pb-2">
                           <div>
-                            <h4 className="text-xs font-extrabold text-indigo-300 flex items-center gap-1.5">
+                            <h4 className="text-xs font-extrabold text-[#F3C3CF] flex items-center gap-1.5">
                               <span>📑 Абзацы текста с пропусками (ЕГЭ 19–29)</span>
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 font-mono font-bold">
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#173CB3]/40 text-[#FEFEFE] font-mono font-bold">
                                 {task.egeItems?.length || 0} шт.
                               </span>
                             </h4>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              В тексте абзаца обозначьте пропуск тремя подчеркиваниями: <code className="text-amber-300 font-bold bg-black/40 px-1 rounded">___</code>
+                            <p className="text-[11px] text-[#A9BAD4] mt-0.5">
+                              В тексте абзаца обозначьте пропуск тремя подчеркиваниями: <code className="text-[#F3C3CF] font-bold bg-[#082752] px-1 rounded">___</code>
                             </p>
                           </div>
 
@@ -4692,7 +4596,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 )
                               );
                             }}
-                            className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow-sm transition-all"
+                            className="px-3 py-1.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-xl text-xs font-bold flex items-center space-x-1 shadow-sm transition-all"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>+ Добавить абзац</span>
@@ -4704,13 +4608,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           {(task.egeItems && task.egeItems.length > 0 ? task.egeItems : []).map((item, itemIdx) => (
                             <div
                               key={item.id || itemIdx}
-                              className={`p-3 rounded-xl border space-y-2.5 relative transition-all ${
-                                isDarkMode ? 'bg-[#17212b]/80 border-slate-700/80' : 'bg-white border-slate-200'
-                              }`}
+                              className="p-3 rounded-xl border space-y-2.5 relative transition-all bg-[#082752] border-[#FEFEFE]/10"
                             >
                               <div className="flex items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
-                                  <label className="text-[10px] font-bold text-slate-400">Номер:</label>
+                                  <label className="text-[10px] font-bold text-[#A9BAD4]">Номер:</label>
                                   <input
                                     type="text"
                                     value={item.number}
@@ -4730,14 +4632,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                       );
                                     }}
                                     placeholder="19"
-                                    className={`w-16 p-1.5 rounded-lg text-xs font-bold text-center border ${
-                                      isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-amber-300' : 'bg-slate-50 border-slate-300 text-slate-900'
-                                    }`}
+                                    className="w-16 p-1.5 rounded-lg text-xs font-bold text-center border bg-[#031633] border-[#FEFEFE]/15 text-[#F3C3CF]"
                                   />
                                 </div>
 
                                 <div className="flex items-center gap-2 flex-1 max-w-xs">
-                                  <label className="text-[10px] font-bold text-amber-300 shrink-0">Базовое слово:</label>
+                                  <label className="text-[10px] font-bold text-[#F3C3CF] shrink-0">Базовое слово:</label>
                                   <input
                                     type="text"
                                     value={item.baseWord}
@@ -4757,9 +4657,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                       );
                                     }}
                                     placeholder="FEEL"
-                                    className={`w-full p-1.5 rounded-lg text-xs font-mono font-bold uppercase border ${
-                                      isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                                    }`}
+                                    className="w-full p-1.5 rounded-lg text-xs font-mono font-bold uppercase border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                   />
                                 </div>
 
@@ -4778,7 +4676,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                         )
                                       );
                                     }}
-                                    className="p-1 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors"
+                                    className="p-1 text-[#A9BAD4] hover:text-rose-400 rounded-lg hover:bg-rose-500/10 transition-colors"
                                     title="Удалить абзац"
                                   >
                                     <Trash2 className="w-4 h-4" />
@@ -4788,8 +4686,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                               {/* Text with ___ placeholder */}
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold text-slate-400 block">
-                                  Текст абзаца (вместо пропуска напишите <span className="text-amber-300">___</span>):
+                                <label className="text-[10px] font-bold text-[#A9BAD4] block">
+                                  Текст абзаца (вместо пропуска напишите <span className="text-[#F3C3CF]">___</span>):
                                 </label>
                                 <textarea
                                   rows={2}
@@ -4810,9 +4708,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     );
                                   }}
                                   placeholder="Yesterday I visited London and I ___ very happy to see my friends."
-                                  className={`w-full p-2 rounded-xl text-xs border leading-relaxed ${
-                                    isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                                  }`}
+                                  className="w-full p-2 rounded-xl text-xs border leading-relaxed bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                 />
                               </div>
 
@@ -4840,14 +4736,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                       );
                                     }}
                                     placeholder="felt"
-                                    className={`w-full p-1.5 rounded-lg text-xs font-semibold border ${
-                                      isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-emerald-300' : 'bg-slate-50 border-slate-300 text-emerald-700'
-                                    }`}
+                                    className="w-full p-1.5 rounded-lg text-xs font-semibold border bg-[#031633] border-[#FEFEFE]/15 text-emerald-300"
                                   />
                                 </div>
 
                                 <div className="space-y-1">
-                                  <label className="text-[10px] font-bold text-slate-400 block">
+                                  <label className="text-[10px] font-bold text-[#A9BAD4] block">
                                     Объяснение при ошибке:
                                   </label>
                                   <textarea
@@ -4869,9 +4763,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                       );
                                     }}
                                     placeholder="Past Simple: felt"
-                                    className={`w-full p-2 rounded-xl text-xs border resize-y ${
-                                      isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-300 text-slate-800'
-                                    }`}
+                                    className="w-full p-2 rounded-xl text-xs border resize-y bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                   />
                                 </div>
                               </div>
@@ -4880,7 +4772,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         </div>
 
                         {(!task.egeItems || task.egeItems.length === 0) && (
-                          <div className="text-center py-4 text-xs text-slate-400">
+                          <div className="text-center py-4 text-xs text-[#A9BAD4]">
                             Абзацы ещё не добавлены. Нажмите «+ Добавить абзац» выше.
                           </div>
                         )}
@@ -4889,21 +4781,21 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                     {/* TEXT BANK EDITOR (taskType === 'text_bank') */}
                     {task.taskType === 'text_bank' && (
-                      <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-4">
-                        <div className="flex items-center justify-between border-b border-amber-500/20 pb-2">
+                      <div className="p-3.5 rounded-2xl bg-[#031633]/70 border border-[#FEFEFE]/15 space-y-4">
+                        <div className="flex items-center justify-between border-b border-[#FEFEFE]/10 pb-2">
                           <div>
-                            <h4 className="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+                            <h4 className="text-xs font-extrabold text-[#F3C3CF] flex items-center gap-1.5">
                               <span>📚 Текст с банком слов (Ввод ручками)</span>
                             </h4>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              Ученик видит банк слов и вписывает нужные слова в пропуски <code className="text-amber-300 font-bold bg-black/40 px-1 rounded">___</code>
+                            <p className="text-[11px] text-[#A9BAD4] mt-0.5">
+                              Ученик видит банк слов и вписывает нужные слова в пропуски <code className="text-[#F3C3CF] font-bold bg-[#082752] px-1 rounded">___</code>
                             </p>
                           </div>
                         </div>
 
                         {/* wordBank input */}
                         <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-amber-300 block">
+                          <label className="text-[11px] font-bold text-[#F3C3CF] block">
                             Банк слов (Words):
                           </label>
                           <input
@@ -4914,15 +4806,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               setHwTasks((prev) => prev.map((t, i) => (i === idx ? { ...t, wordBank: val } : t)));
                             }}
                             placeholder="Слова-подсказки: founder, literature..."
-                            className={`w-full p-2.5 rounded-xl text-xs border font-medium ${
-                              isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-amber-200' : 'bg-white border-slate-300 text-slate-900'
-                            }`}
+                            className="w-full p-2.5 rounded-xl text-xs border font-medium bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                           />
                         </div>
 
                         {/* textWithGaps textarea */}
                         <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-slate-300 block">
+                          <label className="text-[11px] font-bold text-[#FEFEFE] block">
                             Текст с пропусками:
                           </label>
                           <textarea
@@ -4933,9 +4823,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               setHwTasks((prev) => prev.map((t, i) => (i === idx ? { ...t, textWithGaps: val } : t)));
                             }}
                             placeholder="Текст с пропусками ___"
-                            className={`w-full p-2.5 rounded-xl text-xs border leading-relaxed resize-y ${
-                              isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                            }`}
+                            className="w-full p-2.5 rounded-xl text-xs border leading-relaxed resize-y bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                           />
                         </div>
 
@@ -4956,7 +4844,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   )
                                 );
                               }}
-                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shadow-sm transition-all"
+                              className="px-2.5 py-1 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-lg text-[11px] font-bold flex items-center space-x-1 shadow-sm transition-all"
                             >
                               <Plus className="w-3 h-3" />
                               <span>Добавить ответ для пропуска</span>
@@ -4988,9 +4876,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     );
                                   }}
                                   placeholder={`Правильный ответ для пропуска №${aIdx + 1}`}
-                                  className={`flex-1 p-2 rounded-xl text-xs border font-medium ${
-                                    isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-emerald-300' : 'bg-white border-slate-300 text-emerald-800'
-                                  }`}
+                                  className="flex-1 p-2 rounded-xl text-xs border font-medium bg-[#082752] border-[#FEFEFE]/15 text-emerald-300"
                                 />
                                 {task.gapAnswers && task.gapAnswers.length > 1 && (
                                   <button
@@ -5022,16 +4908,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                     {/* QNA EDITOR (taskType === 'qna') */}
                     {task.taskType === 'qna' && (
-                      <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 space-y-4">
-                        <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2">
+                      <div className="p-3.5 rounded-2xl bg-[#031633]/70 border border-[#FEFEFE]/15 space-y-4">
+                        <div className="flex items-center justify-between border-b border-[#FEFEFE]/10 pb-2">
                           <div>
-                            <h4 className="text-xs font-extrabold text-cyan-300 flex items-center gap-1.5">
+                            <h4 className="text-xs font-extrabold text-[#F3C3CF] flex items-center gap-1.5">
                               <span>❓ Вопрос-Ответ (Ввод ручками)</span>
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 font-mono font-bold">
+                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#173CB3]/40 text-[#FEFEFE] font-mono font-bold">
                                 {task.qnaItems?.length || 0} шт.
                               </span>
                             </h4>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
+                            <p className="text-[11px] text-[#A9BAD4] mt-0.5">
                               Список вопросов с индивидуальными полями для ручного ввода ответа и автопроверкой
                             </p>
                           </div>
@@ -5052,7 +4938,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 )
                               );
                             }}
-                            className="px-3 py-1.5 bg-cyan-600 hover:bg-cyan-700 text-white rounded-xl text-xs font-bold flex items-center space-x-1 shadow-sm transition-all"
+                            className="px-3 py-1.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-xl text-xs font-bold flex items-center space-x-1 shadow-sm transition-all"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>+ Добавить вопрос</span>
@@ -5073,12 +4959,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           ).map((item, qIdx) => (
                             <div
                               key={item.id || qIdx}
-                              className={`p-3 rounded-xl border space-y-2.5 relative transition-all ${
-                                isDarkMode ? 'bg-[#17212b]/80 border-slate-700/80' : 'bg-white border-slate-200'
-                              }`}
+                              className="p-3 rounded-xl border space-y-2.5 relative transition-all bg-[#082752] border-[#FEFEFE]/10"
                             >
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-xs font-bold text-cyan-400">
+                                <span className="text-xs font-bold text-[#F3C3CF]">
                                   Вопрос #{qIdx + 1}
                                 </span>
                                 {task.qnaItems && task.qnaItems.length > 1 && (
@@ -5105,7 +4989,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               </div>
 
                               <div className="space-y-1">
-                                <label className="text-[10px] font-bold text-slate-400 block">
+                                <label className="text-[10px] font-bold text-[#A9BAD4] block">
                                   Вопрос:
                                 </label>
                                 <input
@@ -5127,9 +5011,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     );
                                   }}
                                   placeholder="Вопрос..."
-                                  className={`w-full p-2 rounded-lg text-xs font-medium border ${
-                                    isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                                  }`}
+                                  className="w-full p-2 rounded-lg text-xs font-medium border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                 />
                               </div>
 
@@ -5156,9 +5038,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     );
                                   }}
                                   placeholder="Правильный ответ (скрыто)"
-                                  className={`w-full p-2 rounded-lg text-xs font-semibold border ${
-                                    isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-emerald-300' : 'bg-slate-50 border-slate-300 text-emerald-800'
-                                  }`}
+                                  className="w-full p-2 rounded-lg text-xs font-semibold border bg-[#031633] border-[#FEFEFE]/15 text-emerald-300"
                                 />
                               </div>
                             </div>
@@ -5171,17 +5051,17 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     {task.taskType === 'bracket_gaps' && (() => {
                       const detectedAnswers = Array.from((task.bracketText || '').matchAll(/\[(.*?)\]/g)).map(m => m[1].trim()).filter(Boolean);
                       return (
-                        <div className="p-3.5 rounded-2xl bg-teal-500/10 border border-teal-500/30 space-y-4">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-teal-500/20 pb-2">
+                        <div className="p-3.5 rounded-2xl bg-[#031633]/70 border border-[#FEFEFE]/15 space-y-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#FEFEFE]/10 pb-2">
                             <div>
-                              <h4 className="text-xs font-extrabold text-teal-300 flex items-center gap-1.5">
+                              <h4 className="text-xs font-extrabold text-[#F3C3CF] flex items-center gap-1.5">
                                 <span>🔤 Заполнение пропусков [в скобках]</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-teal-500/20 text-teal-200 font-mono font-bold">
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#173CB3]/40 text-[#FEFEFE] font-mono font-bold">
                                   {detectedAnswers.length} {detectedAnswers.length === 1 ? 'пропуск' : detectedAnswers.length < 5 ? 'пропуска' : 'пропусков'}
                                 </span>
                               </h4>
-                              <p className="text-[11px] text-slate-400 mt-0.5">
-                                Заключите слова-ответы в квадратные скобки <code className="text-teal-300 font-bold bg-black/40 px-1 rounded">[Слово]</code>. Для каждого слова будет отдельный пропуск. Подсказки в круглых скобках <code className="text-slate-300 font-bold bg-black/40 px-1 rounded">(3 слова)</code> останутся видимым текстом.
+                              <p className="text-[11px] text-[#A9BAD4] mt-0.5">
+                                Заключите слова-ответы в квадратные скобки <code className="text-[#F3C3CF] font-bold bg-[#082752] px-1 rounded">[Слово]</code>. Для каждого слова будет отдельный пропуск. Подсказки в круглых скобках <code className="text-[#FEFEFE] font-bold bg-[#082752] px-1 rounded">(3 слова)</code> останутся видимым текстом.
                               </p>
                             </div>
 
@@ -5201,7 +5081,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   )
                                 );
                               }}
-                              className="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0 shadow-sm transition-all self-start sm:self-auto"
+                              className="px-2.5 py-1 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0 shadow-sm transition-all self-start sm:self-auto"
                             >
                               <span>📋 Вставить пример (Праздники)</span>
                             </button>
@@ -5210,10 +5090,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           {/* bracketText textarea */}
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                              <label className="text-[11px] font-bold text-teal-300 block">
+                              <label className="text-[11px] font-bold text-[#FEFEFE] block">
                                 Текст с ответами в квадратных скобках [ ]:
                               </label>
-                              <span className="text-[10px] text-slate-400">
+                              <span className="text-[10px] text-[#A9BAD4]">
                                 Enter для новой строки
                               </span>
                             </div>
@@ -5225,25 +5105,23 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 setHwTasks((prev) => prev.map((t, i) => (i === idx ? { ...t, bracketText: val } : t)));
                               }}
                               placeholder={`• 1 January - [New] [Year's] [Day] (3 слова);\n• 7 January - [Orthodox] [Christmas] (2 слова);`}
-                              className={`w-full p-3 rounded-xl text-xs font-mono border leading-relaxed resize-y ${
-                                isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-teal-100 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
-                              }`}
+                              className="w-full p-3 rounded-xl text-xs font-mono border leading-relaxed resize-y bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/60"
                             />
                           </div>
 
                           {/* Live detected answers chips */}
                           {detectedAnswers.length > 0 ? (
-                            <div className="p-3 rounded-xl bg-black/30 border border-teal-500/20 space-y-1.5">
-                              <p className="text-[10px] font-bold text-teal-400 uppercase tracking-wider">
+                            <div className="p-3 rounded-xl bg-[#082752] border border-[#FEFEFE]/10 space-y-1.5">
+                              <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
                                 Распознанные правильные слова ({detectedAnswers.length} шт.):
                               </p>
                               <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pt-1">
                                 {detectedAnswers.map((ans, aIdx) => (
                                   <span
                                     key={aIdx}
-                                    className="px-2 py-0.5 rounded-md bg-teal-500/20 border border-teal-500/30 text-teal-200 text-[11px] font-mono flex items-center gap-1"
+                                    className="px-2 py-0.5 rounded-md bg-[#173CB3]/30 border border-[#173CB3]/50 text-[#FEFEFE] text-[11px] font-mono flex items-center gap-1"
                                   >
-                                    <span className="text-[9px] text-teal-400/80 font-bold">#{aIdx + 1}</span>
+                                    <span className="text-[9px] text-[#F3C3CF] font-bold">#{aIdx + 1}</span>
                                     <b>{ans}</b>
                                   </span>
                                 ))}
@@ -5251,7 +5129,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             </div>
                           ) : (
                             <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-[11px]">
-                              ⚠️ Пока не найдено ни одного слова в скобках. Оберните нужное слово в квадратные скобки, например: <code className="bg-black/40 px-1 py-0.5 rounded text-white">[Holiday]</code>.
+                              ⚠️ Пока не найдено ни одного слова в скобках. Оберните нужное слово в квадратные скобки, например: <code className="bg-[#082752] px-1 py-0.5 rounded text-[#FEFEFE]">[Holiday]</code>.
                             </div>
                           )}
                         </div>
@@ -5265,16 +5143,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       const correctAnswers = task.correctAnswers || {};
 
                       return (
-                        <div className="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/30 space-y-4">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-500/20 pb-2">
+                        <div className="p-3.5 rounded-2xl bg-[#031633]/70 border border-[#FEFEFE]/15 space-y-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#FEFEFE]/10 pb-2">
                             <div>
-                              <h4 className="text-xs font-extrabold text-indigo-300 flex items-center gap-1.5">
+                              <h4 className="text-xs font-extrabold text-[#F3C3CF] flex items-center gap-1.5">
                                 <span>📖 Задание 10: Соответствие заголовков</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-200 font-mono font-bold">
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#173CB3]/40 text-[#FEFEFE] font-mono font-bold">
                                   {paragraphs.length} текстов / {headings.length} заголовков
                                 </span>
                               </h4>
-                              <p className="text-[11px] text-slate-400 mt-0.5">
+                              <p className="text-[11px] text-[#A9BAD4] mt-0.5">
                                 Ученик читает тексты A–G и подбирает к каждому цифру заголовка 1–8. Один заголовок лишний.
                               </p>
                             </div>
@@ -5319,7 +5197,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   )
                                 );
                               }}
-                              className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0 shadow-sm transition-all self-start sm:self-auto"
+                              className="px-2.5 py-1 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0 shadow-sm transition-all self-start sm:self-auto"
                             >
                               <span>📋 Вставить пример (ФИПИ 2026)</span>
                             </button>
@@ -5328,7 +5206,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           {/* 1. Headings (1-8) */}
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                              <label className="text-[11px] font-bold text-amber-300 block">
+                              <label className="text-[11px] font-bold text-[#F3C3CF] block">
                                 Список заголовков (обычно 8 шт.):
                               </label>
                               <button
@@ -5342,7 +5220,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     )
                                   );
                                 }}
-                                className="px-2 py-0.5 bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/40 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all"
+                                className="px-2 py-0.5 bg-[#173CB3]/40 hover:bg-[#173CB3]/60 text-[#FEFEFE] border border-[#173CB3]/60 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>Добавить заголовок</span>
@@ -5352,7 +5230,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             <div className="space-y-1.5">
                               {headings.map((heading, hIdx) => (
                                 <div key={hIdx} className="flex items-center space-x-2">
-                                  <span className="w-6 h-6 rounded-lg bg-black/40 border border-slate-700 font-mono font-bold text-amber-300 text-xs flex items-center justify-center shrink-0">
+                                  <span className="w-6 h-6 rounded-lg bg-[#082752] border border-[#FEFEFE]/15 font-mono font-bold text-[#F3C3CF] text-xs flex items-center justify-center shrink-0">
                                     {hIdx + 1}
                                   </span>
                                   <input
@@ -5372,9 +5250,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                       );
                                     }}
                                     placeholder={`Заголовок #${hIdx + 1}`}
-                                    className={`flex-1 p-2 rounded-xl text-xs font-medium border ${
-                                      isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
-                                    }`}
+                                    className="flex-1 p-2 rounded-xl text-xs font-medium border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                   />
                                   {headings.length > 2 && (
                                     <button
@@ -5400,9 +5276,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           </div>
 
                           {/* 2. Paragraphs (A-G) */}
-                          <div className="space-y-2 pt-2 border-t border-indigo-500/20">
+                          <div className="space-y-2 pt-2 border-t border-[#FEFEFE]/10">
                             <div className="flex items-center justify-between">
-                              <label className="text-[11px] font-bold text-indigo-300 block">
+                              <label className="text-[11px] font-bold text-[#FEFEFE] block">
                                 Тексты абзацев (A–G, обычно 7 шт.):
                               </label>
                               <button
@@ -5418,7 +5294,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     )
                                   );
                                 }}
-                                className="px-2 py-0.5 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all"
+                                className="px-2 py-0.5 bg-[#173CB3]/40 hover:bg-[#173CB3]/60 text-[#FEFEFE] border border-[#173CB3]/60 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>Добавить абзац</span>
@@ -5429,13 +5305,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               {paragraphs.map((para, pIdx) => (
                                 <div
                                   key={pIdx}
-                                  className={`p-3 rounded-xl border space-y-2 ${
-                                    isDarkMode ? 'bg-black/30 border-slate-700/80' : 'bg-white border-slate-200'
-                                  }`}
+                                  className="p-3 rounded-xl border space-y-2 bg-[#082752] border-[#FEFEFE]/10"
                                 >
                                   <div className="flex items-center justify-between">
                                     <div className="flex items-center space-x-2">
-                                      <span className="text-xs font-bold text-slate-400">Буква:</span>
+                                      <span className="text-xs font-bold text-[#A9BAD4]">Буква:</span>
                                       <input
                                         type="text"
                                         maxLength={2}
@@ -5455,9 +5329,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                             )
                                           );
                                         }}
-                                        className={`w-10 p-1 text-center font-black text-xs rounded-lg border ${
-                                          isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-indigo-300' : 'bg-slate-100 border-slate-300 text-indigo-700'
-                                        }`}
+                                        className="w-10 p-1 text-center font-black text-xs rounded-lg border bg-[#031633] border-[#FEFEFE]/15 text-[#F3C3CF]"
                                       />
                                     </div>
 
@@ -5500,9 +5372,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                       );
                                     }}
                                     placeholder={`Текст абзаца ${para.letter}...`}
-                                    className={`w-full p-2.5 rounded-xl text-xs border leading-relaxed resize-y ${
-                                      isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
-                                    }`}
+                                    className="w-full p-2.5 rounded-xl text-xs border leading-relaxed resize-y bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                   />
                                 </div>
                               ))}
@@ -5510,7 +5380,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           </div>
 
                           {/* 3. Correct Answers Matrix (A->1..8) */}
-                          <div className="space-y-2 pt-2 border-t border-indigo-500/20">
+                          <div className="space-y-2 pt-2 border-t border-[#FEFEFE]/10">
                             <label className="text-[11px] font-bold text-emerald-400 block">
                               Правильные соответствия (цифра заголовка для каждой буквы):
                             </label>
@@ -5522,9 +5392,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 return (
                                   <div
                                     key={letter}
-                                    className="p-2 rounded-xl bg-black/40 border border-slate-700 flex items-center space-x-2"
+                                    className="p-2 rounded-xl bg-[#082752] border border-[#FEFEFE]/15 flex items-center space-x-2"
                                   >
-                                    <span className="font-black text-xs text-indigo-400">
+                                    <span className="font-black text-xs text-[#F3C3CF]">
                                       {letter} =
                                     </span>
                                     <select
@@ -5545,9 +5415,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                           )
                                         );
                                       }}
-                                      className={`p-1 rounded-lg text-xs font-bold border ${
-                                        isDarkMode ? 'bg-[#1e2c3a] border-slate-600 text-emerald-300' : 'bg-white border-slate-300 text-emerald-700'
-                                      }`}
+                                      className="p-1 rounded-lg text-xs font-bold border bg-[#031633] border-[#FEFEFE]/15 text-emerald-300"
                                     >
                                       <option value="">—</option>
                                       {headings.map((_, hIdx) => (
@@ -5572,16 +5440,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       const letters = ['A', 'B', 'C', 'D', 'E', 'F'];
 
                       return (
-                        <div className="p-3.5 rounded-2xl bg-sky-500/10 border border-sky-500/30 space-y-4">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-500/20 pb-2">
+                        <div className="p-3.5 rounded-2xl bg-[#031633]/70 border border-[#FEFEFE]/15 space-y-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#FEFEFE]/10 pb-2">
                             <div>
-                              <h4 className="text-xs font-extrabold text-sky-300 flex items-center gap-1.5">
+                              <h4 className="text-xs font-extrabold text-[#F3C3CF] flex items-center gap-1.5">
                                 <span>🧩 Задание 11: Заполнение пропусков частями предложений</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 font-mono font-bold">
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#173CB3]/40 text-[#FEFEFE] font-mono font-bold">
                                   {parts.length} частей / {letters.length} пропусков (A–F)
                                 </span>
                               </h4>
-                              <p className="text-[11px] text-slate-400 mt-0.5">
+                              <p className="text-[11px] text-[#A9BAD4] mt-0.5">
                                 Ученик читает связный текст с пропусками A–F и подбирает фрагменты 1–7. Один фрагмент лишний.
                               </p>
                             </div>
@@ -5619,7 +5487,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   )
                                 );
                               }}
-                              className="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0 shadow-sm transition-all self-start sm:self-auto"
+                              className="px-2.5 py-1 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0 shadow-sm transition-all self-start sm:self-auto"
                             >
                               <span>📋 Вставить пример (ФИПИ 2026)</span>
                             </button>
@@ -5627,7 +5495,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                           {/* 1. Text Title */}
                           <div className="space-y-1">
-                            <label className="text-[11px] font-bold text-sky-300 block">
+                            <label className="text-[11px] font-bold text-[#F3C3CF] block">
                               Заголовок текста (опционально):
                             </label>
                             <input
@@ -5642,19 +5510,17 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 );
                               }}
                               placeholder="Например: The Sydney Opera House"
-                              className={`w-full p-2 rounded-xl text-xs font-semibold border ${
-                                isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                              }`}
+                              className="w-full p-2 rounded-xl text-xs font-semibold border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                             />
                           </div>
 
                           {/* 2. Text with Gaps */}
                           <div className="space-y-1">
                             <div className="flex items-center justify-between">
-                              <label className="text-[11px] font-bold text-sky-300 block">
+                              <label className="text-[11px] font-bold text-[#FEFEFE] block">
                                 Текст с пропусками (A–F):
                               </label>
-                              <span className="text-[10px] text-slate-400">
+                              <span className="text-[10px] text-[#A9BAD4]">
                                 Обозначайте пропуски буквами: A________, B________ и т.д.
                               </span>
                             </div>
@@ -5670,16 +5536,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 );
                               }}
                               placeholder="Вставьте связный текст с пропусками A_________, B_________, C_________, D_________, E_________, F_________..."
-                              className={`w-full p-3 rounded-xl text-xs font-serif leading-relaxed border resize-y ${
-                                isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
-                              }`}
+                              className="w-full p-3 rounded-xl text-xs font-serif leading-relaxed border resize-y bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                             />
                           </div>
 
                           {/* 3. Sentence Parts (1-7) */}
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                              <label className="text-[11px] font-bold text-amber-300 block">
+                              <label className="text-[11px] font-bold text-[#F3C3CF] block">
                                 Варианты частей предложений (обычно 7 шт., 1 лишняя):
                               </label>
                               <button
@@ -5693,7 +5557,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     )
                                   );
                                 }}
-                                className="px-2 py-0.5 bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/40 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all"
+                                className="px-2 py-0.5 bg-[#173CB3]/40 hover:bg-[#173CB3]/60 text-[#FEFEFE] border border-[#173CB3]/60 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>Добавить часть</span>
@@ -5703,7 +5567,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             <div className="space-y-1.5">
                               {parts.map((part, pIdx) => (
                                 <div key={pIdx} className="flex items-center space-x-2">
-                                  <span className="w-6 h-6 rounded-lg bg-black/40 border border-slate-700 font-mono font-bold text-sky-300 text-xs flex items-center justify-center shrink-0">
+                                  <span className="w-6 h-6 rounded-lg bg-[#082752] border border-[#FEFEFE]/15 font-mono font-bold text-[#F3C3CF] text-xs flex items-center justify-center shrink-0">
                                     {pIdx + 1}
                                   </span>
                                   <input
@@ -5723,9 +5587,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                       );
                                     }}
                                     placeholder={`Часть предложения #${pIdx + 1}`}
-                                    className={`flex-1 p-2 rounded-xl text-xs border ${
-                                      isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
-                                    }`}
+                                    className="flex-1 p-2 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                   />
                                   {parts.length > 2 && (
                                     <button
@@ -5751,7 +5613,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           </div>
 
                           {/* 4. Correct Answers selector */}
-                          <div className="p-3 rounded-xl bg-black/30 border border-slate-700/70 space-y-2">
+                          <div className="p-3 rounded-xl bg-[#082752] border border-[#FEFEFE]/10 space-y-2">
                             <label className="text-[11px] font-bold text-emerald-400 block">
                               Правильные соответствия (цифра части предложения 1–{parts.length} для каждого пропуска A–F):
                             </label>
@@ -5762,9 +5624,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 return (
                                   <div
                                     key={letter}
-                                    className="p-2 rounded-xl bg-black/40 border border-slate-700 flex items-center space-x-2"
+                                    className="p-2 rounded-xl bg-[#031633] border border-[#FEFEFE]/15 flex items-center space-x-2"
                                   >
-                                    <span className="font-black text-xs text-sky-400">
+                                    <span className="font-black text-xs text-[#F3C3CF]">
                                       {letter} =
                                     </span>
                                     <select
@@ -5785,9 +5647,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                           )
                                         );
                                       }}
-                                      className={`p-1 rounded-lg text-xs font-bold border ${
-                                        isDarkMode ? 'bg-[#1e2c3a] border-slate-600 text-emerald-300' : 'bg-white border-slate-300 text-emerald-700'
-                                      }`}
+                                      className="p-1 rounded-lg text-xs font-bold border bg-[#031633] border-[#FEFEFE]/15 text-emerald-300"
                                     >
                                       <option value="">—</option>
                                       {parts.map((_, pIdx) => (
@@ -5827,16 +5687,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       const lettersRangeLabel = `${letters[0]}${letters.length > 1 ? `–${letters[letters.length - 1]}` : ''}`;
 
                       return (
-                        <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-4">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-500/20 pb-2">
+                        <div className="p-3.5 rounded-2xl bg-[#031633]/70 border border-[#FEFEFE]/15 space-y-4">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#FEFEFE]/10 pb-2">
                             <div>
-                              <h4 className="text-xs font-extrabold text-emerald-300 flex items-center gap-1.5">
+                              <h4 className="text-xs font-extrabold text-[#F3C3CF] flex items-center gap-1.5">
                                 <span>🎧 Аудирование: Соответствие / True-False</span>
-                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 font-mono font-bold">
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#173CB3]/40 text-[#FEFEFE] font-mono font-bold">
                                   {statements.length} утверждений / {letters.length} {letters.length === 1 ? 'ответ' : letters.length < 5 ? 'ответа' : 'ответов'} ({lettersRangeLabel})
                                 </span>
                               </h4>
-                              <p className="text-[11px] text-slate-400 mt-0.5">
+                              <p className="text-[11px] text-[#A9BAD4] mt-0.5">
                                 Вставьте ссылку на диск или облако с аудиозаписью (Google Диск, Яндекс Диск и др.) и список утверждений. Ученики будут переходить по ссылке для прослушивания.
                               </p>
                             </div>
@@ -5870,15 +5730,15 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   )
                                 );
                               }}
-                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0 shadow-sm transition-all self-start sm:self-auto"
+                              className="px-2.5 py-1 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-lg text-[11px] font-bold flex items-center space-x-1 shrink-0 shadow-sm transition-all self-start sm:self-auto"
                             >
                               <span>📋 Вставить пример (ФИПИ 2026)</span>
                             </button>
                           </div>
 
                           {/* 1. Main Audio Disk Link */}
-                          <div className="p-3 rounded-xl bg-black/30 border border-emerald-500/25 space-y-2">
-                            <label className="text-[11px] font-bold text-emerald-300 block">
+                          <div className="p-3 rounded-xl bg-[#082752] border border-[#FEFEFE]/10 space-y-2">
+                            <label className="text-[11px] font-bold text-[#F3C3CF] block">
                               🔗 Ссылка на аудиозапись (Google Диск / Яндекс Диск / облако):
                             </label>
                             <div className="flex flex-wrap items-center gap-2">
@@ -5892,9 +5752,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   );
                                 }}
                                 placeholder="Вставьте ссылку на диск с аудио (например, https://drive.google.com/...)"
-                                className={`flex-1 min-w-[180px] p-2.5 rounded-xl text-xs border ${
-                                  isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                }`}
+                                className="flex-1 min-w-[180px] p-2.5 rounded-xl text-xs border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                               />
                               {Boolean(task.audioUrl && task.audioUrl.trim()) && (
                                 <a
@@ -5904,21 +5762,21 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   })()}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl shadow-sm shrink-0 flex items-center space-x-1.5 transition-all"
+                                  className="px-3 py-2 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-bold text-xs rounded-xl shadow-sm shrink-0 flex items-center space-x-1.5 transition-all"
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
                                   <span>Проверить ссылку</span>
                                 </a>
                               )}
                             </div>
-                            <p className="text-[10px] text-slate-400">
+                            <p className="text-[10px] text-[#A9BAD4]">
                               Ученик нажмёт кнопку «Открыть аудио» и перейдёт по этой ссылке в новой вкладке.
                             </p>
                           </div>
 
                           {/* 2. Optional Per-speaker Disk Links */}
-                          <div className="p-3 rounded-xl bg-black/30 border border-slate-700/70 space-y-2">
-                            <label className="text-[11px] font-bold text-sky-300 block">
+                          <div className="p-3 rounded-xl bg-[#082752] border border-[#FEFEFE]/10 space-y-2">
+                            <label className="text-[11px] font-bold text-[#FEFEFE] block">
                               🔗 Или отдельные ссылки на диск для каждого пункта {lettersRangeLabel} (опционально):
                             </label>
                             <div className="grid grid-cols-1 gap-2">
@@ -5926,7 +5784,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 const curUrl = task.audioUrls?.[letter] || '';
                                 return (
                                   <div key={letter} className="flex flex-wrap items-center gap-2">
-                                    <span className="w-6 h-6 rounded-lg bg-emerald-600/25 border border-emerald-500/40 font-black text-emerald-300 text-xs flex items-center justify-center shrink-0">
+                                    <span className="w-6 h-6 rounded-lg bg-[#173CB3]/40 border border-[#173CB3]/60 font-black text-[#F3C3CF] text-xs flex items-center justify-center shrink-0">
                                       {letter}
                                     </span>
                                     <input
@@ -5949,9 +5807,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                         );
                                       }}
                                       placeholder={`Ссылка на аудио говорящего ${letter} (Google / Яндекс Диск)...`}
-                                      className={`flex-1 min-w-[150px] p-1.5 rounded-lg text-xs border ${
-                                        isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                                      }`}
+                                      className="flex-1 min-w-[150px] p-1.5 rounded-lg text-xs border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                     />
                                     {Boolean(curUrl && curUrl.trim()) && (
                                       <a
@@ -5962,7 +5818,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         title={`Открыть ссылку говорящего ${letter}`}
-                                        className="px-2.5 py-1.5 bg-sky-600/80 hover:bg-sky-600 text-white font-bold text-[10px] rounded-lg shrink-0 flex items-center space-x-1 transition-all"
+                                        className="px-2.5 py-1.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-bold text-[10px] rounded-lg shrink-0 flex items-center space-x-1 transition-all"
                                       >
                                         <ExternalLink className="w-3 h-3" />
                                         <span>Открыть</span>
@@ -5977,7 +5833,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           {/* 3. Statements (1-7) */}
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                              <label className="text-[11px] font-bold text-amber-300 block">
+                              <label className="text-[11px] font-bold text-[#F3C3CF] block">
                                 Список утверждений (обычно 7 шт., 1 лишнее):
                               </label>
                               <button
@@ -5991,7 +5847,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     )
                                   );
                                 }}
-                                className="px-2 py-0.5 bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/40 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all"
+                                className="px-2 py-0.5 bg-[#173CB3]/40 hover:bg-[#173CB3]/60 text-[#FEFEFE] border border-[#173CB3]/60 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>Добавить утверждение</span>
@@ -6001,7 +5857,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             <div className="space-y-1.5">
                               {statements.map((stmt, sIdx) => (
                                 <div key={sIdx} className="flex items-center space-x-2">
-                                  <span className="w-6 h-6 rounded-lg bg-black/40 border border-slate-700 font-mono font-bold text-emerald-300 text-xs flex items-center justify-center shrink-0">
+                                  <span className="w-6 h-6 rounded-lg bg-[#082752] border border-[#FEFEFE]/15 font-mono font-bold text-[#F3C3CF] text-xs flex items-center justify-center shrink-0">
                                     {sIdx + 1}
                                   </span>
                                   <input
@@ -6021,9 +5877,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                       );
                                     }}
                                     placeholder={`Утверждение #${sIdx + 1}`}
-                                    className={`flex-1 p-2 rounded-xl text-xs border ${
-                                      isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-slate-100' : 'bg-white border-slate-300 text-slate-900'
-                                    }`}
+                                    className="flex-1 p-2 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                   />
                                   {statements.length > 2 && (
                                     <button
@@ -6049,13 +5903,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           </div>
 
                           {/* 4. Correct Answers editor (dynamic letters + duplicate digits allowed) */}
-                          <div className="p-3 rounded-xl bg-black/30 border border-slate-700/70 space-y-2.5">
+                          <div className="p-3 rounded-xl bg-[#082752] border border-[#FEFEFE]/10 space-y-2.5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div>
                                 <label className="text-[11px] font-bold text-emerald-400 block">
                                   Правильные ответы ({lettersRangeLabel}):
                                 </label>
-                                <span className="text-[10px] text-slate-400 block">
+                                <span className="text-[10px] text-[#A9BAD4] block">
                                   Впишите цифру для каждой буквы (повторяющиеся цифры разрешены, например для True/False/Not stated).
                                 </span>
                               </div>
@@ -6079,7 +5933,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                     })
                                   );
                                 }}
-                                className="px-2.5 py-1 bg-emerald-600/30 hover:bg-emerald-600/50 disabled:opacity-40 text-emerald-200 border border-emerald-500/40 rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all shrink-0"
+                                className="px-2.5 py-1 bg-[#173CB3] hover:bg-[#1e48cf] disabled:opacity-40 text-[#FEFEFE] rounded-lg text-[10px] font-bold flex items-center space-x-1 transition-all shrink-0"
                               >
                                 <span>+ Добавить ответ</span>
                               </button>
@@ -6091,9 +5945,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 return (
                                   <div
                                     key={letter}
-                                    className="p-2 rounded-xl bg-black/40 border border-slate-700 flex items-center space-x-1.5"
+                                    className="p-2 rounded-xl bg-[#031633] border border-[#FEFEFE]/15 flex items-center space-x-1.5"
                                   >
-                                    <span className="font-black text-xs text-emerald-400">
+                                    <span className="font-black text-xs text-[#F3C3CF]">
                                       {letter} =
                                     </span>
                                     <input
@@ -6119,9 +5973,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                         );
                                       }}
                                       placeholder="—"
-                                      className={`w-9 h-8 text-center rounded-lg text-xs font-black border focus:outline-none focus:border-emerald-400 ${
-                                        isDarkMode ? 'bg-[#1e2c3a] border-slate-600 text-emerald-300' : 'bg-white border-slate-300 text-emerald-700'
-                                      }`}
+                                      className="w-9 h-8 text-center rounded-lg text-xs font-black border focus:outline-none focus:border-[#F3C3CF] bg-[#031633] border-[#FEFEFE]/15 text-emerald-300"
                                     />
                                     {letters.length > 1 && (
                                       <button
@@ -6163,12 +6015,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     })()}
 
                     {/* Media attach buttons panel */}
-                    <div className="flex items-center space-x-2 pt-1 pb-2 border-b border-slate-700/40">
+                    <div className="flex flex-wrap items-center gap-2 pt-1 pb-2 border-b border-[#FEFEFE]/10">
                       {(!task.taskImageUrls || task.taskImageUrls.length === 0) && task.taskImageUrl === undefined && (
                         <button
                           type="button"
                           onClick={() => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskImageUrls: [] } : t))}
-                          className="px-3 py-1.5 bg-purple-500/10 text-purple-400 hover:bg-purple-500/20 text-[10px] font-bold rounded-lg border border-purple-500/30 transition-all flex items-center space-x-1.5"
+                          className="px-3 py-1.5 bg-[#031633] text-[#F3C3CF] hover:bg-[#0B3063] text-[10px] font-bold rounded-lg border border-[#FEFEFE]/15 transition-all flex items-center space-x-1.5"
                         >
                           <ImageIcon className="w-3.5 h-3.5" />
                           <span>+ Фото (до 5 шт)</span>
@@ -6178,9 +6030,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         <button
                           type="button"
                           onClick={() => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskFileLink: '', taskFileName: '' } : t))}
-                          className="px-3 py-1.5 bg-indigo-500/10 text-indigo-400 hover:bg-indigo-500/20 text-[10px] font-bold rounded-lg border border-indigo-500/30 transition-all flex items-center space-x-1.5"
+                          className="px-3 py-1.5 bg-[#031633] text-[#FEFEFE] hover:bg-[#0B3063] text-[10px] font-bold rounded-lg border border-[#FEFEFE]/15 transition-all flex items-center space-x-1.5"
                         >
-                          <Paperclip className="w-3.5 h-3.5" />
+                          <Paperclip className="w-3.5 h-3.5 text-[#F3C3CF]" />
                           <span>+ Файл (Ссылка)</span>
                         </button>
                       )}
@@ -6188,9 +6040,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         <button
                           type="button"
                           onClick={() => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskAudioUrl: '' } : t))}
-                          className="px-3 py-1.5 bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 text-[10px] font-bold rounded-lg border border-sky-500/30 transition-all flex items-center space-x-1.5"
+                          className="px-3 py-1.5 bg-[#031633] text-[#FEFEFE] hover:bg-[#0B3063] text-[10px] font-bold rounded-lg border border-[#FEFEFE]/15 transition-all flex items-center space-x-1.5"
                         >
-                          <Mic className="w-3.5 h-3.5" />
+                          <Mic className="w-3.5 h-3.5 text-[#F3C3CF]" />
                           <span>+ Добавить аудио</span>
                         </button>
                       )}
@@ -6198,9 +6050,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         <button
                           type="button"
                           onClick={() => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskVideoUrl: '' } : t))}
-                          className="px-3 py-1.5 bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 text-[10px] font-bold rounded-lg border border-rose-500/30 transition-all flex items-center space-x-1.5"
+                          className="px-3 py-1.5 bg-[#031633] text-[#FEFEFE] hover:bg-[#0B3063] text-[10px] font-bold rounded-lg border border-[#FEFEFE]/15 transition-all flex items-center space-x-1.5"
                         >
-                          <Video className="w-3.5 h-3.5" />
+                          <Video className="w-3.5 h-3.5 text-[#F3C3CF]" />
                           <span>+ Добавить видео</span>
                         </button>
                       )}
@@ -6208,19 +6060,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                     {/* ORGANIZED ATTACHMENT ROWS */}
                     {(task.taskImageUrls !== undefined || task.taskImageUrl !== undefined || task.taskFileLink !== undefined || task.taskAudioUrl !== undefined || task.taskVideoUrl !== undefined) && (
-                      <div className="space-y-2.5 pt-2 border-t border-slate-700/50">
+                      <div className="space-y-2.5 pt-2 border-t border-[#FEFEFE]/10">
                         {/* БЛОК ИЗОБРАЖЕНИЙ (ДО 5 ШТ) */}
                         {task.taskImageUrls !== undefined && (
-                          <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/50 space-y-2 mb-2">
+                          <div className="p-3 rounded-xl bg-[#031633] border border-[#FEFEFE]/15 space-y-2 mb-2">
                             <div className="flex items-center justify-between">
-                              <label className="text-[10px] font-bold text-slate-300 flex items-center space-x-1.5">
-                                <ImageIcon className="w-3.5 h-3.5 text-purple-400" />
+                              <label className="text-[10px] font-bold text-[#FEFEFE] flex items-center space-x-1.5">
+                                <ImageIcon className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                 <span>Фотографии к заданию (Макс. 5)</span>
                               </label>
                               <button
                                 type="button"
                                 onClick={() => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskImageUrls: undefined } : t))}
-                                className="text-slate-400 hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-500/10"
+                                className="text-[#A9BAD4] hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-500/10"
                               >
                                 <X className="w-4 h-4" />
                               </button>
@@ -6228,7 +6080,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             
                             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
                               {task.taskImageUrls.map((url, imgIdx) => (
-                                <div key={imgIdx} className="relative aspect-square rounded-xl overflow-hidden border border-slate-700 bg-black/40 group">
+                                <div key={imgIdx} className="relative aspect-square rounded-xl overflow-hidden border border-[#FEFEFE]/15 bg-[#082752] group">
                                   <img src={url} alt={`Upload ${imgIdx + 1}`} className="w-full h-full object-cover" />
                                   <button
                                     type="button"
@@ -6245,7 +6097,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 </div>
                               ))}
                               {task.taskImageUrls.length < 5 && (
-                                <label className="cursor-pointer aspect-square rounded-xl border-2 border-dashed border-slate-600 hover:border-purple-500 flex flex-col items-center justify-center text-slate-500 hover:text-purple-400 transition-colors bg-black/20">
+                                <label className="cursor-pointer aspect-square rounded-xl border-2 border-dashed border-[#FEFEFE]/25 hover:border-[#F3C3CF] flex flex-col items-center justify-center text-[#A9BAD4] hover:text-[#F3C3CF] transition-colors bg-[#082752]">
                                   <Plus className="w-6 h-6 mb-1" />
                                   <span className="text-[9px] font-bold">С ПК</span>
                                   <input
@@ -6276,16 +6128,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                         {/* БЛОК ПРИКРЕПЛЕНИЯ ФАЙЛА */}
                         {task.taskFileLink !== undefined && (
-                          <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/50 space-y-2 mb-2">
+                          <div className="p-3 rounded-xl bg-[#031633] border border-[#FEFEFE]/15 space-y-2 mb-2">
                             <div className="flex items-center justify-between">
-                              <label className="text-[10px] font-bold text-slate-300 flex items-center space-x-1.5">
-                                <Paperclip className="w-3.5 h-3.5 text-indigo-400" />
+                              <label className="text-[10px] font-bold text-[#FEFEFE] flex items-center space-x-1.5">
+                                <Paperclip className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                 <span>Прикрепленный файл к заданию (PDF, Doc)</span>
                               </label>
                               <button
                                 type="button"
                                 onClick={() => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskFileLink: undefined, taskFileName: undefined } : t))}
-                                className="text-slate-400 hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-500/10"
+                                className="text-[#A9BAD4] hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-500/10"
                               >
                                 <X className="w-4 h-4" />
                               </button>
@@ -6296,7 +6148,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 value={task.taskFileName || ''}
                                 onChange={(e) => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskFileName: e.target.value } : t))}
                                 placeholder="Название (напр. Таблица.pdf)"
-                                className={`w-full p-2.5 rounded-xl text-xs border ${isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'}`}
+                                className="w-full p-2.5 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                               />
                               <div className="flex gap-2">
                                 <input
@@ -6304,9 +6156,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   value={task.taskFileLink || ''}
                                   onChange={(e) => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskFileLink: e.target.value } : t))}
                                   placeholder="Ссылка на файл (Google Диск / Telegram)"
-                                  className={`flex-1 p-2.5 rounded-xl text-xs border ${isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'}`}
+                                  className="flex-1 p-2.5 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                                 />
-                                <label className="cursor-pointer px-3 py-2.5 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 font-bold text-xs rounded-xl border border-indigo-500/30 transition-all flex items-center space-x-1 shrink-0">
+                                <label className="cursor-pointer px-3 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-bold text-xs rounded-xl transition-all flex items-center space-x-1 shrink-0">
                                   <UploadCloud className="w-4 h-4" />
                                   <span className="hidden sm:inline">С ПК</span>
                                   <input
@@ -6337,10 +6189,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                         {/* ROW 2: AUDIO / VOICE ATTACHMENT + RECORD BUTTON */}
                         {task.taskAudioUrl !== undefined && (
-                          <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/25 space-y-2">
+                          <div className="p-3 rounded-xl bg-[#031633] border border-[#173CB3]/50 space-y-2">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs font-bold text-sky-300 flex items-center space-x-1.5">
-                                <Mic className="w-3.5 h-3.5 text-sky-400" />
+                              <span className="text-xs font-bold text-[#F3C3CF] flex items-center space-x-1.5">
+                                <Mic className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                 <span>🎙 Голосовое от преподавателя (условие задачи)</span>
                               </span>
                               <button
@@ -6355,8 +6207,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             </div>
 
                             {(task.block === 'speaking' || task.taskType === 'speaking') && (
-                              <div className="p-2 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-200 text-[11px] flex items-center space-x-2">
-                                <Sparkles className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                              <div className="p-2 rounded-lg bg-[#173CB3]/25 border border-[#173CB3]/50 text-[#FEFEFE] text-[11px] flex items-center space-x-2">
+                                <Sparkles className="w-3.5 h-3.5 text-[#F3C3CF] shrink-0" />
                                 <span><b>Режим «Говорение (аудио)»:</b> ученик сдает <u>только голосовой ответ</u>. Если голосовое условие от учителя не требуется, вы можете удалить его кнопкой выше.</span>
                               </div>
                             )}
@@ -6372,11 +6224,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                   );
                                 }}
                                 placeholder="Ссылка на аудио файл..."
-                                className={`flex-1 min-w-[160px] p-2 rounded-xl text-xs border ${
-                                  isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'
-                                }`}
+                                className="flex-1 min-w-[160px] p-2 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                               />
-                              <label className="cursor-pointer px-3 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow-sm shrink-0 flex items-center space-x-1">
+                              <label className="cursor-pointer px-3 py-2 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-bold text-xs rounded-xl shadow-sm shrink-0 flex items-center space-x-1">
                                 <Paperclip className="w-3.5 h-3.5" />
                                 <span>Загрузить аудио / Telegram</span>
                                 <input
@@ -6415,7 +6265,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => startTeacherRecording(idx)}
-                                  className="px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl flex items-center space-x-1 shadow-sm shrink-0"
+                                  className="px-3 py-2 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-xs rounded-xl flex items-center space-x-1 shadow-sm shrink-0"
                                 >
                                   <Mic className="w-3.5 h-3.5" />
                                   <span>{task.taskAudioUrl ? '🎙 Перезаписать голосовое' : '🎙 Записать голосовое'}</span>
@@ -6423,9 +6273,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               )}
                             </div>
                             {Boolean(task.taskAudioUrl && task.taskAudioUrl.trim()) && (
-                              <div className="pt-1 bg-black/30 p-2 rounded-xl border border-sky-500/20 space-y-1">
-                                <span className="text-[10px] text-sky-400 font-semibold block">Прослушать условие задачи:</span>
-                                <audio controls src={task.taskAudioUrl} className="w-full h-8" />
+                              <div className="pt-1 bg-[#082752] p-2 rounded-xl border border-[#FEFEFE]/10 space-y-1">
+                                <span className="text-[10px] text-[#F3C3CF] font-semibold block">Прослушать условие задачи:</span>
+                                <audio controls src={task.taskAudioUrl} className="w-full h-8 accent-[#F3C3CF]" />
                               </div>
                             )}
                           </div>
@@ -6433,16 +6283,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                         {/* ROW 3: SHORT VIDEO ATTACHMENT */}
                         {task.taskVideoUrl !== undefined && (
-                          <div className="p-3 rounded-xl bg-slate-800/50 border border-slate-700/50 space-y-2 mb-2">
+                          <div className="p-3 rounded-xl bg-[#031633] border border-[#FEFEFE]/15 space-y-2 mb-2">
                             <div className="flex items-center justify-between">
-                              <label className="text-[10px] font-bold text-slate-300 flex items-center space-x-1.5">
-                                <Video className="w-3.5 h-3.5 text-rose-400" />
+                              <label className="text-[10px] font-bold text-[#FEFEFE] flex items-center space-x-1.5">
+                                <Video className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                 <span>Строка 3: Короткое видео (MP4 / Reels)</span>
                               </label>
                               <button
                                 type="button"
                                 onClick={() => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskVideoUrl: undefined } : t))}
-                                className="text-slate-400 hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-500/10"
+                                className="text-[#A9BAD4] hover:text-rose-400 transition-colors p-1 rounded-lg hover:bg-rose-500/10"
                               >
                                 <X className="w-4 h-4" />
                               </button>
@@ -6454,9 +6304,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 value={task.taskVideoUrl || ''}
                                 onChange={(e) => setHwTasks(prev => prev.map((t, i) => i === idx ? { ...t, taskVideoUrl: e.target.value } : t))}
                                 placeholder="Прямая ссылка или выберите файл..."
-                                className={`flex-1 p-2.5 rounded-xl text-xs border ${isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'}`}
+                                className="flex-1 p-2.5 rounded-xl text-xs border bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                               />
-                              <label className="cursor-pointer px-3 py-2.5 bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 font-bold text-xs rounded-xl border border-rose-500/30 transition-all flex items-center space-x-1 shrink-0">
+                              <label className="cursor-pointer px-3 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-bold text-xs rounded-xl transition-all flex items-center space-x-1 shrink-0">
                                 <UploadCloud className="w-4 h-4" />
                                 <span className="hidden sm:inline">С ПК</span>
                                 <input
@@ -6479,7 +6329,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               </label>
                             </div>
                             {Boolean(task.taskVideoUrl && task.taskVideoUrl.trim()) && (
-                              <div className="mt-2 rounded-xl overflow-hidden bg-black flex justify-center border border-slate-700/50 max-h-48">
+                              <div className="mt-2 rounded-xl overflow-hidden bg-[#031633] flex justify-center border border-[#FEFEFE]/15 max-h-48">
                                 <video
                                   src={task.taskVideoUrl}
                                   autoPlay
@@ -6505,7 +6355,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               <button
                 type="button"
                 onClick={handleAddTask}
-                className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-purple-300 font-bold text-xs rounded-xl border border-purple-500/30 flex items-center justify-center space-x-2 transition-all"
+                className="w-full py-2.5 bg-[#031633] hover:bg-[#0B3063] text-[#F3C3CF] font-bold text-xs rounded-xl border border-[#FEFEFE]/15 flex items-center justify-center space-x-2 transition-all"
               >
                 <PlusCircle className="w-4 h-4" />
                 <span>+ Добавить еще задание в этот ДЗ</span>
@@ -6513,7 +6363,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
               <button
                 type="submit"
-                className="w-full py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-xl shadow-purple-600/25 transition-all flex items-center justify-center space-x-2"
+                className="w-full py-3.5 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-xs rounded-xl shadow-xl transition-all flex items-center justify-center space-x-2"
               >
                 <Send className="w-4 h-4" />
                 <span>{editingHomeworkId ? 'Сохранить изменения в ДЗ' : 'Опубликовать ДЗ и оповестить учеников'}</span>
@@ -6522,9 +6372,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
           </form>
 
           {/* LIST OF PUBLISHED HOMEWORKS WITH EDIT AND DELETE BUTTONS AND MONTH FILTER */}
-          <div className="pt-4 border-t border-slate-700/50 space-y-3">
+          <div className="pt-4 border-t border-[rgba(254,254,254,0.10)] space-y-3">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h4 className="font-bold text-xs text-purple-300 flex items-center space-x-2">
+              <h4 className="font-semibold text-sm text-[#F3C3CF] flex items-center space-x-2">
                 <BookOpen className="w-4 h-4" />
                 <span>Опубликованные задания ({activeHomeworks.filter(h => selectedPublishedMonth === 'all' || (h.month || getCurrentMonthLabel()) === selectedPublishedMonth).length}):</span>
               </h4>
@@ -6550,10 +6400,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     key={m.id}
                     type="button"
                     onClick={() => setSelectedPublishedMonth(m.id)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap ${
                       selectedPublishedMonth === m.id
-                        ? 'bg-purple-600 text-white shadow-sm'
-                        : 'bg-slate-800 text-slate-400 hover:text-white border border-slate-700'
+                        ? 'bg-[#F3C3CF] text-[#042045] shadow-sm'
+                        : 'bg-[rgba(254,254,254,0.05)] text-[#A9BAD4] hover:text-[#FEFEFE] border border-[rgba(254,254,254,0.10)]'
                     }`}
                   >
                     {m.label}
@@ -6568,13 +6418,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 .map((hw) => (
                 <div
                   key={hw.id}
-                  className={`p-3.5 rounded-2xl border space-y-2 flex flex-col justify-between ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700' : 'bg-slate-50 border-slate-200'
-                  }`}
+                  className="p-3.5 rounded-2xl border space-y-2 flex flex-col justify-between bg-[#031633] border-[#FEFEFE]/15 hover:border-[#FEFEFE]/25 transition-colors"
                 >
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#173CB3]/40 text-[#F3C3CF] border border-[#173CB3]/60">
                         {hw.block === 'speaking'
                           ? '🗣 Говорение'
                           : hw.block === 'writing'
@@ -6585,16 +6433,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           ? '🎧 Аудирование'
                           : '📖 Чтение'}
                       </span>
-                      <span className="text-[10px] text-slate-400">{hw.month || getCurrentMonthLabel()} | {hw.deadline}</span>
+                      <span className="text-[10px] text-[#A9BAD4]">{hw.month || getCurrentMonthLabel()} | {hw.deadline}</span>
                     </div>
-                    <h5 className="font-bold text-xs text-white leading-tight">{hw.title}</h5>
-                    <p className="text-[11px] text-slate-400 line-clamp-2">{hw.description}</p>
-                    <p className="text-[10px] text-sky-400 font-mono">
+                    <h5 className="font-bold text-xs text-[#FEFEFE] leading-tight">{hw.title}</h5>
+                    <p className="text-[11px] text-[#A9BAD4] line-clamp-2">{hw.description}</p>
+                    <p className="text-[10px] text-[#F3C3CF] font-mono">
                       {hw.tasks?.length || 1} заданий | Макс. {hw.maxPoints} баллов
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-700/50">
+                  <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-[#FEFEFE]/10">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -6602,9 +6450,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         e.stopPropagation();
                         handleStartEditHomework(hw);
                       }}
-                      className="py-2 bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 font-bold text-xs rounded-xl border border-purple-500/40 transition-all flex items-center justify-center space-x-1"
+                      className="py-2 bg-[#173CB3]/30 hover:bg-[#173CB3]/50 text-[#FEFEFE] font-bold text-xs rounded-xl border border-[#173CB3]/60 transition-all flex items-center justify-center space-x-1"
                     >
-                      <FileText className="w-3.5 h-3.5" />
+                      <FileText className="w-3.5 h-3.5 text-[#F3C3CF]" />
                       <span>✏️ Изменить</span>
                     </button>
                     <button
@@ -6628,9 +6476,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
         <div className="space-y-4">
           {/* Toast Notification when student added */}
           {addStudentToast && (
-            <div className="p-4 rounded-2xl bg-emerald-500 text-white shadow-xl flex items-center justify-between animate-in slide-in-from-top duration-300">
+            <div className="p-4 rounded-2xl bg-emerald-600/90 border border-emerald-400/40 text-[#FEFEFE] shadow-xl flex items-center justify-between animate-in slide-in-from-top duration-300">
               <div className="flex items-center space-x-3">
-                <CheckCircle2 className="w-6 h-6 shrink-0 text-white" />
+                <CheckCircle2 className="w-6 h-6 shrink-0 text-[#FEFEFE]" />
                 <div>
                   <h4 className="font-bold text-sm">Ученик успешно добавлен!</h4>
                   <p className="text-xs opacity-90">{addStudentToast}</p>
@@ -6640,23 +6488,21 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
           )}
 
           {/* Add Student Card */}
-          <div className={`p-4 rounded-2xl border space-y-3 ${
-            isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-          }`}>
-            <div className="flex items-center space-x-2 border-b border-slate-700/50 pb-2.5">
-              <div className="w-8 h-8 rounded-lg bg-sky-500/20 text-sky-400 flex items-center justify-center">
+          <div className="p-6 rounded-2xl border space-y-4 bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)]">
+            <div className="flex items-center space-x-2.5 border-b border-[rgba(254,254,254,0.10)] pb-3">
+              <div className="w-8 h-8 rounded-lg bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] border border-[rgba(243,195,207,0.28)] flex items-center justify-center">
                 <UserPlus className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-bold text-sm">Создать аккаунт ученика (Логин)</h3>
-                <p className="text-[11px] text-slate-400">Задайте логин для ученика. Имя ученик выберет сам при первом входе.</p>
+                <h3 className="font-semibold text-base text-[#FEFEFE]">Создать аккаунт ученика (Логин)</h3>
+                <p className="text-[11px] text-[#A9BAD4]">Задайте логин для ученика. Имя ученик выберет сам при первом входе.</p>
               </div>
             </div>
 
             <form onSubmit={handleCreateStudentSubmit} className="space-y-3">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-400 block">
+                  <label className="text-[11px] font-semibold text-[#A9BAD4] block">
                     Логин ученика (для входа):
                   </label>
                   <input
@@ -6665,14 +6511,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={addStudentLogin}
                     onChange={(e) => setAddStudentLogin(e.target.value)}
                     placeholder="Логин"
-                    className={`w-full p-2.5 rounded-xl text-xs border ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-slate-400 block">
+                  <label className="text-[11px] font-semibold text-[#A9BAD4] block">
                     Имя ученика (необязательно):
                   </label>
                   <input
@@ -6680,16 +6524,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={addStudentName}
                     onChange={(e) => setAddStudentName(e.target.value)}
                     placeholder="Имя и Фамилия"
-                    className={`w-full p-2.5 rounded-xl text-xs border ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]"
                   />
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md flex items-center justify-center space-x-2 transition-all active:scale-[0.99]"
+                className="w-full py-2.5 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-xs rounded-xl shadow-lg shadow-[#F3C3CF]/15 flex items-center justify-center space-x-2 transition-all active:scale-[0.99]"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Создать аккаунт ученика</span>
@@ -6698,28 +6540,26 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
           </div>
 
           {/* Group Stats */}
-          <div className={`p-4 rounded-2xl border space-y-3 ${
-            isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-          }`}>
-            <h3 className="font-bold text-sm flex items-center space-x-2">
-              <BarChart3 className="w-5 h-5 text-sky-400" />
+          <div className="p-6 rounded-2xl border space-y-4 bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)]">
+            <h3 className="font-semibold text-base text-[#FEFEFE] flex items-center space-x-2">
+              <BarChart3 className="w-5 h-5 text-[#F3C3CF]" />
               <span>Статистика учеников платформы</span>
             </h3>
 
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="p-3 rounded-xl bg-black/20">
-                <span className="text-lg font-extrabold text-sky-400">{activeRegisteredStudents.length}</span>
-                <p className="text-[10px] text-slate-400">Всего учеников</p>
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div className="p-3.5 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)]">
+                <span className="text-xl font-bold tabular-nums text-[#F3C3CF]">{activeRegisteredStudents.length}</span>
+                <p className="text-[10px] text-[#A9BAD4] mt-0.5">Всего учеников</p>
               </div>
-              <div className="p-3 rounded-xl bg-black/20">
-                <span className="text-lg font-extrabold text-emerald-400">
+              <div className="p-3.5 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)]">
+                <span className="text-xl font-bold tabular-nums text-emerald-400">
                   {averageScorePercent !== null ? `${averageScorePercent}%` : '—'}
                 </span>
-                <p className="text-[10px] text-slate-400">Средний балл учеников</p>
+                <p className="text-[10px] text-[#A9BAD4] mt-0.5">Средний балл учеников</p>
               </div>
-              <div className="p-3 rounded-xl bg-black/20">
-                <span className="text-lg font-extrabold text-amber-400">{averageStreakDays} дн</span>
-                <p className="text-[10px] text-slate-400">Средний стрик</p>
+              <div className="p-3.5 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)]">
+                <span className="text-xl font-bold tabular-nums text-amber-400">{averageStreakDays} дн</span>
+                <p className="text-[10px] text-[#A9BAD4] mt-0.5">Средний стрик</p>
               </div>
             </div>
           </div>
@@ -6737,18 +6577,18 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             return (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-bold text-xs text-slate-400 uppercase">
+              <h4 className="font-bold text-xs text-[#A9BAD4] uppercase tracking-wide">
                 Зарегистрированные ученики ({filteredStudentsList.length}):
               </h4>
 
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-black/25 border border-slate-700/60 text-[11px] font-bold">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[11px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setStudentTypeFilter('all')}
-                  className={`px-2.5 py-1 rounded-lg transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap ${
                     studentTypeFilter === 'all'
-                      ? 'bg-sky-500 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#F3C3CF] text-[#042045] shadow-sm'
+                      : 'text-[#A9BAD4] hover:text-[#FEFEFE]'
                   }`}
                 >
                   Все ({activeRegisteredStudents.length})
@@ -6756,10 +6596,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 <button
                   type="button"
                   onClick={() => setStudentTypeFilter('regular')}
-                  className={`px-2.5 py-1 rounded-lg transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap ${
                     studentTypeFilter === 'regular'
-                      ? 'bg-sky-500 text-white'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#F3C3CF] text-[#042045] shadow-sm'
+                      : 'text-[#A9BAD4] hover:text-[#FEFEFE]'
                   }`}
                 >
                   Основные ({regularStudentsCount})
@@ -6767,10 +6607,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 <button
                   type="button"
                   onClick={() => setStudentTypeFilter('trial')}
-                  className={`px-2.5 py-1 rounded-lg transition-colors ${
+                  className={`px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap ${
                     studentTypeFilter === 'trial'
-                      ? 'bg-amber-500 text-slate-950'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#F3C3CF] text-[#042045] shadow-sm'
+                      : 'text-[#A9BAD4] hover:text-[#FEFEFE]'
                   }`}
                 >
                   Триал ({trialStudentsCount})
@@ -6779,7 +6619,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             </div>
 
             {filteredStudentsList.length === 0 ? (
-              <p className="text-xs text-slate-400 italic">
+              <p className="text-xs text-[#A9BAD4] italic">
                 {studentTypeFilter === 'trial'
                   ? 'Пока нет учеников, зарегистрировавшихся на 3-дневный Кемп.'
                   : 'Пока нет учеников в этой категории.'}
@@ -6805,9 +6645,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 return (
                   <div
                     key={st.id}
-                    className={`p-3.5 rounded-xl border flex items-center justify-between text-xs ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-800' : 'bg-white border-slate-200'
-                    }`}
+                    className="p-3.5 rounded-xl border flex items-center justify-between text-xs bg-[#082752] border-[#FEFEFE]/15 hover:border-[#FEFEFE]/25 transition-colors"
                   >
                     {isEditingThis ? (
                       <div className="flex-1 flex flex-wrap sm:flex-nowrap items-center gap-2 mr-2">
@@ -6816,18 +6654,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           value={editStudentNameVal}
                           onChange={(e) => setEditStudentNameVal(e.target.value)}
                           placeholder="Имя"
-                          className={`flex-1 min-w-[120px] p-1.5 rounded-lg text-xs border ${
-                            isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'
-                          }`}
+                          className="flex-1 min-w-[120px] p-1.5 rounded-lg text-xs border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                         />
                         <input
                           type="text"
                           value={editStudentLoginVal}
                           onChange={(e) => setEditStudentLoginVal(e.target.value)}
                           placeholder="Логин / ТГ"
-                          className={`flex-1 min-w-[120px] p-1.5 rounded-lg text-xs border ${
-                            isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'
-                          }`}
+                          className="flex-1 min-w-[120px] p-1.5 rounded-lg text-xs border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                         />
                         <div className="flex items-center space-x-1 bg-amber-500/10 px-2 py-1 rounded-lg border border-amber-500/20">
                           <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
@@ -6838,9 +6672,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             value={editStudentStreakVal}
                             onChange={(e) => setEditStudentStreakVal(Math.max(1, parseInt(e.target.value, 10) || 1))}
                             title="Стрик дней (активность)"
-                            className={`w-12 p-0.5 rounded text-xs font-bold text-amber-400 text-center border ${
-                              isDarkMode ? 'bg-[#1e2c3a] border-slate-700' : 'bg-white border-slate-300'
-                            }`}
+                            className="w-12 p-0.5 rounded text-xs font-bold text-amber-400 text-center border bg-[#031633] border-[#FEFEFE]/15"
                           />
                           <span className="text-[10px] text-amber-300">дн</span>
                         </div>
@@ -6864,14 +6696,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                             }
                             setEditingStudentId(null);
                           }}
-                          className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs transition-colors"
+                          className="px-2.5 py-1.5 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold rounded-lg text-xs transition-colors"
                         >
                           Сохранить
                         </button>
                         <button
                           type="button"
                           onClick={() => setEditingStudentId(null)}
-                          className="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-800 text-slate-300 rounded-lg text-xs transition-colors"
+                          className="px-2.5 py-1.5 bg-[#031633] hover:bg-[#0B3063] text-[#A9BAD4] border border-[#FEFEFE]/15 rounded-lg text-xs transition-colors"
                         >
                           Отмена
                         </button>
@@ -6880,12 +6712,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       <>
                         <div className="space-y-0.5">
                           <div className="flex flex-wrap items-center gap-1.5">
-                            <h5 className="font-bold text-sm">{st.name || 'Имя не выбрано'}</h5>
-                            <span className="text-[10px] text-sky-400 font-mono bg-sky-500/10 px-1.5 py-0.5 rounded">
+                            <h5 className="font-bold text-sm text-[#FEFEFE]">{st.name || 'Имя не выбрано'}</h5>
+                            <span className="text-[10px] text-[#F3C3CF] font-mono bg-[#173CB3]/40 border border-[#173CB3]/60 px-1.5 py-0.5 rounded">
                               {st.telegramHandle || `@${st.login}`}
                             </span>
                             {st.isTrial && (
-                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/30">
+                              <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#F3C3CF]/15 text-[#F3C3CF] border border-[#F3C3CF]/30">
                                 Кемп / Триал · {isTrialExpired(st) ? 'истёк' : formatTrialRemaining(st.trialExpiresAt)} · {(st.trialUnlockedWebinarIds || []).length}/2 ур.
                               </span>
                             )}
@@ -6897,7 +6729,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 setEditStudentLoginVal(st.login || st.telegramHandle?.replace('@', '') || '');
                                 setEditStudentStreakVal(st.streakDays || 1);
                               }}
-                              className="text-slate-400 hover:text-sky-400 p-1 transition-colors"
+                              className="text-[#A9BAD4] hover:text-[#F3C3CF] p-1 transition-colors"
                               title="Редактировать логин и стрик"
                             >
                               <Edit2 className="w-3.5 h-3.5" />
@@ -6912,14 +6744,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                                 setDiaryExplanation('');
                                 setDiarySuccessToast(null);
                               }}
-                              className="px-2 py-0.5 rounded-lg bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 border border-purple-500/30 text-[10px] font-bold flex items-center space-x-1 transition-all"
+                              className="px-2 py-0.5 rounded-lg bg-[#173CB3]/30 hover:bg-[#173CB3]/50 text-[#FEFEFE] border border-[#173CB3]/60 text-[10px] font-bold flex items-center space-x-1 transition-all"
                               title="Добавить ошибку в дневник ученика"
                             >
-                              <BookPlus className="w-3.5 h-3.5 text-purple-400" />
+                              <BookPlus className="w-3.5 h-3.5 text-[#F3C3CF]" />
                               <span>+ Ошибка</span>
                             </button>
                           </div>
-                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-slate-400">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-[#A9BAD4]">
                             <span className="inline-flex items-center space-x-1 font-bold text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
                               <Flame className="w-3 h-3 fill-amber-400" />
                               <span>{st.streakDays || 1} дн</span>
@@ -6943,10 +6775,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                         <div className="flex flex-wrap items-center justify-end gap-2">
                           <div className="text-right mr-1">
-                            <span className={`text-sm font-extrabold ${stSubs.length > 0 ? 'text-emerald-400' : 'text-slate-400'}`}>
+                            <span className={`text-sm font-bold tabular-nums ${stSubs.length > 0 ? 'text-emerald-400' : 'text-[#A9BAD4]'}`}>
                               {avgScoreDisplay}
                             </span>
-                            <p className="text-[10px] text-slate-400">
+                            <p className="text-[10px] text-[#A9BAD4]">
                               {stSubs.length > 0 ? 'Средний балл' : 'Нет оценок'}
                             </p>
                           </div>
@@ -6956,7 +6788,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               type="button"
                               disabled={convertingStudentId === st.id}
                               onClick={() => handleConvertTrialStudent(st.id)}
-                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-[10px] transition-colors flex items-center space-x-1 shadow-sm"
+                              className="px-2.5 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-600 disabled:opacity-50 text-[#FEFEFE] font-bold text-[10px] transition-colors flex items-center space-x-1 shadow-sm"
                               title="Убрать триальные ограничения и перевести на основной тариф"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
@@ -6984,16 +6816,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               setAccessModalStudent(st);
                               setSelectedAccessMonths(st.accessibleMonths || []);
                             }}
-                            className="px-2.5 py-1.5 rounded-lg bg-sky-500/10 text-sky-400 hover:bg-sky-500/20 font-bold text-[10px] border border-sky-500/30 transition-colors flex items-center space-x-1"
+                            className="px-2.5 py-1.5 rounded-lg bg-[#173CB3]/40 text-[#FEFEFE] hover:bg-[#173CB3]/60 font-bold text-[10px] border border-[#173CB3]/70 transition-colors flex items-center space-x-1"
                           >
-                            <Lock className="w-3.5 h-3.5" />
+                            <Lock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                             <span className="hidden sm:inline">Доступы</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleTriggerDeleteStudent(st.id, st.name)}
-                            className="p-1.5 text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
+                            className="p-1.5 text-[#A9BAD4] hover:text-rose-400 hover:bg-rose-500/10 rounded-lg transition-colors"
                             title="Удалить ученика (с возможностью отмены)"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -7013,44 +6845,36 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
       {/* ================= TAB: CAMP / TRIAL SETTINGS ================= */}
       {adminTab === 'camp_settings' && (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {/* Invite Link Card */}
-          <div
-            className={`p-5 rounded-2xl border space-y-3 ${
-              isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-            }`}
-          >
-            <div className="flex items-center space-x-3 border-b border-slate-700/50 pb-3">
-              <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center border border-sky-500/30">
+          <div className="p-6 rounded-2xl border space-y-4 bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)]">
+            <div className="flex items-center space-x-3 border-b border-[rgba(254,254,254,0.10)] pb-3">
+              <div className="w-10 h-10 rounded-xl bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] flex items-center justify-center border border-[rgba(243,195,207,0.28)]">
                 <Link2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-sm">Настройка Кемпа / Триала (3 дня, 2 урока)</h3>
-                <p className="text-xs text-slate-400">
+                <h3 className="font-semibold text-base text-[#FEFEFE]">Настройка Кемпа / Триала (3 дня, 2 урока)</h3>
+                <p className="text-xs text-[#A9BAD4]">
                   Отдельная ссылка для бесплатной регистрации новых учеников без сбора телефона или Telegram
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2">
+            <div className="flex flex-col sm:flex-row gap-2.5">
               <input
                 type="text"
                 readOnly
                 value={campInviteUrl}
                 onFocus={(e) => e.currentTarget.select()}
-                className={`flex-1 px-3 py-2.5 rounded-xl text-xs font-mono border ${
-                  isDarkMode
-                    ? 'bg-[#17212b] border-slate-700 text-sky-300'
-                    : 'bg-slate-50 border-slate-300 text-slate-800'
-                }`}
+                className="flex-1 px-3 py-2.5 rounded-xl text-xs font-mono border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#F3C3CF] focus:outline-none focus:border-[#F3C3CF]"
               />
               <button
                 type="button"
                 onClick={handleCopyCampLink}
                 className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center justify-center space-x-2 transition-all shrink-0 ${
                   campLinkCopied
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-sky-500 hover:bg-sky-600 text-white shadow-md'
+                    ? 'bg-emerald-600 text-[#FEFEFE]'
+                    : 'bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] shadow-lg shadow-[#F3C3CF]/15'
                 }`}
               >
                 {campLinkCopied ? <CheckCircle2 className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
@@ -7071,18 +6895,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
           />
 
           {/* Offer Editor Card */}
-          <div
-            className={`p-5 rounded-2xl border space-y-4 ${
-              isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-            }`}
-          >
-            <div className="flex items-center space-x-3 border-b border-slate-700/50 pb-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center border border-amber-500/30">
+          <div className="p-6 rounded-2xl border space-y-5 bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)]">
+            <div className="flex items-center space-x-3 border-b border-[rgba(254,254,254,0.10)] pb-3">
+              <div className="w-10 h-10 rounded-xl bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] flex items-center justify-center border border-[rgba(243,195,207,0.28)]">
                 <Sparkles className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-sm">Финальный оффер после 72 часов (или лимита 2/2)</h3>
-                <p className="text-xs text-slate-400">
+                <h3 className="font-semibold text-base text-[#FEFEFE]">Финальный оффер после 72 часов (или лимита 2/2)</h3>
+                <p className="text-xs text-[#A9BAD4]">
                   Редактируется под текущий месяц курса и сохраняется в PostgreSQL
                 </p>
               </div>
@@ -7091,7 +6911,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             <form onSubmit={handleSaveCampOffer} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-300 block">
+                  <label className="font-semibold text-[#A9BAD4] block">
                     Месяц или название потока:
                   </label>
                   <input
@@ -7100,14 +6920,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={campOfferDraft.courseMonth}
                     onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, courseMonth: e.target.value }))}
                     placeholder="Например: Майский интенсив 2026"
-                    className={`w-full p-2.5 rounded-xl border text-xs ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border text-xs bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-300 block">
+                  <label className="font-semibold text-[#A9BAD4] block">
                     Цена участия:
                   </label>
                   <input
@@ -7116,15 +6934,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={campOfferDraft.price}
                     onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, price: e.target.value }))}
                     placeholder="Например: 3 490 ₽ / мес"
-                    className={`w-full p-2.5 rounded-xl border text-xs ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border text-xs bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                   />
                 </div>
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-300 block">
+                <label className="font-semibold text-[#A9BAD4] block">
                   Заголовок экрана оффера:
                 </label>
                 <input
@@ -7133,14 +6949,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                   value={campOfferDraft.headline}
                   onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, headline: e.target.value }))}
                   placeholder="Например: Твой 3-дневный бесплатный доступ к Кемпу завершён"
-                  className={`w-full p-2.5 rounded-xl border text-xs ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full p-2.5 rounded-xl border text-xs bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-slate-300 block">
+                <label className="font-semibold text-[#A9BAD4] block">
                   Текст предложения и бонусы для участников Кемпа:
                 </label>
                 <textarea
@@ -7149,15 +6963,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                   value={campOfferDraft.description}
                   onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, description: e.target.value }))}
                   placeholder="Опишите, что входит в полный доступ и какие бонусы получает ученик..."
-                  className={`w-full p-2.5 rounded-xl border text-xs leading-relaxed resize-y ${
-                    isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full p-2.5 rounded-xl border text-xs leading-relaxed resize-y bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-300 block">
+                  <label className="font-semibold text-[#A9BAD4] block">
                     Текст на кнопке:
                   </label>
                   <input
@@ -7166,14 +6978,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={campOfferDraft.buttonText}
                     onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, buttonText: e.target.value }))}
                     placeholder="Например: Открыть полный доступ"
-                    className={`w-full p-2.5 rounded-xl border text-xs ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border text-xs bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className={`font-semibold block ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
+                  <label className="font-semibold block text-[#A9BAD4]">
                     Ссылка на оплату или в Telegram (https:// или tg://):
                   </label>
                   <input
@@ -7182,25 +6992,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={campOfferDraft.buttonUrl}
                     onChange={(e) => setCampOfferDraft((prev) => ({ ...prev, buttonUrl: e.target.value }))}
                     placeholder="https://t.me/angelina_ege"
-                    className={`w-full p-2.5 rounded-xl border text-xs font-mono ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border text-xs font-mono bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                   />
                 </div>
               </div>
 
               {/* Расписание на будущий месяц (загрузка фото через POST /api/upload) */}
-              <div
-                className={`p-4 rounded-2xl border space-y-3 ${
-                  isDarkMode ? 'bg-[#17212b] border-slate-700/80' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
+              <div className="p-4 rounded-2xl border space-y-3 bg-[#031633] border-[#FEFEFE]/15">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className={`font-bold text-xs ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                    <h4 className="font-bold text-xs text-[#FEFEFE]">
                       Расписание на будущий месяц
                     </h4>
-                    <p className={`text-[11px] ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                    <p className="text-[11px] text-[#A9BAD4]">
                       Картинка с расписанием отобразится ученику в карточке рядом с составом курса и откроется на весь экран по клику
                     </p>
                   </div>
@@ -7216,11 +7020,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
                 {campOfferDraft.scheduleImageUrl ? (
                   <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3.5">
-                    <div
-                      className={`w-full sm:w-44 h-28 rounded-xl border overflow-hidden flex items-center justify-center shrink-0 ${
-                        isDarkMode ? 'bg-[#0f1721] border-slate-700' : 'bg-white border-slate-200'
-                      }`}
-                    >
+                    <div className="w-full sm:w-44 h-28 rounded-xl border overflow-hidden flex items-center justify-center shrink-0 bg-[#031633] border-[#FEFEFE]/15">
                       <img
                         src={campOfferDraft.scheduleImageUrl}
                         alt="Мини-превью расписания"
@@ -7233,24 +7033,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                         type="button"
                         disabled={scheduleUploadState === 'uploading'}
                         onClick={() => scheduleFileInputRef.current?.click()}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors disabled:opacity-50 ${
-                          isDarkMode
-                            ? 'bg-[#1e2c3a] border-slate-600 hover:border-sky-400 text-slate-200'
-                            : 'bg-white border-slate-300 hover:border-sky-500 text-slate-800'
-                        }`}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors disabled:opacity-50 bg-[#082752] border-[#FEFEFE]/20 hover:border-[#F3C3CF]/60 text-[#FEFEFE]"
                       >
-                        <UploadCloud className="w-3.5 h-3.5 text-sky-400" />
+                        <UploadCloud className="w-3.5 h-3.5 text-[#F3C3CF]" />
                         <span>{scheduleUploadState === 'uploading' ? 'Загрузка...' : 'Заменить фото'}</span>
                       </button>
                       <button
                         type="button"
                         disabled={scheduleUploadState === 'uploading'}
                         onClick={handleRemoveScheduleImage}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors disabled:opacity-50 ${
-                          isDarkMode
-                            ? 'bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20 text-rose-300'
-                            : 'bg-rose-50 border-rose-200 hover:bg-rose-100 text-rose-700'
-                        }`}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold border flex items-center gap-1.5 transition-colors disabled:opacity-50 bg-rose-500/10 border-rose-500/30 hover:bg-rose-500/20 text-rose-300"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Удалить фото</span>
@@ -7262,21 +7054,17 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     type="button"
                     disabled={scheduleUploadState === 'uploading'}
                     onClick={() => scheduleFileInputRef.current?.click()}
-                    className={`w-full py-4 px-4 rounded-xl border border-dashed flex flex-col items-center justify-center gap-1.5 transition-colors disabled:opacity-50 ${
-                      isDarkMode
-                        ? 'border-slate-600 hover:border-sky-400 bg-[#0f1721]/60 text-slate-300'
-                        : 'border-slate-300 hover:border-sky-500 bg-white text-slate-700'
-                    }`}
+                    className="w-full py-4 px-4 rounded-xl border border-dashed flex flex-col items-center justify-center gap-1.5 transition-colors disabled:opacity-50 border-[#FEFEFE]/20 hover:border-[#F3C3CF]/60 bg-[#031633]/70 text-[#FEFEFE]"
                   >
                     <div className="flex items-center gap-2 font-semibold text-xs">
-                      <ImageIcon className="w-4 h-4 text-sky-400" />
+                      <ImageIcon className="w-4 h-4 text-[#F3C3CF]" />
                       <span>
                         {scheduleUploadState === 'uploading'
                           ? 'Загружаем расписание на сервер...'
                           : 'Загрузить фото расписания (PNG, JPG, WebP)'}
                       </span>
                     </div>
-                    <span className={`text-[11px] ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>
+                    <span className="text-[11px] text-[#A9BAD4]">
                       Файл загружается через сервер и сразу сохраняется в базе
                     </span>
                   </button>
@@ -7290,17 +7078,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               </div>
 
               {/* Конструктор списка «Что внутри курса» */}
-              <div
-                className={`p-4 rounded-2xl border space-y-3 ${
-                  isDarkMode ? 'bg-[#17212b] border-slate-700/80' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
+              <div className="p-4 rounded-2xl border space-y-3 bg-[#031633] border-[#FEFEFE]/15">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className={`font-bold text-xs ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+                    <h4 className="font-bold text-xs text-[#FEFEFE]">
                       Что внутри курса (список преимуществ)
                     </h4>
-                    <p className={`text-[11px] ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                    <p className="text-[11px] text-[#A9BAD4]">
                       У каждого пункта задаётся заголовок и пояснение для ученика
                     </p>
                   </div>
@@ -7309,11 +7093,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       <button
                         type="button"
                         onClick={handleResetDefaultCampFeatures}
-                        className={`px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors ${
-                          isDarkMode
-                            ? 'bg-[#1e2c3a] border-slate-600 hover:border-slate-500 text-slate-300'
-                            : 'bg-white border-slate-300 hover:bg-slate-100 text-slate-700'
-                        }`}
+                        className="px-3 py-1.5 rounded-xl text-[11px] font-semibold border transition-colors bg-[#082752] border-[#FEFEFE]/20 hover:border-[#FEFEFE]/40 text-[#FEFEFE]"
                       >
                         Вернуть базовые пункты
                       </button>
@@ -7321,9 +7101,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     <button
                       type="button"
                       onClick={handleAddCampFeature}
-                      className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 font-bold text-xs flex items-center gap-1.5 transition-colors"
+                      className="px-3 py-1.5 rounded-xl bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
                     >
-                      <Plus className="w-3.5 h-3.5" />
+                      <Plus className="w-3.5 h-3.5 text-[#F3C3CF]" />
                       <span>Добавить пункт</span>
                     </button>
                   </div>
@@ -7333,15 +7113,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                   {(campOfferDraft.features || []).map((feat, idx) => (
                     <div
                       key={feat.id}
-                      className={`p-3 rounded-xl border flex items-start gap-2.5 ${
-                        isDarkMode ? 'bg-[#0f1721] border-slate-700/80' : 'bg-white border-slate-200'
-                      }`}
+                      className="p-3 rounded-xl border flex items-start gap-2.5 bg-[#031633] border-[#FEFEFE]/15"
                     >
-                      <span
-                        className={`w-6 h-6 rounded-lg text-[11px] font-bold flex items-center justify-center shrink-0 mt-1 tabular-nums ${
-                          isDarkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
+                      <span className="w-6 h-6 rounded-lg text-[11px] font-bold flex items-center justify-center shrink-0 mt-1 tabular-nums bg-[#173CB3]/40 text-[#F3C3CF] border border-[#173CB3]/60">
                         {idx + 1}
                       </span>
                       <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -7350,33 +7124,21 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           value={feat.title}
                           onChange={(e) => handleUpdateCampFeature(feat.id, 'title', e.target.value)}
                           placeholder="Заголовок пункта (напр.: Мини-группы 5–6 человек)"
-                          className={`w-full p-2 rounded-lg border text-xs font-semibold ${
-                            isDarkMode
-                              ? 'bg-[#17212b] border-slate-700 text-white placeholder:text-slate-500'
-                              : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
-                          }`}
+                          className="w-full p-2 rounded-lg border text-xs font-semibold bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder:text-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                         />
                         <input
                           type="text"
                           value={feat.description}
                           onChange={(e) => handleUpdateCampFeature(feat.id, 'description', e.target.value)}
                           placeholder="Описание (напр.: Живые вебинары с Ангелиной и поддержка в чате)"
-                          className={`w-full p-2 rounded-lg border text-xs ${
-                            isDarkMode
-                              ? 'bg-[#17212b] border-slate-700 text-slate-200 placeholder:text-slate-500'
-                              : 'bg-slate-50 border-slate-300 text-slate-800 placeholder:text-slate-400'
-                          }`}
+                          className="w-full p-2 rounded-lg border text-xs bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder:text-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                         />
                       </div>
                       <button
                         type="button"
                         onClick={() => handleDeleteCampFeature(feat.id)}
                         aria-label={`Удалить пункт ${idx + 1}`}
-                        className={`p-2 rounded-lg transition-colors shrink-0 ${
-                          isDarkMode
-                            ? 'text-slate-400 hover:text-rose-400 hover:bg-rose-500/10'
-                            : 'text-slate-500 hover:text-rose-600 hover:bg-rose-50'
-                        }`}
+                        className="p-2 rounded-lg transition-colors shrink-0 text-[#A9BAD4] hover:text-rose-400 hover:bg-rose-500/10"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -7401,7 +7163,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               <button
                 type="submit"
                 disabled={campSaveState === 'saving' || scheduleUploadState === 'uploading'}
-                className="w-full py-3 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 disabled:opacity-60 text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center space-x-2 transition-all"
+                className="w-full py-3 bg-[#F3C3CF] hover:bg-[#eab2c0] disabled:opacity-60 text-[#042045] font-bold text-xs rounded-xl shadow-lg shadow-[#F3C3CF]/15 flex items-center justify-center space-x-2 transition-all"
               >
                 <CheckCircle className="w-4 h-4" />
                 <span>{campSaveState === 'saving' ? 'Сохраняем...' : 'Сохранить настройки Кемпа'}</span>
@@ -7415,9 +7177,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
       {adminTab === 'settings' && (
         <div className="space-y-4">
           {pinChangeToast && (
-            <div className="p-4 rounded-2xl bg-emerald-500 text-white shadow-xl flex items-center justify-between animate-in slide-in-from-top duration-300">
+            <div className="p-4 rounded-2xl bg-emerald-600/90 border border-emerald-400/40 text-[#FEFEFE] shadow-xl flex items-center justify-between animate-in slide-in-from-top duration-300">
               <div className="flex items-center space-x-3">
-                <CheckCircle2 className="w-6 h-6 shrink-0 text-white" />
+                <CheckCircle2 className="w-6 h-6 shrink-0 text-[#FEFEFE]" />
                 <div>
                   <h4 className="font-bold text-sm">Новый PIN-код успешно сохранен!</h4>
                   <p className="text-xs opacity-90">Используйте ваш новый PIN («{pinChangeToast}») при следующем входе в админ-панель.</p>
@@ -7426,47 +7188,41 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             </div>
           )}
 
-          <div className={`p-5 rounded-2xl border space-y-4 ${
-            isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-          }`}>
-            <div className="flex items-center space-x-3 border-b border-slate-700/50 pb-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-400 flex items-center justify-center border border-purple-500/30">
+          <div className="p-6 rounded-2xl border space-y-4 bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)]">
+            <div className="flex items-center space-x-3 border-b border-[rgba(254,254,254,0.10)] pb-3">
+              <div className="w-10 h-10 rounded-xl bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] flex items-center justify-center border border-[rgba(243,195,207,0.28)]">
                 <KeyRound className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-sm">Безопасность и пароль админа</h3>
-                <p className="text-xs text-slate-400">Настройка PIN-кода для входа преподавателя Ангелины</p>
+                <h3 className="font-semibold text-base text-[#FEFEFE]">Безопасность и пароль админа</h3>
+                <p className="text-xs text-[#A9BAD4]">Настройка PIN-кода для входа преподавателя Ангелины</p>
               </div>
             </div>
 
             <form onSubmit={handleSaveNewPin} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300 block">
+                <label className="text-xs font-semibold text-[#A9BAD4] block">
                   Новый PIN-код (или пароль) для админки:
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#A9BAD4] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     required
                     value={newPinInput}
                     onChange={(e) => setNewPinInput(e.target.value)}
                     placeholder="Например: 2026, angelina или 5555"
-                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-xs font-mono tracking-widest border ${
-                      isDarkMode
-                        ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
-                        : 'bg-slate-50 border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl text-xs font-mono tracking-widest border bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                   />
                 </div>
-                <p className="text-[11px] text-slate-400 pt-0.5">
+                <p className="text-[11px] text-[#A9BAD4] pt-0.5">
                   Вы можете ввести любые цифры или буквы. Новый PIN-код мгновенно сохранится в браузере.
                 </p>
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-purple-600/20 transition-all flex items-center justify-center space-x-2"
+                className="w-full py-3 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-xs rounded-xl shadow-lg shadow-[#F3C3CF]/15 transition-all flex items-center justify-center space-x-2"
               >
                 <CheckCircle className="w-4 h-4" />
                 <span>Сохранить новый PIN-код</span>
@@ -7483,23 +7239,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 setShowDbTools(next);
                 if (next) handleLoadDbStatus();
               }}
-              className="text-[11px] text-slate-500 hover:text-slate-300 transition-colors underline underline-offset-4 mx-auto block"
+              className="text-[11px] text-[#A9BAD4]/70 hover:text-[#FEFEFE] transition-colors underline underline-offset-4 mx-auto block"
             >
               {showDbTools ? 'Скрыть сервисные настройки БД' : 'Сервисные настройки базы данных'}
             </button>
 
             {showDbTools && (
-              <div
-                className={`mt-3 p-4 rounded-2xl border space-y-3 ${
-                  isDarkMode ? 'bg-[#17212b] border-slate-800' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
+              <div className="mt-3 p-4 rounded-2xl border space-y-3 bg-[#082752] border-[#FEFEFE]/15">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-200">
+                    <h4 className="text-xs font-bold text-[#FEFEFE]">
                       PostgreSQL (Railway) — резервный перенос из Firebase
                     </h4>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-[#A9BAD4]">
                       Только чтение из Firestore и безопасное копирование в PostgreSQL без удаления старых данных.
                     </p>
                   </div>
@@ -7519,10 +7271,10 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     {Object.entries(dbStatus.counts).map(([tbl, cnt]) => (
                       <div
                         key={tbl}
-                        className="p-2 rounded-xl bg-black/30 border border-slate-700/60 flex items-center justify-between"
+                        className="p-2 rounded-xl bg-[#031633] border border-[#FEFEFE]/15 flex items-center justify-between"
                       >
-                        <span className="text-slate-400 font-mono">{tbl}</span>
-                        <span className="font-bold text-slate-100">{cnt}</span>
+                        <span className="text-[#A9BAD4] font-mono">{tbl}</span>
+                        <span className="font-bold text-[#FEFEFE]">{cnt}</span>
                       </div>
                     ))}
                   </div>
@@ -7532,9 +7284,9 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                   type="button"
                   disabled={isMigrating}
                   onClick={handleManualMigration}
-                  className="w-full py-2.5 px-4 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center space-x-2"
+                  className="w-full py-2.5 px-4 bg-[#173CB3] hover:bg-[#1e48cf] disabled:opacity-50 text-[#FEFEFE] font-bold text-xs rounded-xl transition-all flex items-center justify-center space-x-2"
                 >
-                  <RotateCcw className={`w-3.5 h-3.5 ${isMigrating ? 'animate-spin' : ''}`} />
+                  <RotateCcw className={`w-3.5 h-3.5 text-[#F3C3CF] ${isMigrating ? 'animate-spin' : ''}`} />
                   <span>{isMigrating ? 'Выполняется перенос из Firebase...' : 'Перенести данные из Firebase'}</span>
                 </button>
 
@@ -7569,7 +7321,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           return (
                             <div
                               key={tbl}
-                              className="px-2 py-1 rounded-lg bg-black/30 flex items-center justify-between"
+                              className="px-2 py-1 rounded-lg bg-[#031633] flex items-center justify-between"
                             >
                               <span>{tbl}</span>
                               <span>
@@ -7591,22 +7343,16 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
       {/* CUSTOM DELETE CONFIRMATION MODAL */}
       {deleteConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div
-            className={`w-full max-w-sm rounded-2xl p-6 shadow-2xl border transition-all ${
-              isDarkMode
-                ? 'bg-slate-900 border-slate-800 text-white'
-                : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
+        <div className="fixed inset-0 z-50 bg-[#021229]/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-2xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)] border transition-all bg-[#082752] border-[rgba(254,254,254,0.12)] text-[#FEFEFE]">
             <div className="flex items-center space-x-3 mb-4">
-              <div className="w-10 h-10 rounded-full bg-rose-500/20 text-rose-500 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-full bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
                 <AlertCircle className="w-6 h-6" />
               </div>
-              <h3 className="font-bold text-base">Подтверждение удаления</h3>
+              <h3 className="font-semibold text-base">Подтверждение удаления</h3>
             </div>
             
-            <p className="text-sm opacity-80 mb-6 leading-relaxed">
+            <p className="text-sm text-[#A9BAD4] mb-6 leading-relaxed">
               {deleteConfirm.title}
             </p>
 
@@ -7614,18 +7360,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               <button
                 type="button"
                 onClick={() => setDeleteConfirm(null)}
-                className={`px-4 py-2.5 rounded-xl font-medium text-xs transition-colors ${
-                  isDarkMode
-                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                }`}
+                className="px-4 py-2.5 rounded-xl font-medium text-xs transition-colors bg-[#031633] hover:bg-[#0B3063] text-[#A9BAD4] hover:text-[#FEFEFE] border border-[rgba(254,254,254,0.14)]"
               >
                 Отмена
               </button>
               <button
                 type="button"
                 onClick={deleteConfirm.onConfirm}
-                className="px-4 py-2.5 rounded-xl font-bold text-xs bg-rose-600 hover:bg-rose-700 text-white shadow-lg transition-all active:scale-95"
+                className="px-4 py-2.5 rounded-xl font-bold text-xs bg-rose-600 hover:bg-rose-700 text-[#FEFEFE] shadow-lg transition-all active:scale-95"
               >
                 Удалить
               </button>
@@ -7636,14 +7378,14 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
       {/* ACCESS MANAGEMENT MODAL */}
       {accessModalStudent && (
-        <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className={`w-full max-w-sm rounded-2xl p-5 shadow-2xl border ${isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
-            <div className="flex items-center justify-between border-b border-slate-700/50 pb-3 mb-3">
+        <div className="fixed inset-0 z-[60] bg-[#021229]/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-sm rounded-2xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)] border bg-[#082752] border-[rgba(254,254,254,0.12)] text-[#FEFEFE]">
+            <div className="flex items-center justify-between border-b border-[rgba(254,254,254,0.10)] pb-3 mb-3">
               <div className="flex items-center space-x-2">
-                <Lock className="w-5 h-5 text-sky-400" />
-                <h3 className="font-bold text-sm">Доступы: {accessModalStudent.name}</h3>
+                <Lock className="w-5 h-5 text-[#F3C3CF]" />
+                <h3 className="font-semibold text-base">Доступы: {accessModalStudent.name}</h3>
               </div>
-              <button onClick={() => setAccessModalStudent(null)} className="p-1.5 rounded-lg hover:bg-slate-700/50 text-slate-400 transition-colors">
+              <button onClick={() => setAccessModalStudent(null)} className="p-1.5 rounded-lg hover:bg-[#0B3063] text-[#A9BAD4] hover:text-[#FEFEFE] transition-colors">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -7651,8 +7393,8 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
               {ALL_COURSE_MONTHS.map((month) => {
                 const hasAccess = selectedAccessMonths.includes(month);
                 return (
-                  <label key={month} className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${hasAccess ? 'bg-sky-500/20 border-sky-500/50' : 'bg-black/20 border-slate-700 hover:bg-black/30'}`}>
-                    <span className={`text-xs font-bold ${hasAccess ? 'text-sky-300' : 'text-slate-400'}`}>{month}</span>
+                  <label key={month} className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${hasAccess ? 'bg-[rgba(243,195,207,0.12)] border-[#F3C3CF]' : 'bg-[#031633] border-[rgba(254,254,254,0.12)] hover:border-[rgba(254,254,254,0.30)]'}`}>
+                    <span className={`text-xs font-bold ${hasAccess ? 'text-[#FEFEFE]' : 'text-[#A9BAD4]'}`}>{month}</span>
                     <input
                       type="checkbox"
                       checked={hasAccess}
@@ -7663,7 +7405,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           setSelectedAccessMonths(prev => prev.filter(m => m !== month));
                         }
                       }}
-                      className="w-4 h-4 accent-sky-500 rounded"
+                      className="w-4 h-4 accent-[#F3C3CF] rounded"
                     />
                   </label>
                 );
@@ -7674,7 +7416,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 if (onUpdateStudentAccess) onUpdateStudentAccess(accessModalStudent.id, selectedAccessMonths);
                 setAccessModalStudent(null);
               }}
-              className="w-full mt-4 py-3 bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs rounded-xl shadow-lg flex items-center justify-center space-x-2 transition-all"
+              className="w-full mt-4 py-3 bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-xs rounded-xl shadow-lg shadow-[#F3C3CF]/15 flex items-center justify-center space-x-2 transition-all"
             >
               <CheckCircle className="w-4 h-4" />
               <span>Сохранить доступы</span>
@@ -7685,24 +7427,24 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
       {/* TEACHER DIARY ADD ERROR MODAL */}
       {diaryModalStudent && (
-        <div className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className={`w-full max-w-md rounded-2xl p-5 shadow-2xl border space-y-4 ${isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'}`}>
-            <div className="flex items-center justify-between border-b border-slate-700/50 pb-3">
+        <div className="fixed inset-0 z-[60] bg-[#021229]/85 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="w-full max-w-md rounded-2xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)] border space-y-4 bg-[#082752] border-[rgba(254,254,254,0.12)] text-[#FEFEFE]">
+            <div className="flex items-center justify-between border-b border-[rgba(254,254,254,0.10)] pb-3">
               <div className="flex items-center space-x-2">
-                <BookPlus className="w-5 h-5 text-purple-400" />
-                <h3 className="font-bold text-sm">Добавить ошибку в дневник</h3>
+                <BookPlus className="w-5 h-5 text-[#F3C3CF]" />
+                <h3 className="font-semibold text-base">Добавить ошибку в дневник</h3>
               </div>
               <button
                 type="button"
                 onClick={() => setDiaryModalStudent(null)}
-                className="p-1.5 rounded-lg hover:bg-slate-700/50 text-slate-400 hover:text-white transition-colors"
+                className="p-1.5 rounded-lg hover:bg-[#0B3063] text-[#A9BAD4] hover:text-[#FEFEFE] transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-xs text-purple-300">
-              Ученик: <strong className="text-white font-bold">{diaryModalStudent.name}</strong> ({diaryModalStudent.telegramHandle || `@${diaryModalStudent.login}`})
+            <div className="p-2.5 rounded-xl bg-[rgba(243,195,207,0.10)] border border-[rgba(243,195,207,0.28)] text-xs text-[#A9BAD4]">
+              Ученик: <strong className="text-[#FEFEFE] font-bold">{diaryModalStudent.name}</strong> ({diaryModalStudent.telegramHandle || `@${diaryModalStudent.login}`})
             </div>
 
             {diarySuccessToast ? (
@@ -7713,13 +7455,11 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             ) : (
               <form onSubmit={handleTeacherAddDiary} className="space-y-3 text-xs">
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-300 block">Раздел:</label>
+                  <label className="font-semibold text-[#A9BAD4] block">Раздел:</label>
                   <select
                     value={diarySection}
                     onChange={(e) => setDiarySection(e.target.value)}
-                    className={`w-full p-2.5 rounded-xl border text-xs ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border text-xs bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] focus:outline-none focus:border-[#F3C3CF]/60"
                   >
                     <option value="Грамматика">Грамматика</option>
                     <option value="Произношение">Произношение</option>
@@ -7734,7 +7474,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-300 block">
+                  <label className="font-semibold text-[#A9BAD4] block">
                     Условие задачи / Контекст (необязательно):
                   </label>
                   <textarea
@@ -7742,14 +7482,12 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={diaryTaskPrompt}
                     onChange={(e) => setDiaryTaskPrompt(e.target.value)}
                     placeholder="Например: She is fond ___ classical music."
-                    className={`w-full p-2.5 rounded-xl border text-xs leading-relaxed resize-y ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border text-xs leading-relaxed resize-y bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-300 block">
+                  <label className="font-semibold text-[#A9BAD4] block">
                     Слово / фраза с ошибкой: <span className="text-rose-400">*</span>
                   </label>
                   <input
@@ -7757,15 +7495,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={diaryErrorText}
                     onChange={(e) => setDiaryErrorText(e.target.value)}
                     placeholder="Например: He don't know"
-                    className={`w-full p-2.5 rounded-xl border text-xs font-semibold ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border text-xs font-semibold bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                     required
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-300 block">
+                  <label className="font-semibold text-[#A9BAD4] block">
                     Верный ответ: <span className="text-emerald-400">*</span>
                   </label>
                   <input
@@ -7773,23 +7509,19 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                     value={diaryCorrectAnswer}
                     onChange={(e) => setDiaryCorrectAnswer(e.target.value)}
                     placeholder="Например: He doesn't know"
-                    className={`w-full p-2.5 rounded-xl border text-xs font-semibold ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border text-xs font-semibold bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                     required
                   />
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-slate-300 block">Разбор / Правило / Формула:</label>
+                  <label className="font-semibold text-[#A9BAD4] block">Разбор / Правило / Формула:</label>
                   <textarea
                     rows={3}
                     value={diaryExplanation}
                     onChange={(e) => setDiaryExplanation(e.target.value)}
                     placeholder="Пояснение правила для ученика..."
-                    className={`w-full p-2.5 rounded-xl border text-xs leading-relaxed resize-y ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full p-2.5 rounded-xl border text-xs leading-relaxed resize-y bg-[#031633] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:outline-none focus:border-[#F3C3CF]/60"
                   />
                 </div>
 
@@ -7800,13 +7532,13 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                       setDiaryModalStudent(null);
                       setDiaryTaskPrompt('');
                     }}
-                    className="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold transition-colors"
+                    className="flex-1 py-2.5 rounded-xl bg-[#031633] hover:bg-[#0B3063] text-[#A9BAD4] hover:text-[#FEFEFE] border border-[#FEFEFE]/15 font-bold transition-colors"
                   >
                     Отмена
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold transition-all shadow-md flex items-center justify-center space-x-1.5"
+                    className="flex-1 py-2.5 rounded-xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold transition-all shadow-lg shadow-[#F3C3CF]/15 flex items-center justify-center space-x-1.5"
                   >
                     <BookPlus className="w-4 h-4" />
                     <span>Добавить в дневник</span>

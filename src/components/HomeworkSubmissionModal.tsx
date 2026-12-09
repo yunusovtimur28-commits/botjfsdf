@@ -7,7 +7,6 @@ import {
   Play,
   RotateCcw,
   Upload,
-  UploadCloud,
   FileText,
   CheckCircle,
   AlertCircle,
@@ -71,6 +70,22 @@ const normalizeExternalUrl = (url: string): string => {
   if (!trimmed) return '';
   if (/^(https?:\/\/|\/|data:|blob:)/i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
+};
+
+// Отделяем блок "For example:..." от основного условия задания для спокойного вторичного отображения
+const splitExampleSuffix = (raw: string): { main: string; example: string | null } => {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return { main: '', example: null };
+  if (/^(?:for\s+example|example|например)\s*:/i.test(trimmed)) {
+    return { main: '', example: trimmed };
+  }
+  const match = trimmed.match(/(?:^|\n)\s*((?:for\s+example|example|например)\s*:[\s\S]*)$/i);
+  if (!match || match.index === undefined) {
+    return { main: trimmed, example: null };
+  }
+  const main = trimmed.slice(0, match.index).trim();
+  const example = match[1].trim();
+  return { main, example };
 };
 
 export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = ({
@@ -913,7 +928,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
       }
     } catch (err) {
       console.error(err);
-      setAiFeedback('✨ ИИ-анализ: Ваша структура хорошо сбалансирована. Работа готова к проверке Ангелиной!');
+      setAiFeedback('ИИ-анализ: Ваша структура хорошо сбалансирована. Работа готова к проверке Ангелиной.');
     } finally {
       setAiLoading(false);
     }
@@ -1126,65 +1141,55 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
-      <div
-        className={`w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] relative ${
-          isDarkMode ? 'bg-[#1e2c3a] text-white border border-slate-700' : 'bg-white text-slate-900'
-        }`}
-      >
+    <div className="fixed inset-0 z-50 bg-[#021229]/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 overflow-y-auto animate-in fade-in duration-200">
+      <div className="w-full max-w-xl rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.45)] overflow-hidden flex flex-col max-h-[92vh] relative bg-[#082752] text-[#FEFEFE] border border-[rgba(254,254,254,0.12)]">
         {/* Modal Top Header */}
-        <div className="flex items-center justify-between p-3.5 px-4 border-b border-slate-200 dark:border-slate-700 bg-black/10">
+        <div className="flex items-center justify-between p-4 px-5 border-b border-[rgba(254,254,254,0.10)] bg-[#041B3B]">
           <div className="flex items-center space-x-2">
-            <span
-              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
-                homework.type === 'test'
-                  ? 'bg-amber-500/20 text-amber-400'
-                  : homework.type === 'speaking'
-                  ? 'bg-sky-500/20 text-sky-400'
-                  : 'bg-emerald-500/20 text-emerald-400'
-              }`}
-            >
+            <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-white/5 text-[#A9BAD4] border border-white/10">
               {homework.type === 'test'
-                ? '⚡ Тест'
+                ? 'Тест'
                 : homework.type === 'speaking'
-                ? '🗣 Speaking'
-                : '✍️ Письменное ДЗ'}
+                ? 'Speaking'
+                : 'Письменное ДЗ'}
             </span>
             {existingSubmission?.status === 'graded' && existingSubmission.schoolGrade !== undefined ? (
-              <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40">
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[rgba(243,195,207,0.14)] text-[#F3C3CF] border border-[rgba(243,195,207,0.30)]">
                 Школьная оценка: {existingSubmission.schoolGrade}
               </span>
             ) : (
-              <span className="text-xs text-slate-400 font-medium">Макс: {homework.maxPoints} б.</span>
+              <span className="text-xs text-[#A9BAD4] font-medium">Макс: {homework.maxPoints} б.</span>
             )}
           </div>
           <button
             onClick={handleAttemptClose}
-            className="p-1.5 rounded-full hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+            className="p-1.5 rounded-full text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[#0B3063] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Scrollable Content Body */}
-        <div className="p-4 space-y-4 overflow-y-auto flex-1">
+        <div className="p-5 sm:p-6 space-y-5 overflow-y-auto flex-1">
           {/* Title & Description */}
           <div>
-            <h2 className="text-base font-bold leading-snug">{homework.title}</h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed whitespace-pre-wrap">
-              {homework.description}
-            </p>
+            <h2 className="text-base sm:text-lg font-semibold leading-snug text-[#FEFEFE]">{homework.title}</h2>
+            {homework.description && homework.description.trim() && (
+              <p className="text-xs text-[#A9BAD4] mt-1.5 leading-relaxed whitespace-pre-wrap">
+                {homework.description}
+              </p>
+            )}
           </div>
 
           {/* Submission Blocked / Archived Banner */}
           {isSubmissionBlocked && (
-            <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-start space-x-3 text-amber-200">
-              <AlertCircle className="w-5 h-5 shrink-0 text-amber-400 mt-0.5" />
+            <div className="p-4 rounded-2xl bg-[#041B3B] border border-[rgba(243,195,207,0.25)] flex items-start space-x-3 text-[#FEFEFE]">
+              <Lock className="w-4 h-4 shrink-0 text-[#F3C3CF] mt-0.5" />
               <div className="text-xs space-y-1">
-                <p className="font-bold text-amber-300">
-                  🔒 Приём ответов закрыт (Режим просмотра)
+                <p className="font-semibold text-[#F3C3CF]">
+                  Приём ответов закрыт (Режим просмотра)
                 </p>
-                <p className="text-slate-300 text-[11px] leading-relaxed">
+                <p className="text-[#A9BAD4] text-[11px] leading-relaxed">
                   {blockedReason || 'Дедлайн выполнения этого задания уже истёк или задание было опубликовано до момента вашей регистрации. Вы можете ознакомиться с материалами и заданиями в режиме просмотра.'}
                 </p>
               </div>
@@ -1193,25 +1198,25 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
           {/* Existing Review from Angelina if Graded */}
           {existingSubmission?.status === 'graded' && (
-            <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2 text-emerald-400">
-                  <Award className="w-5 h-5" />
-                  <span className="font-bold text-sm">Результат проверки Ангелины</span>
+            <div className="p-4 rounded-2xl bg-[#041B3B] border border-[rgba(243,195,207,0.28)] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center space-x-2 text-[#FEFEFE]">
+                  <Award className="w-4 h-4 text-[#F3C3CF]" />
+                  <span className="font-semibold text-sm">Результат проверки Ангелины</span>
                 </div>
                 <div className="flex items-center space-x-2">
                   {existingSubmission.schoolGrade != null && (
-                    <span className="text-xs font-black text-indigo-300 bg-indigo-500/20 border border-indigo-500/40 px-2.5 py-0.5 rounded-full">
+                    <span className="text-xs font-semibold text-[#FEFEFE] bg-[#173CB3]/30 border border-[#173CB3]/50 px-2.5 py-0.5 rounded-full">
                       Школьная оценка: {existingSubmission.schoolGrade}
                     </span>
                   )}
                   {existingSubmission.totalScore != null && (
-                    <span className="text-sm font-extrabold text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full">
+                    <span className="text-xs font-bold text-[#F3C3CF] bg-[rgba(243,195,207,0.14)] border border-[rgba(243,195,207,0.30)] px-2.5 py-0.5 rounded-full tabular-nums">
                       {existingSubmission.totalScore} / {homework.maxPoints} баллов
                     </span>
                   )}
                   {existingSubmission.totalScore == null && existingSubmission.schoolGrade == null && existingSubmission.testScore == null && (
-                    <span className="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full flex items-center space-x-1">
+                    <span className="text-xs font-semibold text-[#F3C3CF] bg-[rgba(243,195,207,0.14)] border border-[rgba(243,195,207,0.28)] px-2.5 py-0.5 rounded-full flex items-center space-x-1">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                       <span>Зачет (без баллов)</span>
                     </span>
@@ -1221,14 +1226,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
               {/* Teacher Text Feedback */}
               {existingSubmission.teacherFeedbackText && (
-                <p className="text-xs text-slate-200 leading-relaxed bg-black/20 p-2.5 rounded-xl">
+                <p className="text-xs text-[#FEFEFE] leading-relaxed bg-[#031633] border border-[rgba(254,254,254,0.08)] p-3 rounded-xl">
                   «{existingSubmission.teacherFeedbackText}»
                 </p>
               )}
 
               {/* Teacher Voice Recording */}
               {Boolean(existingSubmission.teacherVoiceAudioUrl && existingSubmission.teacherVoiceAudioUrl.trim()) && (
-                <div className="pt-2 flex items-center space-x-3 bg-black/30 p-2.5 rounded-xl">
+                <div className="flex items-center space-x-3 bg-[#031633] border border-[rgba(254,254,254,0.10)] p-3 rounded-xl">
                   <button
                     onClick={() => {
                       if (teacherAudioRef.current) {
@@ -1240,9 +1245,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                         setIsPlayingTeacherVoice(!isPlayingTeacherVoice);
                       }
                     }}
-                    className="w-9 h-9 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 hover:scale-105 transition-transform"
+                    className="w-9 h-9 rounded-full bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] flex items-center justify-center shrink-0 transition-colors"
                   >
-                    {isPlayingTeacherVoice ? <Square className="w-4 h-4 fill-white" /> : <Play className="w-4 h-4 ml-0.5" />}
+                    {isPlayingTeacherVoice ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 ml-0.5 fill-current" />}
                   </button>
                   <audio
                     ref={teacherAudioRef}
@@ -1250,10 +1255,11 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                     onEnded={() => setIsPlayingTeacherVoice(false)}
                   />
                   <div>
-                    <h5 className="text-xs font-bold text-emerald-300">
-                      🎧 Голосовой разбор от Ангелины
+                    <h5 className="text-xs font-semibold text-[#FEFEFE] flex items-center space-x-1.5">
+                      <Volume2 className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                      <span>Голосовой разбор от Ангелины</span>
                     </h5>
-                    <p className="text-[10px] text-slate-400">Нажмите для прослушивания (0:45)</p>
+                    <p className="text-[10px] text-[#A9BAD4]">Нажмите для прослушивания</p>
                   </div>
                 </div>
               )}
@@ -1280,12 +1286,10 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                         ? isCorrect
                           ? 'bg-emerald-950/30 border-emerald-500/40'
                           : 'bg-rose-950/30 border-rose-500/40'
-                        : isDarkMode
-                        ? 'bg-[#17212b] border-slate-800'
-                        : 'bg-slate-50 border-slate-200'
+                        : 'bg-[#031633] border-[rgba(254,254,254,0.10)]'
                     }`}
                   >
-                    <h4 className="font-bold text-xs mb-2.5 leading-snug whitespace-pre-wrap">
+                    <h4 className="font-bold text-xs mb-2.5 leading-snug whitespace-pre-wrap text-[#FEFEFE]">
                       {idx + 1}. {q.question}
                     </h4>
 
@@ -1297,8 +1301,8 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             key={opt.id}
                             className={`flex items-center space-x-2.5 p-2 rounded-lg text-xs cursor-pointer border transition-all ${
                               testAnswers[q.id] === opt.id
-                                ? 'bg-sky-500/20 border-sky-500 text-sky-300 font-semibold'
-                                : 'bg-black/10 border-transparent hover:bg-black/20'
+                                ? 'bg-[#173CB3]/35 border-[#F3C3CF] text-[#F3C3CF] font-semibold'
+                                : 'bg-[#082752] border-[rgba(254,254,254,0.08)] text-[#FEFEFE] hover:border-[#173CB3]'
                             }`}
                           >
                             <input
@@ -1309,7 +1313,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                               onChange={() =>
                                 setTestAnswers((prev) => ({ ...prev, [q.id]: opt.id }))
                               }
-                              className="accent-sky-500"
+                              className="accent-[#F3C3CF]"
                             />
                             <span>{opt.text}</span>
                           </label>
@@ -1327,21 +1331,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           setTestAnswers((prev) => ({ ...prev, [q.id]: e.target.value }))
                         }
                         placeholder="Введите ответ..."
-                        className={`w-full p-2 rounded-lg text-xs border ${
-                          isDarkMode
-                            ? 'bg-[#1e2c3a] border-slate-700 text-white'
-                            : 'bg-white border-slate-300 text-slate-900'
-                        }`}
+                        className="w-full p-2 rounded-lg text-xs border bg-[#082752] border-[rgba(254,254,254,0.15)] text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:border-[#F3C3CF] outline-none"
                       />
                     )}
 
                     {/* Explanations after test submit */}
                     {testSubmitted && (
-                      <div className="mt-2.5 pt-2 border-t border-slate-700/50 text-[11px] leading-relaxed">
-                        <p className={isCorrect ? 'text-emerald-400 font-medium' : 'text-rose-400 font-medium'}>
-                          {isCorrect ? '✓ Правильный ответ!' : `✗ Правильно: "${q.correctAnswer}"`}
+                      <div className="mt-2.5 pt-2 border-t border-[rgba(254,254,254,0.10)] text-[11px] leading-relaxed">
+                        <p className={isCorrect ? 'text-[#F3C3CF] font-medium' : 'text-rose-400 font-medium'}>
+                          {isCorrect ? 'Правильный ответ' : `Правильно: "${q.correctAnswer}"`}
                         </p>
-                        <p className="text-slate-400 mt-1 whitespace-pre-wrap">{q.explanation}</p>
+                        <p className="text-[#A9BAD4] mt-1 whitespace-pre-wrap">{q.explanation}</p>
                       </div>
                     )}
                   </div>
@@ -1353,7 +1353,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                   type="button"
                   disabled={isSubmitting}
                   onClick={handleTestSubmit}
-                  className="w-full py-3 bg-sky-500 hover:bg-sky-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center space-x-2"
+                  className="w-full py-3 bg-[#F3C3CF] hover:bg-[#eab2c0] disabled:opacity-50 text-[#042045] font-bold text-xs rounded-xl transition-all shadow-md flex items-center justify-center space-x-2"
                 >
                   <Send className="w-4 h-4" />
                   <span>{isSubmitting ? 'Отправка ДЗ...' : 'Завершить тест и узнать балл'}</span>
@@ -1365,17 +1365,31 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
           {/* FORMAT 2: SPEAKING MECHANIC */}
           {homework.type === 'speaking' && homework.speakingPrompt && (!homework.tasks || homework.tasks.length === 0) && (
             <div className="space-y-4 pt-1">
-              <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/30 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold text-sky-400">
+              <div className="p-4 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] border-l-[3px] border-l-[#F3C3CF] space-y-2.5">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#F3C3CF]">
                   <span>{homework.speakingPrompt.taskNumber}</span>
-                  <span className="flex items-center space-x-1">
-                    <Clock className="w-3.5 h-3.5" />
+                  <span className="flex items-center space-x-1 text-[#A9BAD4] font-normal">
+                    <Clock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                     <span>Подготовка: {homework.speakingPrompt.preparationSeconds} сек</span>
                   </span>
                 </div>
-                <p className="text-xs text-slate-200 leading-relaxed font-medium whitespace-pre-wrap">
-                  {homework.speakingPrompt.textPrompt}
-                </p>
+                {(() => {
+                  const { main, example } = splitExampleSuffix(homework.speakingPrompt.textPrompt);
+                  return (
+                    <>
+                      {main && (
+                        <p className="text-[15px] text-[#FEFEFE] leading-[1.6] whitespace-pre-wrap">
+                          {main}
+                        </p>
+                      )}
+                      {example && (
+                        <p className="text-xs sm:text-[13px] text-[#A9BAD4] leading-relaxed whitespace-pre-wrap">
+                          {example}
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
 
                 {homework.speakingPrompt.imageUrl && (
                   <div className="mt-2 rounded-xl overflow-hidden aspect-video max-h-40">
@@ -1389,31 +1403,40 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
               </div>
 
               {/* Requirements checklist */}
-              <div className="text-[11px] space-y-1 text-slate-400 bg-black/20 p-2.5 rounded-xl">
-                <span className="font-semibold text-slate-300">Критерии ФИПИ к ответу:</span>
+              <div className="text-[11px] space-y-1 text-[#A9BAD4] bg-[#041B3B] border border-[rgba(254,254,254,0.10)] p-3 rounded-xl">
+                <span className="font-semibold text-[#FEFEFE]">Критерии ФИПИ к ответу:</span>
                 {homework.speakingPrompt.requirements.map((req, i) => (
                   <p key={i} className="flex items-center space-x-1.5">
-                    <span className="text-sky-400">•</span>
+                    <span className="text-[#F3C3CF]">•</span>
                     <span>{req}</span>
                   </p>
                 ))}
               </div>
 
               {/* In-App Voice Recorder */}
-              <div className={`p-4 rounded-2xl border text-center space-y-3 ${
-                isDarkMode ? 'bg-[#17212b] border-slate-800' : 'bg-slate-50 border-slate-200'
-              }`}>
-                <h4 className="font-bold text-xs text-slate-300">
-                  {isRecording
-                    ? '🔴 Идет запись вашего ответа...'
-                    : recordedAudioUrl
-                    ? '✅ Аудиозапись готова к отправке'
-                    : '🎙 Встроенный диктофон Telegram'}
+              <div className="p-4 rounded-2xl border text-center space-y-3 bg-[#041B3B] border-[rgba(254,254,254,0.10)]">
+                <h4 className="font-semibold text-xs text-[#FEFEFE] flex items-center justify-center space-x-2">
+                  {isRecording ? (
+                    <>
+                      <span className="w-2 h-2 rounded-full bg-[#F3C3CF] animate-ping" />
+                      <span>Идёт запись вашего ответа</span>
+                    </>
+                  ) : recordedAudioUrl ? (
+                    <>
+                      <CheckCircle2 className="w-4 h-4 text-[#F3C3CF]" />
+                      <span>Аудиозапись готова к отправке</span>
+                    </>
+                  ) : (
+                    <>
+                      <Mic className="w-4 h-4 text-[#F3C3CF]" />
+                      <span>Запись голосового ответа</span>
+                    </>
+                  )}
                 </h4>
 
                 {/* Live timer */}
                 {isRecording && (
-                  <div className="text-xl font-mono font-extrabold text-rose-500 animate-pulse">
+                  <div className="text-xl font-mono font-bold tabular-nums text-[#F3C3CF]">
                     {formatSeconds(recordingSeconds)}
                   </div>
                 )}
@@ -1424,7 +1447,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                     {[35, 65, 90, 45, 80, 100, 50, 75, 40, 95, 30].map((h, idx) => (
                       <span
                         key={idx}
-                        className="w-1.5 bg-rose-500 rounded-full animate-bounce"
+                        className="w-1.5 bg-[#F3C3CF] rounded-full animate-bounce"
                         style={{
                           height: `${h / 2}px`,
                           animationDelay: `${idx * 0.1}s`,
@@ -1436,34 +1459,35 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                 {/* Recorder Control Buttons */}
                 {isSubmissionBlocked ? (
-                  <p className="text-xs text-slate-400 py-2">Запись и загрузка аудио недоступны (сдача закрыта).</p>
+                  <p className="text-xs text-[#A9BAD4] py-2">Запись и загрузка аудио недоступны (сдача закрыта).</p>
                 ) : !recordedAudioUrl ? (
                   <div className="space-y-2">
-                    <div className="flex flex-wrap items-center justify-center gap-2">
+                    <div className="flex flex-wrap items-center justify-center gap-2.5">
                       {!isRecording ? (
                         <button
                           type="button"
                           disabled={isMainAudioUploading}
                           onClick={startRecording}
-                          className="px-5 py-2.5 bg-rose-500 hover:bg-rose-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center space-x-2"
+                          className="px-4 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] disabled:opacity-50 text-[#FEFEFE] font-semibold text-xs rounded-xl transition-all flex items-center space-x-2"
                         >
                           <Mic className="w-4 h-4" />
-                          <span>Начать запись ответа</span>
+                          <span>Записать голосовой ответ</span>
                         </button>
                       ) : (
                         <button
                           type="button"
                           onClick={stopRecording}
-                          className="px-5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center space-x-2"
+                          className="px-4 py-2.5 bg-rose-600/90 hover:bg-rose-600 text-[#FEFEFE] font-semibold text-xs rounded-xl transition-all flex items-center space-x-2"
                         >
-                          <Square className="w-4 h-4 fill-white" />
+                          <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+                          <Square className="w-3.5 h-3.5 fill-white" />
                           <span>Завершить запись</span>
                         </button>
                       )}
 
-                      <label className={`cursor-pointer px-4 py-2.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold text-xs rounded-xl border border-sky-500/30 inline-flex items-center space-x-2 transition-all ${isMainAudioUploading ? 'opacity-50 pointer-events-none' : ''}`}>
-                        <UploadCloud className="w-4 h-4" />
-                        <span>Загрузить аудиофайл</span>
+                      <label className={`cursor-pointer px-4 py-2.5 bg-white/5 hover:bg-white/10 text-[#FEFEFE] font-medium text-xs rounded-xl border border-white/15 inline-flex items-center space-x-2 transition-all ${isMainAudioUploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                        <Paperclip className="w-4 h-4 text-[#A9BAD4]" />
+                        <span>Прикрепить аудио (диктофон)</span>
                         <input
                           type="file"
                           accept="audio/*"
@@ -1481,8 +1505,8 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                     </div>
 
                     {isMainAudioUploading && (
-                      <div className="p-2.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center justify-center space-x-2 animate-pulse">
-                        <div className="w-3.5 h-3.5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                      <div className="p-2.5 rounded-xl bg-[#031633] border border-[rgba(243,195,207,0.28)] text-[#FEFEFE] text-xs font-medium flex items-center justify-center space-x-2">
+                        <div className="w-3.5 h-3.5 border-2 border-[#F3C3CF] border-t-transparent rounded-full animate-spin shrink-0" />
                         <span>Загрузка аудио...</span>
                       </div>
                     )}
@@ -1498,7 +1522,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             type="button"
                             disabled={isMainAudioUploading}
                             onClick={retryMainSpeakingAudioUpload}
-                            className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                            className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-semibold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                             <span>Попробовать снова</span>
@@ -1511,17 +1535,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                   <div className="space-y-3">
                     {/* Recorded Audio Preview Player */}
                     {Boolean(recordedAudioUrl) && (
-                      <div className="flex items-center justify-center space-x-2 bg-black/40 p-2.5 rounded-xl max-w-md mx-auto border border-sky-500/30">
+                      <div className="flex items-center justify-center space-x-2 bg-[#031633] p-2.5 rounded-xl max-w-md mx-auto border border-[rgba(254,254,254,0.12)]">
                         <audio
                           ref={audioPlayerRef}
                           src={recordedAudioUrl || undefined}
                           controls
-                          className="w-full h-8"
+                          className="w-full h-8 accent-[#F3C3CF]"
                         />
                         <button
                           type="button"
                           onClick={resetRecording}
-                          className="p-2 rounded-lg bg-rose-500/20 text-rose-400 hover:bg-rose-500/30 transition-colors shrink-0"
+                          className="p-2 rounded-lg bg-white/5 text-[#A9BAD4] hover:text-rose-400 hover:bg-rose-500/15 transition-colors shrink-0"
                           title="Удалить запись"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1529,11 +1553,11 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       </div>
                     )}
 
-                    <div className="flex items-center justify-center space-x-3">
+                    <div className="flex items-center justify-center">
                       <button
                         type="button"
                         onClick={resetRecording}
-                        className="text-xs text-rose-400 hover:text-rose-300 flex items-center space-x-1 font-medium"
+                        className="px-3.5 py-2 rounded-xl bg-[#F3C3CF]/12 hover:bg-[#F3C3CF]/20 text-[#F3C3CF] border border-[#F3C3CF]/35 text-xs font-medium flex items-center space-x-1.5 transition-colors"
                       >
                         <RotateCcw className="w-3.5 h-3.5" />
                         <span>Перезаписать голосовой ответ</span>
@@ -1548,22 +1572,36 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
           {/* FORMAT 3: WRITTEN ESSAY MECHANIC */}
           {homework.type === 'written' && (!homework.tasks || homework.tasks.length === 0) && (
             <div className="space-y-3.5 pt-1">
-              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5">
-                <h4 className="text-xs font-bold text-emerald-400">
+              <div className="p-4 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] border-l-[3px] border-l-[#F3C3CF] space-y-2">
+                <h4 className="text-xs font-semibold text-[#F3C3CF]">
                   {homework.writtenPrompt?.taskTitle || 'Письменная работа ФИПИ'}
                 </h4>
-                <p className="text-xs text-slate-200 leading-relaxed whitespace-pre-wrap">
-                  {homework.writtenPrompt?.instructions}
-                </p>
-                <p className="text-[10px] text-slate-400 font-medium">
-                  Рекомендуемый объем: {homework.writtenPrompt?.minWords || 200}-
+                {homework.writtenPrompt?.instructions && (() => {
+                  const { main, example } = splitExampleSuffix(homework.writtenPrompt.instructions);
+                  return (
+                    <>
+                      {main && (
+                        <p className="text-[15px] text-[#FEFEFE] leading-[1.6] whitespace-pre-wrap">
+                          {main}
+                        </p>
+                      )}
+                      {example && (
+                        <p className="text-xs sm:text-[13px] text-[#A9BAD4] leading-relaxed whitespace-pre-wrap">
+                          {example}
+                        </p>
+                      )}
+                    </>
+                  );
+                })()}
+                <p className="text-[11px] text-[#A9BAD4] font-medium">
+                  Рекомендуемый объем: {homework.writtenPrompt?.minWords || 200}–
                   {homework.writtenPrompt?.maxWords || 250} слов.
                 </p>
               </div>
 
               {/* Text Area for Typing / Copying Essay */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-300">
+                <label className="text-xs font-semibold text-[#FEFEFE]">
                   Введите или вставьте текст эссе / письма:
                 </label>
                 <textarea
@@ -1571,34 +1609,32 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                   disabled={isSubmissionBlocked || existingSubmission?.status === 'graded' || existingSubmission?.status === 'pending'}
                   onChange={(e) => setEssayText(e.target.value)}
                   placeholder={isSubmissionBlocked ? 'Сдача текста закрыта' : 'Imagine that I am doing a project on why teenagers in Zetland choose a career in IT...'}
-                  className={`w-full p-3 rounded-xl text-xs border leading-relaxed min-h-[200px] resize-y ${
+                  className={`w-full p-3 rounded-xl text-xs border leading-relaxed min-h-[200px] resize-y outline-none ${
                     isSubmissionBlocked
-                      ? 'opacity-80 cursor-not-allowed bg-black/10 border-slate-700'
-                      : isDarkMode
-                      ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
-                      : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400'
+                      ? 'opacity-80 cursor-not-allowed bg-[#031633]/60 border-[rgba(254,254,254,0.10)] text-[#A9BAD4]'
+                      : 'bg-[#031633] border-[rgba(254,254,254,0.15)] text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:border-[#F3C3CF]'
                   }`}
                 />
                 <div className="pt-1.5 space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] text-slate-400 font-medium">
+                    <span className="text-[10px] text-[#A9BAD4] font-medium">
                       Лимит ЕГЭ: {absoluteMin} – {absoluteMax} слов (с учетом ±10%)
                     </span>
-                    <span className={`text-xs font-mono font-bold ${
-                      isTooShort ? 'text-rose-500' : isTooLong ? 'text-amber-500' : 'text-emerald-400'
+                    <span className={`text-xs font-mono font-bold tabular-nums ${
+                      isTooShort || isTooLong ? 'text-rose-400' : 'text-[#F3C3CF]'
                     }`}>
                       Слов: {currentWordCount}
                     </span>
                   </div>
                   
                   {isTooShort && (
-                    <p className="text-[10px] text-rose-500 font-semibold text-right animate-pulse">
-                      Работа будет оценена в 0 баллов (недобор слов!)
+                    <p className="text-[10px] text-rose-400 font-semibold text-right">
+                      Работа будет оценена в 0 баллов (недобор слов)
                     </p>
                   )}
                   {isTooLong && (
-                    <p className="text-[10px] text-amber-500 font-semibold text-right animate-pulse">
-                      Проверят только первые {maxW} слов!
+                    <p className="text-[10px] text-rose-400 font-semibold text-right">
+                      Проверят только первые {maxW} слов
                     </p>
                   )}
                 </div>
@@ -1610,22 +1646,22 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                   <button
                     onClick={handleAiPreCheck}
                     disabled={aiLoading}
-                    className="w-full py-2.5 px-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center justify-center space-x-2"
+                    className="w-full py-2.5 px-3 bg-[#041B3B] hover:bg-[#0B3063] border border-[rgba(243,195,207,0.35)] text-[#FEFEFE] font-semibold text-xs rounded-xl transition-all flex items-center justify-center space-x-2"
                   >
-                    <Sparkles className="w-4 h-4 text-amber-300 animate-spin" />
+                    <Sparkles className={`w-4 h-4 text-[#F3C3CF] ${aiLoading ? 'animate-spin' : ''}`} />
                     <span>
-                      {aiLoading ? 'ИИ анализирует эссе...' : '✨ ИИ-экспресс предпроверка эссе'}
+                      {aiLoading ? 'ИИ анализирует эссе...' : 'ИИ-экспресс предпроверка эссе'}
                     </span>
                   </button>
 
                   {/* AI Feedback Banner */}
                   {aiFeedback && (
-                    <div className="mt-2.5 p-3 rounded-xl bg-purple-950/40 border border-purple-500/40 text-xs text-purple-200 space-y-1.5 animate-in fade-in">
-                      <div className="flex items-center space-x-1.5 font-bold text-purple-300">
-                        <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                    <div className="mt-2.5 p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(243,195,207,0.28)] text-xs text-[#FEFEFE] space-y-1.5 animate-in fade-in">
+                      <div className="flex items-center space-x-1.5 font-semibold text-[#F3C3CF]">
+                        <Sparkles className="w-3.5 h-3.5" />
                         <span>Предварительный разбор ИИ-эксперта</span>
                       </div>
-                      <p className="whitespace-pre-line text-[11px] leading-relaxed text-slate-200">
+                      <p className="whitespace-pre-line text-[11px] leading-relaxed text-[#A9BAD4]">
                         {aiFeedback}
                       </p>
                     </div>
@@ -1675,15 +1711,11 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                     <button
                       type="button"
                       onClick={() => photoInputRef.current?.click()}
-                      className={`p-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center transition-all cursor-pointer aspect-square ${
-                        isDarkMode
-                          ? 'bg-[#17212b] border-slate-700 hover:border-sky-500'
-                          : 'bg-slate-50 border-slate-300 hover:border-sky-500'
-                      }`}
+                      className="p-4 rounded-xl border-2 border-dashed flex flex-col items-center justify-center transition-all cursor-pointer aspect-square bg-[#031633] border-[rgba(254,254,254,0.20)] hover:border-[#F3C3CF]"
                     >
-                      <Plus className="w-6 h-6 text-sky-400 mb-1" />
-                      <span className="text-[11px] font-semibold text-sky-400">Добавить фото</span>
-                      <span className="text-[9px] text-slate-400">{uploadedPhotos.length}/10</span>
+                      <Plus className="w-6 h-6 text-[#F3C3CF] mb-1" />
+                      <span className="text-[11px] font-semibold text-[#F3C3CF]">Добавить фото</span>
+                      <span className="text-[9px] text-[#A9BAD4]">{uploadedPhotos.length}/10</span>
                     </button>
                   )}
                 </div>
@@ -1694,14 +1726,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
           {/* MULTI-TASK SUBMISSION VIEWER */}
           {homework.tasks && homework.tasks.length > 0 && (
             <div className="space-y-4 pt-2">
-              <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/30">
-                <h4 className="text-xs font-bold text-purple-300">
-                  📋 В этом домашнем задании {homework.tasks.length}{' '}
+              <div className="p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)]">
+                <h4 className="text-xs font-semibold text-[#FEFEFE]">
+                  В этом домашнем задании {homework.tasks.length}{' '}
                   {homework.tasks.length === 1 ? 'задание' : 'заданий'}
                 </h4>
-                <p className="text-[11px] text-slate-300 mt-0.5">
+                <p className="text-[11px] text-[#A9BAD4] mt-0.5 leading-relaxed">
                   {homework.block === 'speaking' || homework.tasks.every((t) => t.block === 'speaking' || t.taskType === 'speaking')
-                    ? '🗣 Блок «Говорение»: прослушайте голосовое условие от преподавателя к каждому заданию и запишите свой голосовой ответ (письменный ввод и файлы отключены).'
+                    ? 'Блок «Говорение»: прослушайте голосовое условие от преподавателя к каждому заданию и запишите свой голосовой ответ (письменный ввод и файлы отключены).'
                     : 'Выполняйте задания по очереди. Вы можете вводить текстовые ответы, записывать голосовой ответ или прикреплять фото работы.'}
                 </p>
               </div>
@@ -1717,30 +1749,28 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                 return (
                   <div
                     key={task.id}
-                    className={`p-4 rounded-2xl border space-y-3 ${
-                      isDarkMode ? 'bg-[#17212b] border-slate-700' : 'bg-slate-50 border-slate-200'
-                    }`}
+                    className="p-4 sm:p-5 rounded-2xl border space-y-3.5 bg-[#031633] border-[rgba(254,254,254,0.10)]"
                   >
-                    <div className="flex items-center justify-between border-b border-slate-700/60 pb-2">
-                      <span className="font-extrabold text-xs text-purple-400">
+                    <div className="flex items-center justify-between border-b border-[rgba(254,254,254,0.10)] pb-2.5">
+                      <span className="font-semibold text-xs text-[#F3C3CF]">
                         {!task.taskNumber || task.taskNumber === 'Без номера' ? `Задание #${tIdx + 1}` : task.taskNumber}
                       </span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700 uppercase font-semibold">
+                      <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/5 text-[#A9BAD4] border border-white/10 font-medium">
                         {isSpeakingTask
-                          ? '🗣 Говорение (Аудио)'
+                          ? 'Говорение (Аудио)'
                           : task.block === 'grammar' || task.block === 'grammar_vocabulary'
-                          ? '📝 Грамматика'
+                          ? 'Грамматика'
                           : task.block === 'writing'
-                          ? '✍️ Письмо'
+                          ? 'Письмо'
                           : task.block === 'listening'
-                          ? '🎧 Аудирование'
-                          : '📖 Чтение'}
+                          ? 'Аудирование'
+                          : 'Чтение'}
                       </span>
                     </div>
 
                     {/* Task Video Attachment (Auto-playing loop) */}
                     {Boolean(task.taskVideoUrl && task.taskVideoUrl.trim()) && (
-                      <div className="mt-3 rounded-xl overflow-hidden bg-black flex justify-center border border-slate-700/50 relative shadow-inner">
+                      <div className="mt-3 rounded-xl overflow-hidden bg-black flex justify-center border border-[rgba(254,254,254,0.10)] relative shadow-inner">
                         <video
                           src={task.taskVideoUrl}
                           autoPlay
@@ -1754,28 +1784,54 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                     )}
 
                     {/* Instruction */}
-                    {task.instruction && (
-                      <p className="text-xs text-amber-200/90 font-medium bg-amber-500/10 p-2.5 rounded-xl border border-amber-500/20 leading-relaxed whitespace-pre-wrap">
-                        📌 {task.instruction}
-                      </p>
-                    )}
+                    {task.instruction && (() => {
+                      const { main, example } = splitExampleSuffix(task.instruction);
+                      return (
+                        <div className="space-y-2">
+                          {main && (
+                            <p className="text-[15px] text-[#FEFEFE] bg-[#041B3B] p-3.5 rounded-xl border border-[rgba(254,254,254,0.08)] border-l-[3px] border-l-[#F3C3CF] leading-[1.6] whitespace-pre-wrap">
+                              {main}
+                            </p>
+                          )}
+                          {example && (
+                            <p className="text-xs sm:text-[13px] text-[#A9BAD4] leading-relaxed whitespace-pre-wrap px-1">
+                              {example}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Task Prompt */}
-                    {task.taskType !== 'gap_fill' && task.taskType !== 'ege_gap_fill' && task.taskType !== 'text_bank' && task.taskType !== 'qna' && task.taskPrompt && (
-                      <p className="text-xs text-slate-100 bg-slate-800/60 p-3 rounded-xl border border-slate-700/60 whitespace-pre-wrap leading-relaxed font-sans">
-                        {task.taskPrompt}
-                      </p>
-                    )}
+                    {task.taskType !== 'gap_fill' && task.taskType !== 'ege_gap_fill' && task.taskType !== 'text_bank' && task.taskType !== 'qna' && task.taskPrompt && (() => {
+                      const { main, example } = splitExampleSuffix(task.taskPrompt);
+                      return (
+                        <div className="space-y-2">
+                          {main && (
+                            <p className={`text-[15px] text-[#FEFEFE] bg-[#041B3B] p-3.5 rounded-xl border border-[rgba(254,254,254,0.08)] leading-[1.6] whitespace-pre-wrap ${
+                              !task.instruction ? 'border-l-[3px] border-l-[#F3C3CF]' : ''
+                            }`}>
+                              {main}
+                            </p>
+                          )}
+                          {example && (
+                            <p className="text-xs sm:text-[13px] text-[#A9BAD4] leading-relaxed whitespace-pre-wrap px-1">
+                              {example}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Task Images (Grid for multiple) */}
                     {Boolean(task.taskImageUrls && task.taskImageUrls.length > 0) && (
                       <div className={`grid gap-2 my-3 ${task.taskImageUrls!.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                         {task.taskImageUrls!.map((imgUrl, imgIdx) => (
-                          <div key={imgIdx} className="rounded-xl overflow-hidden border border-slate-700 bg-black/40">
+                          <div key={imgIdx} className="rounded-xl overflow-hidden border border-[rgba(254,254,254,0.10)] bg-[#021229]">
                             <a href={imgUrl} target="_blank" rel="noopener noreferrer" className="block relative group h-full">
                               <img src={imgUrl} alt={`Иллюстрация ${imgIdx + 1}`} className="w-full h-full object-cover max-h-[40vh]" />
-                              <span className="absolute bottom-2 right-2 bg-black/70 text-[10px] text-white px-2 py-1 rounded-md font-medium opacity-0 group-hover:opacity-100 transition-opacity">
-                                Увеличить 🔍
+                              <span className="absolute bottom-2 right-2 bg-[#021229]/80 text-[10px] text-[#FEFEFE] px-2 py-1 rounded-md font-medium opacity-0 group-hover:opacity-100 transition-opacity">
+                                Увеличить
                               </span>
                             </a>
                           </div>
@@ -1784,7 +1840,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                     )}
                     {/* Fallback for legacy single image */}
                     {Boolean(!task.taskImageUrls && task.taskImageUrl && task.taskImageUrl.trim()) && (
-                      <div className="rounded-xl overflow-hidden border border-slate-700 bg-black/40 my-3">
+                      <div className="rounded-xl overflow-hidden border border-[rgba(254,254,254,0.10)] bg-[#021229] my-3">
                         <a href={task.taskImageUrl} target="_blank" rel="noopener noreferrer" className="block relative group">
                           <img src={task.taskImageUrl} alt="Иллюстрация к заданию" className="w-full max-h-[50vh] object-contain mx-auto" />
                         </a>
@@ -1793,21 +1849,21 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                     {/* Task File Attachment */}
                     {Boolean(task.taskFileLink && task.taskFileLink.trim()) && (
-                      <div className="my-3 p-3 rounded-2xl border border-indigo-500/30 bg-indigo-500/10 flex items-center justify-between">
+                      <div className="my-3 p-3.5 rounded-xl border border-[rgba(254,254,254,0.10)] bg-[#041B3B] flex items-center justify-between">
                         <div className="flex items-center space-x-3 overflow-hidden">
-                          <div className="p-2 rounded-xl bg-indigo-500/20 text-indigo-400 shrink-0">
+                          <div className="p-2 rounded-xl bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] shrink-0">
                             <FileText className="w-4 h-4" />
                           </div>
                           <div className="truncate">
-                            <p className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider">Материал к заданию</p>
-                            <p className="text-xs font-semibold text-slate-200 truncate">{task.taskFileName || 'Файл.pdf'}</p>
+                            <p className="text-[10px] font-semibold text-[#F3C3CF] uppercase tracking-wider">Материал к заданию</p>
+                            <p className="text-xs font-medium text-[#FEFEFE] truncate">{task.taskFileName || 'Файл.pdf'}</p>
                           </div>
                         </div>
                         <a
                           href={task.taskFileLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shrink-0 shadow-md transition-all ml-2"
+                          className="px-4 py-2 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-xl text-xs font-semibold shrink-0 transition-all ml-2"
                         >
                           Открыть
                         </a>
@@ -1816,22 +1872,24 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                     {/* Task Audio Prompt Attachment from Teacher (Условие задачи) */}
                     {task.taskType !== 'listening_match' && Boolean(task.taskAudioUrl && task.taskAudioUrl.trim()) ? (
-                      <div className="p-3 rounded-xl bg-gradient-to-r from-sky-950/70 via-indigo-950/50 to-purple-950/40 border border-sky-500/40 space-y-2">
-                        <div className="flex items-center justify-between text-xs font-bold text-sky-400">
-                          <span className="flex items-center space-x-1.5">
-                            <Volume2 className="w-4 h-4 text-sky-400 animate-pulse shrink-0" />
-                            <span>🎙 Голосовое от преподавателя (условие задачи):</span>
+                      <div className="p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-2.5">
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#FEFEFE]">
+                          <span className="flex items-center space-x-2">
+                            <Volume2 className="w-4 h-4 text-[#F3C3CF] shrink-0" />
+                            <span>Голосовое от преподавателя (условие задачи)</span>
                           </span>
-                          <span className="text-[10px] text-sky-300/80 font-normal">Слушайте условие</span>
+                          <span className="text-[10px] text-[#A9BAD4] font-normal">Слушайте условие</span>
                         </div>
-                        <audio controls src={task.taskAudioUrl} className="w-full h-8 accent-sky-500" />
+                        <div className="rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.08)] p-1.5">
+                          <audio controls src={task.taskAudioUrl} className="w-full h-8 accent-[#F3C3CF]" />
+                        </div>
                       </div>
                     ) : null}
 
                     {/* Response Input based on Type & Block */}
                     <div className="space-y-2 pt-1">
                       {task.taskType !== 'gap_fill' && task.taskType !== 'ege_gap_fill' && task.taskType !== 'text_bank' && task.taskType !== 'qna' && task.taskType !== 'bracket_gaps' && task.taskType !== 'match_headings' && task.taskType !== 'sentence_gaps' && task.taskType !== 'listening_match' && !isSpeakingTask && (
-                        <label className="text-[11px] font-semibold text-slate-300 block">
+                        <label className="text-[11px] font-semibold text-[#A9BAD4] block">
                           Ваш ответ на {!task.taskNumber || task.taskNumber === 'Без номера' ? `Задание #${tIdx + 1}` : task.taskNumber}:
                         </label>
                       )}
@@ -1839,7 +1897,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       {/* TEST TASK TYPE WITH OPTIONS & IMMEDIATE FEEDBACK */}
                       {task.taskType === 'test' ? (
                         <div className="space-y-2">
-                          <p className="text-[10px] text-amber-300 font-bold">
+                          <p className="text-[11px] text-[#A9BAD4] font-medium">
                             Выберите вариант ответа (мгновенная проверка):
                           </p>
                           <div className="space-y-1.5">
@@ -1864,24 +1922,24 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                       },
                                     }));
                                   }}
-                                  className={`w-full text-left p-2.5 rounded-xl text-xs font-semibold border transition-all flex items-center justify-between ${
+                                  className={`w-full text-left p-2.5 rounded-xl text-xs font-medium border transition-all flex items-center justify-between ${
                                     isSubmissionBlocked ? 'cursor-not-allowed opacity-80' : ''
                                   } ${
                                     isSelected
                                       ? isCorrectOpt
-                                        ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 shadow-md'
-                                        : 'bg-rose-500/20 border-rose-500 text-rose-300 shadow-md'
-                                      : 'bg-black/20 border-slate-700/60 text-slate-200 hover:bg-black/30'
+                                        ? 'bg-[#173CB3]/25 border-[#F3C3CF] text-[#FEFEFE]'
+                                        : 'bg-rose-500/15 border-rose-500/60 text-rose-200'
+                                      : 'bg-[#041B3B] border-[rgba(254,254,254,0.10)] text-[#FEFEFE] hover:border-[rgba(243,195,207,0.35)]'
                                   }`}
                                 >
                                   <span>{opt}</span>
                                   {isSelected && (
                                     <span
-                                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                        isCorrectOpt ? 'bg-emerald-500 text-white' : 'bg-rose-500 text-white'
+                                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                                        isCorrectOpt ? 'bg-[#F3C3CF] text-[#042045]' : 'bg-rose-500/30 text-rose-200'
                                       }`}
                                     >
-                                      {isCorrectOpt ? '🎉 Правильно!' : '❌ Неправильно'}
+                                      {isCorrectOpt ? 'Правильно' : 'Неправильно'}
                                     </span>
                                   )}
                                 </button>
@@ -1890,16 +1948,16 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           </div>
                           {currentAnswer.selectedOptionIndex !== undefined && (
                             <div
-                              className={`p-2.5 rounded-xl text-xs font-semibold ${
+                              className={`p-2.5 rounded-xl text-xs font-medium ${
                                 currentAnswer.selectedOptionIndex === (task.correctOptionIndex ?? 0)
-                                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                                  : 'bg-rose-500/10 text-rose-400 border border-rose-500/30'
+                                  ? 'bg-[#041B3B] text-[#F3C3CF] border border-[rgba(243,195,207,0.30)]'
+                                  : 'bg-rose-500/10 text-rose-300 border border-rose-500/30'
                               }`}
                             >
                               {currentAnswer.selectedOptionIndex === (task.correctOptionIndex ?? 0)
-                                ? 'Отлично! Вы выбрали верный ответ 🎉'
+                                ? 'Отлично! Вы выбрали верный ответ.'
                                 : `Неправильный ответ. Правильный вариант: ${
-                                    task.options?.[task.correctOptionIndex ?? 0] || 'выделенный зеленым'
+                                    task.options?.[task.correctOptionIndex ?? 0] || ''
                                   }`}
                             </div>
                           )}
@@ -1946,16 +2004,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                   }
                                 }}
                                 placeholder={isSubmissionBlocked ? 'Сдача закрыта' : 'Введите ваш ответ...'}
-                                className={`w-full p-2.5 rounded-xl text-xs border font-medium transition-all ${
+                                className={`w-full p-2.5 rounded-xl text-xs border font-medium transition-all outline-none ${
                                   isSubmissionBlocked
-                                    ? 'opacity-80 cursor-not-allowed bg-black/10 border-slate-700'
+                                    ? 'opacity-80 cursor-not-allowed bg-[#082752]/60 border-[rgba(254,254,254,0.10)] text-[#A9BAD4]'
                                     : checkedTasks[task.id] === 'correct'
-                                    ? 'bg-emerald-500/10 border-emerald-500 text-emerald-300 ring-2 ring-emerald-500/20'
+                                    ? 'bg-[#173CB3]/20 border-[#F3C3CF] text-[#FEFEFE]'
                                     : checkedTasks[task.id] === 'incorrect'
-                                    ? 'bg-rose-500/10 border-rose-500 text-rose-300 ring-2 ring-rose-500/20'
-                                    : isDarkMode
-                                    ? 'bg-[#1e2c3a] border-slate-700 text-white focus:border-purple-500'
-                                    : 'bg-white border-slate-300 text-slate-900 focus:border-purple-500'
+                                    ? 'bg-rose-500/10 border-rose-500 text-rose-300'
+                                    : 'bg-[#041B3B] border-[rgba(254,254,254,0.15)] text-[#FEFEFE] focus:border-[#F3C3CF]'
                                 }`}
                               />
 
@@ -1973,7 +2029,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                         [task.id]: isCorrect ? 'correct' : 'incorrect',
                                       }));
                                     }}
-                                    className="px-3.5 py-1.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-bold shadow-sm transition-all flex items-center space-x-1.5"
+                                    className="px-3.5 py-1.5 bg-[#173CB3] hover:bg-[#1e48cf] disabled:opacity-50 disabled:cursor-not-allowed text-[#FEFEFE] rounded-xl text-xs font-semibold shadow-sm transition-all flex items-center space-x-1.5"
                                   >
                                     <Check className="w-3.5 h-3.5" />
                                     <span>Проверить</span>
@@ -1981,24 +2037,26 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 )}
 
                                 {checkedTasks[task.id] === 'correct' && (
-                                  <span className="text-xs font-bold text-emerald-400 flex items-center gap-1">
-                                    <span>🎉 Верно!</span>
+                                  <span className="text-xs font-semibold text-[#F3C3CF] flex items-center gap-1">
+                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                    <span>Верно</span>
                                   </span>
                                 )}
                                 {checkedTasks[task.id] === 'incorrect' && (
-                                  <span className="text-xs font-bold text-rose-400 flex items-center gap-1">
-                                    <span>❌ Неверно, попробуйте еще раз</span>
+                                  <span className="text-xs font-semibold text-rose-400 flex items-center gap-1">
+                                    <AlertCircle className="w-3.5 h-3.5" />
+                                    <span>Неверно, попробуйте еще раз</span>
                                   </span>
                                 )}
                               </div>
 
                               {checkedTasks[task.id] === 'incorrect' && task.explanation && (
                                 <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs space-y-1">
-                                  <span className="font-bold text-rose-400 block text-[11px] flex items-center gap-1">
+                                  <span className="font-semibold text-rose-400 block text-[11px] flex items-center gap-1">
                                     <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0" />
                                     <span>Объяснение от преподавателя:</span>
                                   </span>
-                                  <p className="leading-relaxed whitespace-pre-line text-xs pl-4 text-slate-200">
+                                  <p className="leading-relaxed whitespace-pre-line text-xs pl-4 text-[#FEFEFE]">
                                     {task.explanation}
                                   </p>
                                 </div>
@@ -2009,7 +2067,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {/* Правая колонка (Базовое слово) */}
                           <div className="shrink-0 flex items-center justify-end w-24">
                             {task.baseWord && (
-                              <span className="font-black uppercase tracking-widest text-slate-400 text-sm">
+                              <span className="font-bold uppercase tracking-widest text-[#A9BAD4] text-sm">
                                 {task.baseWord}
                               </span>
                             )}
@@ -2019,8 +2077,8 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                         <div className="space-y-4 pt-1">
                           {/* Title / Prompt of the text */}
                           {task.taskPrompt && (
-                            <div className="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-center">
-                              <h4 className="font-extrabold text-sm text-indigo-300 tracking-wide uppercase whitespace-pre-wrap">
+                            <div className="p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] border-l-[3px] border-l-[#F3C3CF]">
+                              <h4 className="font-semibold text-[15px] text-[#FEFEFE] leading-[1.6] whitespace-pre-wrap">
                                 {task.taskPrompt}
                               </h4>
                             </div>
@@ -2081,9 +2139,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                                 ? 'bg-emerald-500/15 border-emerald-500 text-emerald-600 dark:text-emerald-300 font-bold ring-2 ring-emerald-500/30 opacity-100 disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-emerald-500/15 disabled:text-emerald-600 dark:disabled:text-emerald-300'
                                                 : isIncorrect
                                                 ? 'bg-rose-500/15 border-rose-500 text-rose-600 dark:text-rose-300 font-bold ring-2 ring-rose-500/30 opacity-100 disabled:opacity-100 disabled:cursor-not-allowed disabled:bg-rose-500/15 disabled:text-rose-600 dark:disabled:text-rose-300'
-                                                : isDarkMode
-                                                ? 'bg-[#1e2c3a] border-slate-600 text-white focus:border-indigo-400 disabled:opacity-75 disabled:cursor-not-allowed'
-                                                : 'bg-white border-slate-300 text-slate-900 focus:border-indigo-500 disabled:opacity-75 disabled:cursor-not-allowed'
+                                                : 'bg-[#031633] border-[#FEFEFE]/20 text-[#FEFEFE] focus:border-[#F3C3CF] disabled:opacity-75 disabled:cursor-not-allowed'
                                             }`}
                                           />
                                         )}
@@ -2127,17 +2183,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             return (
                               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                                 {isSubmissionBlocked ? (
-                                  <div className="w-full sm:w-auto px-4 py-2 bg-slate-800 border border-slate-700 text-slate-400 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5">
-                                    <Lock className="w-3.5 h-3.5 text-amber-400" />
+                                  <div className="w-full sm:w-auto px-4 py-2 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5">
+                                    <Lock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                     <span>Режим просмотра (сдача закрыта)</span>
                                   </div>
                                 ) : isTextChecked ? (
                                   <button
                                     type="button"
                                     disabled={true}
-                                    className="w-full sm:w-auto px-5 py-2.5 bg-slate-800/80 border border-slate-700/80 text-slate-400 font-bold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2 shadow-inner"
+                                    className="w-full sm:w-auto px-5 py-2.5 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2"
                                   >
-                                    <Check className="w-4 h-4 text-emerald-400" />
+                                    <Check className="w-4 h-4 text-[#F3C3CF]" />
                                     <span>Ответы зафиксированы</span>
                                   </button>
                                 ) : (
@@ -2171,7 +2227,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                         },
                                       }));
                                     }}
-                                    className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-sky-600 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-indigo-600/30 transition-all flex items-center justify-center space-x-2 active:scale-95"
+                                    className="w-full sm:w-auto px-5 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-bold text-xs sm:text-sm rounded-xl shadow-md transition-all flex items-center justify-center space-x-2 active:scale-95"
                                   >
                                     <Check className="w-4 h-4" />
                                     <span>Проверить текст</span>
@@ -2179,14 +2235,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 )}
 
                                 {task.egeItems && task.egeItems.length > 0 && isTextChecked && (
-                                  <div className="text-xs font-bold flex items-center gap-1.5">
+                                  <div className="text-xs font-semibold flex items-center gap-1.5">
                                     {task.egeItems.every((it) => egeChecked[it.id] === 'correct') ? (
-                                      <span className="text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/30 flex items-center gap-1">
-                                        <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                                        <span>Идеально! Все задания решены верно! 🎉</span>
+                                      <span className="text-[#F3C3CF] bg-[#041B3B] px-3 py-1.5 rounded-xl border border-[rgba(243,195,207,0.30)] flex items-center gap-1.5">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                                        <span>Идеально! Все задания решены верно</span>
                                       </span>
                                     ) : (
-                                      <span className="text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/30">
+                                      <span className="text-[#A9BAD4] bg-[#041B3B] px-3 py-1.5 rounded-xl border border-[rgba(254,254,254,0.12)]">
                                         Верно: {task.egeItems.filter((it) => egeChecked[it.id] === 'correct').length} из {task.egeItems.length}
                                       </span>
                                     )}
@@ -2198,15 +2254,15 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                         </div>
                       ) : task.taskType === 'text_bank' ? (
                         <div className="space-y-4 pt-1">
-                          {/* Word Bank Accent Block */}
+                          {/* Word Bank Block */}
                           {Boolean(task.wordBank && task.wordBank.trim()) && (
-                            <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-200 shadow-sm">
+                            <div className="p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] border-l-[3px] border-l-[#F3C3CF]">
                               <div className="flex items-center gap-2 mb-1.5">
-                                <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
                                   Words:
                                 </span>
                               </div>
-                              <p className="text-xs sm:text-sm font-semibold tracking-wide text-amber-100 leading-relaxed font-sans whitespace-pre-wrap">
+                              <p className="text-[15px] font-normal tracking-wide text-[#FEFEFE] leading-[1.6] font-sans whitespace-pre-wrap">
                                 {task.wordBank}
                               </p>
                             </div>
@@ -2220,8 +2276,8 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             const isTaskChecked = checkedTasks[task.id] !== undefined;
 
                             return (
-                              <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-700/60 space-y-3">
-                                <p className="text-xs sm:text-sm text-slate-100 leading-loose sm:leading-loose font-medium whitespace-pre-wrap">
+                              <div className="p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-3">
+                                <p className="text-xs sm:text-sm text-[#FEFEFE] leading-loose sm:leading-loose font-medium whitespace-pre-wrap">
                                   {parts.map((part, pIdx) => {
                                     const isLast = pIdx === parts.length - 1;
                                     const gapVal = currentGaps[pIdx] || '';
@@ -2257,9 +2313,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                                 ? 'border-emerald-500 text-emerald-400 bg-emerald-500/10 rounded-sm'
                                                 : isIncorrect
                                                 ? 'border-rose-500 text-rose-400 bg-rose-500/10 rounded-sm'
-                                                : isDarkMode
-                                                ? 'border-amber-400/80 text-amber-200 focus:border-amber-300'
-                                                : 'border-indigo-500 text-slate-900 focus:border-indigo-700'
+                                                : 'border-[#F3C3CF]/80 text-[#F3C3CF] focus:border-[#F3C3CF]'
                                             } ${isSubmissionBlocked || isTaskChecked ? 'cursor-not-allowed opacity-90' : ''}`}
                                           />
                                         )}
@@ -2280,17 +2334,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             return (
                               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                                 {isSubmissionBlocked ? (
-                                  <div className="w-full sm:w-auto px-4 py-2 bg-slate-800 border border-slate-700 text-slate-400 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5">
-                                    <Lock className="w-3.5 h-3.5 text-amber-400" />
+                                  <div className="w-full sm:w-auto px-4 py-2 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5">
+                                    <Lock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                     <span>Режим просмотра (сдача закрыта)</span>
                                   </div>
                                 ) : isTaskChecked ? (
                                   <button
                                     type="button"
                                     disabled={true}
-                                    className="w-full sm:w-auto px-5 py-2.5 bg-slate-800/80 border border-slate-700/80 text-slate-400 font-bold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2 shadow-inner"
+                                    className="w-full sm:w-auto px-5 py-2.5 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2"
                                   >
-                                    <Check className="w-4 h-4 text-emerald-400" />
+                                    <Check className="w-4 h-4 text-[#F3C3CF]" />
                                     <span>Ответы зафиксированы</span>
                                   </button>
                                 ) : (
@@ -2329,7 +2383,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                         },
                                       }));
                                     }}
-                                    className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center space-x-2 active:scale-95"
+                                    className="w-full sm:w-auto px-5 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-semibold text-xs sm:text-sm rounded-xl transition-all flex items-center justify-center space-x-2"
                                   >
                                     <Check className="w-4 h-4" />
                                     <span>Проверить текст</span>
@@ -2337,14 +2391,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 )}
 
                                 {isTaskChecked && answers.length > 0 && (
-                                  <div className="text-xs font-bold flex items-center gap-1.5">
+                                  <div className="text-xs font-semibold flex items-center gap-1.5">
                                     {answers.every((ans, idx) => (studentInputs[idx] || '').trim().toLowerCase() === ans.trim().toLowerCase()) ? (
-                                      <span className="text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/30 flex items-center gap-1">
-                                        <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                                        <span>Идеально! Все слова вставлены верно! 🎉</span>
+                                      <span className="text-[#F3C3CF] bg-[#041B3B] px-3 py-1.5 rounded-xl border border-[rgba(243,195,207,0.30)] flex items-center gap-1.5">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                                        <span>Идеально! Все слова вставлены верно</span>
                                       </span>
                                     ) : (
-                                      <span className="text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/30">
+                                      <span className="text-[#A9BAD4] bg-[#041B3B] px-3 py-1.5 rounded-xl border border-[rgba(254,254,254,0.12)]">
                                         Верно: {answers.filter((ans, idx) => (studentInputs[idx] || '').trim().toLowerCase() === ans.trim().toLowerCase()).length} из {answers.length}
                                       </span>
                                     )}
@@ -2358,13 +2412,13 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                         <div className="space-y-4 pt-1">
                           {/* General Condition / Task Prompt */}
                           {Boolean(task.taskPrompt && task.taskPrompt.trim()) && (
-                            <div className="p-3.5 rounded-2xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-200 shadow-sm">
+                            <div className="p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.08)] border-l-[3px] border-l-[#F3C3CF]">
                               <div className="flex items-center gap-2 mb-1">
-                                <span className="text-xs font-black uppercase tracking-wider text-cyan-300">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
                                   Условие задания:
                                 </span>
                               </div>
-                              <p className="text-xs sm:text-sm font-semibold tracking-wide text-cyan-100 whitespace-pre-wrap leading-relaxed font-sans">
+                              <p className="text-[15px] text-[#FEFEFE] whitespace-pre-wrap leading-[1.6] font-sans">
                                 {task.taskPrompt}
                               </p>
                             </div>
@@ -2382,12 +2436,10 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                               return (
                                 <div
                                   key={item.id || qIdx}
-                                  className={`p-3.5 rounded-2xl border space-y-2 transition-all ${
-                                    isDarkMode ? 'bg-slate-900/60 border-slate-700/60' : 'bg-white border-slate-200'
-                                  }`}
+                                  className="p-3.5 rounded-2xl border space-y-2 transition-all bg-[#041B3B] border-[rgba(254,254,254,0.10)]"
                                 >
-                                  <p className="font-semibold text-xs sm:text-sm text-slate-200 leading-snug whitespace-pre-wrap">
-                                    <span className="font-bold text-cyan-400 mr-1.5">{qIdx + 1}.</span>
+                                  <p className="font-semibold text-xs sm:text-sm text-[#FEFEFE] leading-snug whitespace-pre-wrap">
+                                    <span className="font-bold text-[#F3C3CF] mr-1.5">{qIdx + 1}.</span>
                                     {item.question}
                                   </p>
 
@@ -2410,12 +2462,10 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                     placeholder="Введите ваш ответ..."
                                     className={`w-full p-2.5 rounded-xl text-xs sm:text-sm font-medium border transition-all ${
                                       isCorrect
-                                        ? 'bg-emerald-500/10 border-emerald-500 text-emerald-300 ring-2 ring-emerald-500/20'
+                                        ? 'bg-[#173CB3]/20 border-[#F3C3CF] text-[#FEFEFE]'
                                         : isIncorrect
-                                        ? 'bg-rose-500/10 border-rose-500 text-rose-300 ring-2 ring-rose-500/20'
-                                        : isDarkMode
-                                        ? 'bg-[#1e2c3a] border-slate-700 text-white focus:border-cyan-500'
-                                        : 'bg-white border-slate-300 text-slate-900 focus:border-cyan-500'
+                                        ? 'bg-rose-500/10 border-rose-500 text-rose-300'
+                                        : 'bg-[#031633] border-[rgba(254,254,254,0.15)] text-[#FEFEFE] focus:border-[#F3C3CF]'
                                     } ${isSubmissionBlocked || isQnaTaskChecked ? 'cursor-not-allowed opacity-90' : ''}`}
                                   />
 
@@ -2439,17 +2489,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             return (
                               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                                 {isSubmissionBlocked ? (
-                                  <div className="w-full sm:w-auto px-4 py-2 bg-slate-800 border border-slate-700 text-slate-400 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5">
-                                    <Lock className="w-3.5 h-3.5 text-amber-400" />
+                                  <div className="w-full sm:w-auto px-4 py-2 bg-[#041B3B] border border-[rgba(254,254,254,0.10)] text-[#A9BAD4] font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5">
+                                    <Lock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                     <span>Режим просмотра (сдача закрыта)</span>
                                   </div>
                                 ) : isTaskChecked ? (
                                   <button
                                     type="button"
                                     disabled={true}
-                                    className="w-full sm:w-auto px-5 py-2.5 bg-slate-800/80 border border-slate-700/80 text-slate-400 font-bold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2 shadow-inner"
+                                    className="w-full sm:w-auto px-5 py-2.5 bg-[#041B3B] border border-[rgba(254,254,254,0.10)] text-[#A9BAD4] font-semibold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2"
                                   >
-                                    <Check className="w-4 h-4 text-emerald-400" />
+                                    <Check className="w-4 h-4 text-[#F3C3CF]" />
                                     <span>Ответы зафиксированы</span>
                                   </button>
                                 ) : (
@@ -2488,7 +2538,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                         },
                                       }));
                                     }}
-                                    className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-cyan-600 via-sky-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-cyan-600/20 transition-all flex items-center justify-center space-x-2 active:scale-95"
+                                    className="w-full sm:w-auto px-5 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-semibold text-xs sm:text-sm rounded-xl transition-all flex items-center justify-center space-x-2"
                                   >
                                     <Check className="w-4 h-4" />
                                     <span>Проверить ответы</span>
@@ -2496,14 +2546,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 )}
 
                                 {isTaskChecked && items.length > 0 && (
-                                  <div className="text-xs font-bold flex items-center gap-1.5">
+                                  <div className="text-xs font-semibold flex items-center gap-1.5">
                                     {items.every((item) => (studentInputs[item.id] || '').trim().toLowerCase() === item.correctAnswer.trim().toLowerCase()) ? (
-                                      <span className="text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/30 flex items-center gap-1">
-                                        <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                                        <span>Все ответы верны! Отличная работа! 🎉</span>
+                                      <span className="text-[#F3C3CF] bg-[#041B3B] px-3 py-1.5 rounded-xl border border-[rgba(243,195,207,0.30)] flex items-center gap-1.5">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                                        <span>Все ответы верны</span>
                                       </span>
                                     ) : (
-                                      <span className="text-cyan-300 bg-cyan-500/10 px-3 py-1.5 rounded-xl border border-cyan-500/30">
+                                      <span className="text-[#A9BAD4] bg-[#041B3B] px-3 py-1.5 rounded-xl border border-[rgba(254,254,254,0.12)]">
                                         Верно: {items.filter((item) => (studentInputs[item.id] || '').trim().toLowerCase() === item.correctAnswer.trim().toLowerCase()).length} из {items.length}
                                       </span>
                                     )}
@@ -2516,21 +2566,19 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       ) : task.taskType === 'bracket_gaps' ? (
                         <div className="space-y-4 pt-1">
                           {/* Instructions Header banner */}
-                          <div className="p-3 rounded-2xl bg-teal-500/10 border border-teal-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <div className="flex items-center space-x-2">
-                              <span className="p-1.5 rounded-lg bg-teal-500/20 text-teal-400 font-bold text-xs">
-                                🔤
-                              </span>
+                          <div className="p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] border-l-[3px] border-l-[#F3C3CF] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div className="flex items-center space-x-2.5">
+                              <FileText className="w-4 h-4 text-[#F3C3CF] shrink-0" />
                               <div>
-                                <h4 className="font-extrabold text-xs sm:text-sm text-teal-300">
+                                <h4 className="font-semibold text-[15px] text-[#FEFEFE]">
                                   Заполнение пропусков в тексте
                                 </h4>
-                                <p className="text-[11px] text-slate-400">
+                                <p className="text-xs text-[#A9BAD4]">
                                   Впишите правильные слова в каждый пропуск. Подсказки с количеством слов указаны в скобках.
                                 </p>
                               </div>
                             </div>
-                            <span className="text-[10px] px-2.5 py-1 rounded-full bg-teal-500/20 text-teal-200 border border-teal-500/30 font-semibold self-start sm:self-auto shrink-0">
+                            <span className="text-[10px] px-2.5 py-1 rounded-full bg-white/5 text-[#A9BAD4] border border-white/10 font-medium self-start sm:self-auto shrink-0">
                               Автопроверка
                             </span>
                           </div>
@@ -2549,7 +2597,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             let runningGapIdx = 0;
 
                             return (
-                              <div className="p-4 sm:p-5 rounded-2xl bg-slate-900/70 border border-teal-500/30 space-y-3.5 shadow-inner">
+                              <div className="p-4 sm:p-5 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-3.5">
                                 {lines.map((line, lIdx) => {
                                   if (!line.trim()) {
                                     return <div key={lIdx} className="h-2" />;
@@ -2601,9 +2649,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                                     ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 ring-2 ring-emerald-500/30'
                                                     : isIncorrect
                                                     ? 'bg-rose-500/20 border-rose-500 text-rose-300 ring-2 ring-rose-500/30'
-                                                    : isDarkMode
-                                                    ? 'bg-[#1e2c3a] border-teal-500/40 text-teal-100 focus:border-teal-400 focus:ring-2 focus:ring-teal-400/30'
-                                                    : 'bg-white border-teal-500/50 text-slate-900 focus:border-teal-600 focus:ring-2 focus:ring-teal-500/20'
+                                                    : 'bg-[#031633] border-[#F3C3CF]/40 text-[#FEFEFE] focus:border-[#F3C3CF] focus:ring-2 focus:ring-[#F3C3CF]/25'
                                                 } ${isSubmissionBlocked || isTaskChecked ? 'cursor-not-allowed opacity-90' : ''}`}
                                               />
                                               {isIncorrect && (
@@ -2621,7 +2667,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                             key={pIdx}
                                             className={
                                               /\(.*?(?:слов|слова|word|words).*?\)/i.test(part)
-                                                ? 'text-teal-400/90 font-medium italic'
+                                                ? 'text-[#A9BAD4] font-medium italic'
                                                 : ''
                                             }
                                           >
@@ -2649,17 +2695,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             return (
                               <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
                                 {isSubmissionBlocked ? (
-                                  <div className="w-full sm:w-auto px-4 py-2 bg-slate-800 border border-slate-700 text-slate-400 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5">
-                                    <Lock className="w-3.5 h-3.5 text-amber-400" />
+                                  <div className="w-full sm:w-auto px-4 py-2 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5">
+                                    <Lock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                     <span>Режим просмотра (сдача закрыта)</span>
                                   </div>
                                 ) : isTaskChecked ? (
                                   <button
                                     type="button"
                                     disabled={true}
-                                    className="w-full sm:w-auto px-5 py-2.5 bg-slate-800/80 border border-slate-700/80 text-slate-400 font-bold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2 shadow-inner"
+                                    className="w-full sm:w-auto px-5 py-2.5 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2"
                                   >
-                                    <Check className="w-4 h-4 text-emerald-400" />
+                                    <Check className="w-4 h-4 text-[#F3C3CF]" />
                                     <span>Ответы зафиксированы</span>
                                   </button>
                                 ) : (
@@ -2697,7 +2743,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                         },
                                       }));
                                     }}
-                                    className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-teal-500 via-emerald-600 to-teal-700 hover:from-teal-600 hover:to-emerald-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-teal-500/20 transition-all flex items-center justify-center space-x-2 active:scale-95"
+                                    className="w-full sm:w-auto px-5 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-semibold text-xs sm:text-sm rounded-xl transition-all flex items-center justify-center space-x-2"
                                   >
                                     <Check className="w-4 h-4" />
                                     <span>Проверить ответы</span>
@@ -2705,14 +2751,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 )}
 
                                 {isTaskChecked && expectedAnswers.length > 0 && (
-                                  <div className="text-xs font-bold flex items-center gap-1.5">
+                                  <div className="text-xs font-semibold flex items-center gap-1.5">
                                     {expectedAnswers.every((target, i) => normalize(studentInputs[i] || '') === normalize(target)) ? (
-                                      <span className="text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/30 flex items-center gap-1">
-                                        <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                                        <span>Все слова верны! Отличная работа! 🎉</span>
+                                      <span className="text-[#F3C3CF] bg-[#041B3B] px-3 py-1.5 rounded-xl border border-[rgba(243,195,207,0.30)] flex items-center gap-1.5">
+                                        <CheckCircle2 className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                                        <span>Все слова верны</span>
                                       </span>
                                     ) : (
-                                      <span className="text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/30">
+                                      <span className="text-[#A9BAD4] bg-[#041B3B] px-3 py-1.5 rounded-xl border border-[rgba(254,254,254,0.12)]">
                                         Верно: {expectedAnswers.filter((target, i) => normalize(studentInputs[i] || '') === normalize(target)).length} из {expectedAnswers.length}
                                       </span>
                                     )}
@@ -2725,28 +2771,28 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       ) : task.taskType === 'match_headings' ? (
                         <div className="space-y-4 pt-1">
                           {/* 1. Instruction block */}
-                          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-blue-950/40 via-indigo-950/40 to-purple-950/40 border border-indigo-500/30 space-y-2">
+                          <div className="p-3.5 sm:p-4 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.08)] border-l-[3px] border-l-[#F3C3CF] space-y-2">
                             <div className="flex items-center justify-between">
-                              <h4 className="font-extrabold text-xs sm:text-sm text-indigo-300 flex items-center space-x-1.5">
-                                <span>📖 Задание 10 (Чтение): Соответствие заголовков</span>
+                              <h4 className="font-semibold text-xs sm:text-sm text-[#F3C3CF]">
+                                Задание 10 (Чтение): Соответствие заголовков
                               </h4>
-                              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 font-semibold">
+                              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/5 text-[#A9BAD4] border border-white/10 font-medium">
                                 ЕГЭ Чтение
                               </span>
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-medium whitespace-pre-wrap">
+                            <p className="text-[15px] text-[#FEFEFE] leading-[1.6] whitespace-pre-wrap">
                               {task.taskPrompt || task.instruction || 'Установите соответствие между заголовками 1–8 и текстами A–G. Занесите свои ответы в таблицу. Используйте каждую цифру только один раз. В задании один заголовок лишний.'}
                             </p>
                           </div>
 
                           {/* 2. Headings block */}
                           {Boolean(task.headings && task.headings.length > 0) && (
-                            <div className="p-3.5 sm:p-4 rounded-2xl bg-black/25 border border-slate-700/70 space-y-2.5">
+                            <div className="p-3.5 sm:p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-2.5">
                               <div className="flex items-center space-x-1.5">
-                                <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
                                   Заголовки:
                                 </span>
-                                <span className="text-[10px] text-slate-400 font-medium">
+                                <span className="text-[10px] text-[#A9BAD4] font-medium">
                                   (один заголовок лишний)
                                 </span>
                               </div>
@@ -2754,14 +2800,12 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 {task.headings!.map((heading, hIdx) => (
                                   <div
                                     key={hIdx}
-                                    className={`p-2.5 rounded-xl border flex items-start space-x-2.5 transition-all ${
-                                      isDarkMode ? 'bg-[#17212b]/90 border-slate-700/80 text-slate-100' : 'bg-white border-slate-200 text-slate-800'
-                                    }`}
+                                    className="p-2.5 rounded-xl border flex items-start space-x-2.5 transition-all bg-[#031633] border-[#FEFEFE]/10 text-[#FEFEFE]"
                                   >
-                                    <span className="w-6 h-6 rounded-lg bg-indigo-600/25 border border-indigo-500/40 text-indigo-300 font-black text-xs flex items-center justify-center shrink-0">
+                                    <span className="w-6 h-6 rounded-lg bg-[#173CB3] border border-[#FEFEFE]/15 text-[#FEFEFE] font-bold text-xs flex items-center justify-center shrink-0">
                                       {hIdx + 1}
                                     </span>
-                                    <span className="text-xs sm:text-sm font-semibold leading-snug pt-0.5">
+                                    <span className="text-xs sm:text-sm font-medium leading-snug pt-0.5">
                                       {heading}
                                     </span>
                                   </div>
@@ -2773,18 +2817,16 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {/* 3. Paragraphs block */}
                           {Boolean(task.paragraphs && task.paragraphs.length > 0) && (
                             <div className="space-y-3">
-                              <h5 className="text-xs font-black uppercase tracking-wider text-indigo-300 px-1">
+                              <h5 className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF] px-1">
                                 Тексты A–G:
                               </h5>
                               {task.paragraphs!.map((para) => (
                                 <div
                                   key={para.letter}
-                                  className={`p-3.5 sm:p-4 rounded-2xl border transition-all ${
-                                    isDarkMode ? 'bg-slate-900/60 border-slate-700/70' : 'bg-slate-50 border-slate-200'
-                                  }`}
+                                  className="p-3.5 sm:p-4 rounded-2xl border transition-all bg-[#041B3B] border-[#FEFEFE]/10"
                                 >
-                                  <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                                    <span className="font-black text-indigo-400 text-sm sm:text-base mr-2 inline-block">
+                                  <p className="text-xs sm:text-sm text-[#FEFEFE] leading-relaxed">
+                                    <span className="font-bold text-[#F3C3CF] text-sm sm:text-base mr-2 inline-block">
                                       {para.letter}.
                                     </span>
                                     {para.text}
@@ -2804,12 +2846,12 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             const correctMap = task.correctAnswers || {};
 
                             return (
-                              <div className="p-4 rounded-2xl bg-slate-900/80 border border-indigo-500/30 space-y-4 shadow-lg">
+                              <div className="p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-4">
                                 <div>
-                                  <h5 className="text-xs font-extrabold text-indigo-300 flex items-center space-x-1.5">
-                                    <span>✍️ Таблица ответов:</span>
+                                  <h5 className="text-xs font-semibold text-[#F3C3CF]">
+                                    Таблица ответов:
                                   </h5>
-                                  <p className="text-[11px] text-slate-400 mt-0.5">
+                                  <p className="text-[11px] text-[#A9BAD4] mt-0.5">
                                     Впишите цифру выбранного заголовка (1–8) под каждой буквой:
                                   </p>
                                 </div>
@@ -2831,10 +2873,10 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                             ? 'bg-emerald-500/15 border-emerald-500/50'
                                             : isIncorrect
                                             ? 'bg-rose-500/15 border-rose-500/50'
-                                            : 'bg-black/40 border-slate-700/80'
+                                            : 'bg-[#031633] border-[rgba(254,254,254,0.12)]'
                                         }`}
                                       >
-                                        <span className="font-black text-xs sm:text-sm text-indigo-400 mb-1.5">
+                                        <span className="font-bold text-xs sm:text-sm text-[#F3C3CF] mb-1.5">
                                           {letter}
                                         </span>
                                         <input
@@ -2868,9 +2910,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                               ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 ring-2 ring-emerald-500/30'
                                               : isIncorrect
                                               ? 'bg-rose-500/20 border-rose-500 text-rose-300 ring-2 ring-rose-500/30'
-                                              : isDarkMode
-                                              ? 'bg-[#1e2c3a] border-slate-600 text-white focus:border-indigo-400 focus:ring-2 focus:ring-indigo-400/20'
-                                              : 'bg-white border-slate-300 text-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20'
+                                              : 'bg-[#031633] border-[#FEFEFE]/20 text-[#FEFEFE] focus:border-[#F3C3CF] focus:ring-2 focus:ring-[#F3C3CF]/20'
                                           } ${isSubmissionBlocked || isTaskChecked ? 'cursor-not-allowed opacity-90' : ''}`}
                                         />
                                         {isIncorrect && targetDigit && (
@@ -2889,17 +2929,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 {/* Validation & Check Button */}
                                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-700/50">
                                   {isSubmissionBlocked ? (
-                                    <div className="w-full sm:w-auto px-4 py-2 bg-slate-800 border border-slate-700 text-slate-400 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5">
-                                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                                    <div className="w-full sm:w-auto px-4 py-2 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5">
+                                      <Lock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                       <span>Режим просмотра (сдача закрыта)</span>
                                     </div>
                                   ) : isTaskChecked ? (
                                     <button
                                       type="button"
                                       disabled={true}
-                                      className="w-full sm:w-auto px-5 py-2.5 bg-slate-800/80 border border-slate-700/80 text-slate-400 font-bold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2 shadow-inner"
+                                      className="w-full sm:w-auto px-5 py-2.5 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2"
                                     >
-                                      <Check className="w-4 h-4 text-emerald-400" />
+                                      <Check className="w-4 h-4 text-[#F3C3CF]" />
                                       <span>Ответы зафиксированы</span>
                                     </button>
                                   ) : (
@@ -2939,7 +2979,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                           },
                                         }));
                                       }}
-                                      className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-700 hover:from-indigo-700 hover:to-purple-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center space-x-2 active:scale-95"
+                                      className="w-full sm:w-auto px-5 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-semibold text-xs sm:text-sm rounded-xl transition-all flex items-center justify-center space-x-2"
                                     >
                                       <Check className="w-4 h-4" />
                                       <span>Проверить ответы</span>
@@ -2947,14 +2987,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                   )}
 
                                   {isTaskChecked && paragraphs.length > 0 && (
-                                    <div className="text-xs font-bold flex items-center gap-1.5">
+                                    <div className="text-xs font-semibold flex items-center gap-1.5">
                                       {paragraphs.every((p) => (userInputs[p.letter] || '').trim() === (correctMap[p.letter] || '').trim()) ? (
-                                        <span className="text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/30 flex items-center gap-1">
-                                          <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                                          <span>Все заголовки сопоставлены верно! 🎉</span>
+                                        <span className="text-[#F3C3CF] bg-[#031633] px-3 py-1.5 rounded-xl border border-[rgba(243,195,207,0.30)] flex items-center gap-1.5">
+                                          <CheckCircle2 className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                                          <span>Все заголовки сопоставлены верно</span>
                                         </span>
                                       ) : (
-                                        <span className="text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/30">
+                                        <span className="text-[#A9BAD4] bg-[#031633] px-3 py-1.5 rounded-xl border border-[rgba(254,254,254,0.12)]">
                                           Верно: {paragraphs.filter((p) => (userInputs[p.letter] || '').trim() === (correctMap[p.letter] || '').trim()).length} из {paragraphs.length}
                                         </span>
                                       )}
@@ -2968,16 +3008,16 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       ) : task.taskType === 'sentence_gaps' ? (
                         <div className="space-y-4 pt-1">
                           {/* 1. Instruction block */}
-                          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-blue-950/40 via-sky-950/40 to-indigo-950/40 border border-sky-500/30 space-y-2">
+                          <div className="p-3.5 sm:p-4 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.08)] border-l-[3px] border-l-[#F3C3CF] space-y-2">
                             <div className="flex items-center justify-between">
-                              <h4 className="font-extrabold text-xs sm:text-sm text-sky-300 flex items-center space-x-1.5">
-                                <span>🧩 Задание 11 (Чтение): Заполнение пропусков частями предложений</span>
+                              <h4 className="font-semibold text-xs sm:text-sm text-[#F3C3CF]">
+                                Задание 11 (Чтение): Заполнение пропусков частями предложений
                               </h4>
-                              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30 font-semibold">
+                              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/5 text-[#A9BAD4] border border-white/10 font-medium">
                                 ЕГЭ Чтение
                               </span>
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-medium whitespace-pre-wrap">
+                            <p className="text-[15px] text-[#FEFEFE] leading-[1.6] whitespace-pre-wrap">
                               {task.taskPrompt || task.instruction || 'Прочитайте текст и заполните пропуски A–F частями предложений, обозначенными цифрами 1–7. Одна из частей в списке 1–7 лишняя. Занесите цифры, обозначающие соответствующие части предложений, в таблицу.'}
                             </p>
                           </div>
@@ -2985,7 +3025,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {/* 2. Text Title (if provided) */}
                           {Boolean(task.textTitle) && (
                             <div className="text-center py-1">
-                              <h3 className="text-base sm:text-lg font-black tracking-wide text-white drop-shadow-sm">
+                              <h3 className="font-semibold text-base sm:text-lg tracking-wide text-[#FEFEFE]">
                                 {task.textTitle}
                               </h3>
                             </div>
@@ -2993,9 +3033,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                           {/* 3. Text with Gaps */}
                           {Boolean(task.textWithGaps) && (
-                            <div className={`p-4 sm:p-5 rounded-2xl border transition-all ${
-                              isDarkMode ? 'bg-[#151f2b]/90 border-slate-700/80 text-slate-100' : 'bg-slate-50 border-slate-300 text-slate-800'
-                            }`}>
+                            <div className="p-4 sm:p-5 rounded-2xl border transition-all bg-[#041B3B] border-[#FEFEFE]/10 text-[#FEFEFE]">
                               <div className="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-serif tracking-normal">
                                 {task.textWithGaps}
                               </div>
@@ -3004,12 +3042,12 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                           {/* 4. Sentence Parts Options (1-7) */}
                           {Boolean(task.sentenceParts && task.sentenceParts.length > 0) && (
-                            <div className="p-3.5 sm:p-4 rounded-2xl bg-black/30 border border-slate-700/80 space-y-2.5">
+                            <div className="p-3.5 sm:p-4 rounded-2xl bg-[#041B3B] border border-[#FEFEFE]/10 space-y-2.5">
                               <div className="flex items-center space-x-1.5">
-                                <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                                <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
                                   Варианты для вставок:
                                 </span>
-                                <span className="text-[10px] text-slate-400 font-medium">
+                                <span className="text-[10px] text-[#A9BAD4] font-medium">
                                   (одна часть предложения лишняя)
                                 </span>
                               </div>
@@ -3017,11 +3055,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 {task.sentenceParts!.map((part, pIdx) => (
                                   <div
                                     key={pIdx}
-                                    className={`p-2.5 sm:p-3 rounded-xl border flex items-start space-x-2.5 transition-all ${
-                                      isDarkMode ? 'bg-[#1a2634] border-slate-700/80 text-slate-100' : 'bg-white border-slate-200 text-slate-800'
-                                    }`}
+                                    className="p-2.5 sm:p-3 rounded-xl border flex items-start space-x-2.5 transition-all bg-[#031633] border-[#FEFEFE]/10 text-[#FEFEFE]"
                                   >
-                                    <span className="w-6 h-6 rounded-lg bg-sky-600/25 border border-sky-500/40 text-sky-300 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                                    <span className="w-6 h-6 rounded-lg bg-[#173CB3] border border-[#FEFEFE]/15 text-[#FEFEFE] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                                       {pIdx + 1}
                                     </span>
                                     <span className="text-xs sm:text-sm font-medium leading-relaxed">
@@ -3043,12 +3079,12 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             const correctMap = task.correctAnswers || {};
 
                             return (
-                              <div className="p-4 rounded-2xl bg-slate-900/85 border border-sky-500/30 space-y-4 shadow-lg">
+                              <div className="p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-4">
                                 <div>
-                                  <h5 className="text-xs font-extrabold text-sky-300 flex items-center space-x-1.5">
-                                    <span>✍️ Таблица ответов:</span>
+                                  <h5 className="text-xs font-semibold text-[#F3C3CF]">
+                                    Таблица ответов:
                                   </h5>
-                                  <p className="text-[11px] text-slate-400 mt-0.5">
+                                  <p className="text-[11px] text-[#A9BAD4] mt-0.5">
                                     Впишите цифру выбранной части предложения (1–{task.sentenceParts?.length || 7}) под каждым пропуском:
                                   </p>
                                 </div>
@@ -3069,10 +3105,10 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                             ? 'bg-emerald-500/15 border-emerald-500/50'
                                             : isIncorrect
                                             ? 'bg-rose-500/15 border-rose-500/50'
-                                            : 'bg-black/40 border-slate-700/80'
+                                            : 'bg-[#031633] border-[#FEFEFE]/15'
                                         }`}
                                       >
-                                        <span className="font-black text-xs sm:text-sm text-sky-400 mb-1.5">
+                                        <span className="font-black text-xs sm:text-sm text-[#F3C3CF] mb-1.5">
                                           {letter}
                                         </span>
                                         <input
@@ -3106,9 +3142,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                               ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 ring-2 ring-emerald-500/30'
                                               : isIncorrect
                                               ? 'bg-rose-500/20 border-rose-500 text-rose-300 ring-2 ring-rose-500/30'
-                                              : isDarkMode
-                                              ? 'bg-[#1e2c3a] border-slate-600 text-white focus:border-sky-400 focus:ring-2 focus:ring-sky-400/20'
-                                              : 'bg-white border-slate-300 text-slate-900 focus:border-sky-500 focus:ring-2 focus:ring-sky-500/20'
+                                              : 'bg-[#031633] border-[#FEFEFE]/20 text-[#FEFEFE] focus:border-[#F3C3CF] focus:ring-2 focus:ring-[#F3C3CF]/20'
                                           } ${isSubmissionBlocked || isTaskChecked ? 'cursor-not-allowed opacity-90' : ''}`}
                                         />
                                         {isIncorrect && targetDigit && (
@@ -3127,17 +3161,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 {/* Validation & Check Button */}
                                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-700/50">
                                   {isSubmissionBlocked ? (
-                                    <div className="w-full sm:w-auto px-4 py-2 bg-slate-800 border border-slate-700 text-slate-400 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5">
-                                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                                    <div className="w-full sm:w-auto px-4 py-2 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5">
+                                      <Lock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                       <span>Режим просмотра (сдача закрыта)</span>
                                     </div>
                                   ) : isTaskChecked ? (
                                     <button
                                       type="button"
                                       disabled={true}
-                                      className="w-full sm:w-auto px-5 py-2.5 bg-slate-800/80 border border-slate-700/80 text-slate-400 font-bold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2 shadow-inner"
+                                      className="w-full sm:w-auto px-5 py-2.5 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2"
                                     >
-                                      <Check className="w-4 h-4 text-emerald-400" />
+                                      <Check className="w-4 h-4 text-[#F3C3CF]" />
                                       <span>Ответы зафиксированы</span>
                                     </button>
                                   ) : (
@@ -3176,7 +3210,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                           },
                                         }));
                                       }}
-                                      className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 hover:from-sky-700 hover:to-indigo-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-sky-600/25 transition-all flex items-center justify-center space-x-2 active:scale-95"
+                                      className="w-full sm:w-auto px-5 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-semibold text-xs sm:text-sm rounded-xl transition-all flex items-center justify-center space-x-2"
                                     >
                                       <Check className="w-4 h-4" />
                                       <span>Проверить ответы</span>
@@ -3184,14 +3218,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                   )}
 
                                   {isTaskChecked && letters.length > 0 && (
-                                    <div className="text-xs font-bold flex items-center gap-1.5">
+                                    <div className="text-xs font-semibold flex items-center gap-1.5">
                                       {letters.every((l) => (userInputs[l] || '').trim() === (correctMap[l] || '').trim()) ? (
-                                        <span className="text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/30 flex items-center gap-1">
-                                          <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                                          <span>Все пропуски заполнены верно! 🎉</span>
+                                        <span className="text-[#F3C3CF] bg-[#031633] px-3 py-1.5 rounded-xl border border-[rgba(243,195,207,0.30)] flex items-center gap-1.5">
+                                          <CheckCircle2 className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                                          <span>Все пропуски заполнены верно</span>
                                         </span>
                                       ) : (
-                                        <span className="text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/30">
+                                        <span className="text-[#A9BAD4] bg-[#031633] px-3 py-1.5 rounded-xl border border-[rgba(254,254,254,0.12)]">
                                           Верно: {letters.filter((l) => (userInputs[l] || '').trim() === (correctMap[l] || '').trim()).length} из {letters.length}
                                         </span>
                                       )}
@@ -3205,21 +3239,21 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       ) : task.taskType === 'listening_match' ? (
                         <div className="space-y-4 pt-1">
                           {/* 1. Instruction block */}
-                          <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-950/45 via-teal-950/40 to-sky-950/40 border border-emerald-500/35 space-y-2">
+                          <div className="p-3.5 sm:p-4 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.08)] border-l-[3px] border-l-[#F3C3CF] space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                              <h4 className="font-extrabold text-xs sm:text-sm text-emerald-300 flex items-center space-x-1.5">
-                                <span>🎧 Задание 1 (Аудирование): Установление соответствия</span>
+                              <h4 className="font-semibold text-xs sm:text-sm text-[#F3C3CF]">
+                                Задание 1 (Аудирование): Установление соответствия
                               </h4>
-                              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold shrink-0">
+                              <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/5 text-[#A9BAD4] border border-white/10 font-medium shrink-0">
                                 ЕГЭ Аудирование
                               </span>
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-200 leading-relaxed font-medium whitespace-pre-wrap">
+                            <p className="text-[15px] text-[#FEFEFE] leading-[1.6] whitespace-pre-wrap">
                               {task.taskPrompt || task.instruction || 'Вы услышите 6 высказываний. Установите соответствие между высказываниями каждого говорящего A–F и утверждениями, данными в списке 1–7. Используйте каждое утверждение, обозначенное соответствующей цифрой, только один раз. В задании есть одно лишнее утверждение.'}
                             </p>
                           </div>
 
-                          {/* 2. External Audio Link(s) - Opens in new tab (Google Drive / Yandex Disk / external source) */}
+                          {/* 2. External Audio Link(s) - Opens in new tab */}
                           {(() => {
                             const mainAudio = (task.audioUrl || task.taskAudioUrl || '').trim();
                             const hasFileLink = Boolean(task.taskFileLink && task.taskFileLink.trim());
@@ -3231,8 +3265,8 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                             if (!mainAudio && speakerAudios.length === 0 && !hasFileLink) {
                               return (
-                                <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center space-x-2">
-                                  <AlertCircle className="w-4 h-4 shrink-0 text-amber-400" />
+                                <div className="p-3.5 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] text-[#A9BAD4] text-xs flex items-center space-x-2">
+                                  <AlertCircle className="w-4 h-4 shrink-0 text-[#F3C3CF]" />
                                   <span>Ссылка на аудиозапись к заданию ещё не прикреплена преподавателем.</span>
                                 </div>
                               );
@@ -3241,18 +3275,18 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             return (
                               <div className="space-y-3">
                                 {mainAudio && (
-                                  <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-slate-900/90 to-sky-950/50 border border-emerald-500/40 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                  <div className="p-3.5 sm:p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <div className="space-y-1 min-w-0">
                                       <div className="flex items-center space-x-2">
-                                        <Volume2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                                        <span className="text-xs sm:text-sm font-extrabold text-emerald-300">
-                                          🎧 Аудиозапись задания (внешний источник / Диск)
+                                        <Volume2 className="w-4 h-4 text-[#F3C3CF] shrink-0" />
+                                        <span className="text-xs sm:text-sm font-semibold text-[#FEFEFE]">
+                                          Аудиозапись задания (внешний источник)
                                         </span>
                                       </div>
-                                      <p className="text-[11px] text-slate-300 leading-snug">
+                                      <p className="text-[11px] text-[#A9BAD4] leading-snug">
                                         Нажмите на кнопку, чтобы перейти по ссылке и прослушать аудиозапись, затем вернитесь и впишите ответы A–F ниже.
                                       </p>
-                                      <p className="text-[10px] text-slate-400 truncate font-mono">
+                                      <p className="text-[10px] text-[#A9BAD4]/70 truncate font-mono">
                                         {mainAudio}
                                       </p>
                                     </div>
@@ -3260,7 +3294,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                       href={normalizeExternalUrl(mainAudio)}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs sm:text-sm font-extrabold shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center space-x-2 shrink-0"
+                                      className="px-4 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-xl text-xs font-semibold transition-all flex items-center justify-center space-x-2 shrink-0"
                                     >
                                       <ExternalLink className="w-4 h-4 shrink-0" />
                                       <span>Открыть аудио</span>
@@ -3269,10 +3303,10 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 )}
 
                                 {speakerAudios.length > 0 && (
-                                  <div className="p-3.5 sm:p-4 rounded-2xl bg-black/30 border border-emerald-500/30 space-y-2.5">
+                                  <div className="p-3.5 sm:p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-2.5">
                                     <div className="flex items-center space-x-1.5">
-                                      <Volume2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                                      <span className="text-xs font-extrabold text-emerald-300">
+                                      <Volume2 className="w-4 h-4 text-[#F3C3CF] shrink-0" />
+                                      <span className="text-xs font-semibold text-[#FEFEFE]">
                                         Ссылки на аудиозаписи говорящих (A–F):
                                       </span>
                                     </div>
@@ -3282,19 +3316,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                         return (
                                           <div
                                             key={letter}
-                                            className={`p-2.5 rounded-xl border flex items-center justify-between gap-2.5 ${
-                                              isDarkMode ? 'bg-[#17212b]/90 border-slate-700/80' : 'bg-white border-slate-200'
-                                            }`}
+                                            className="p-2.5 rounded-xl border flex items-center justify-between gap-2.5 bg-[#031633] border-[#FEFEFE]/10"
                                           >
                                             <div className="flex items-center space-x-2 min-w-0">
-                                              <span className="w-7 h-7 rounded-lg bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 font-black text-xs flex items-center justify-center shrink-0">
+                                              <span className="w-7 h-7 rounded-lg bg-[#173CB3]/25 border border-[#173CB3]/50 text-[#F3C3CF] font-bold text-xs flex items-center justify-center shrink-0">
                                                 {letter}
                                               </span>
                                               <div className="min-w-0">
-                                                <span className="text-xs font-bold text-slate-200 block">
+                                                <span className="text-xs font-semibold text-[#FEFEFE] block">
                                                   Говорящий {letter}
                                                 </span>
-                                                <span className="text-[10px] text-slate-400 truncate block font-mono">
+                                                <span className="text-[10px] text-[#A9BAD4] truncate block font-mono">
                                                   {cleanUrl}
                                                 </span>
                                               </div>
@@ -3303,7 +3335,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                               href={normalizeExternalUrl(cleanUrl)}
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-bold flex items-center space-x-1.5 shrink-0 shadow-sm transition-all"
+                                              className="px-3 py-1.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] rounded-lg text-[11px] font-semibold flex items-center space-x-1.5 shrink-0 transition-all"
                                             >
                                               <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                                               <span>Слушать</span>
@@ -3323,13 +3355,13 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             const answerKeyCount = Object.keys(task.correctAnswers || {}).length || 6;
                             const hasExtraStatement = task.statements!.length === answerKeyCount + 1;
                             return (
-                              <div className="p-3.5 sm:p-4 rounded-2xl bg-black/30 border border-slate-700/80 space-y-2.5">
+                              <div className="p-3.5 sm:p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-2.5">
                                 <div className="flex items-center space-x-1.5">
-                                  <span className="text-xs font-black uppercase tracking-wider text-amber-300">
+                                  <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
                                     Утверждения:
                                   </span>
                                   {hasExtraStatement && (
-                                    <span className="text-[10px] text-slate-400 font-medium">
+                                    <span className="text-[10px] text-[#A9BAD4] font-medium">
                                       (одно утверждение лишнее)
                                     </span>
                                   )}
@@ -3338,11 +3370,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                   {task.statements!.map((statement, sIdx) => (
                                     <div
                                       key={sIdx}
-                                      className={`p-2.5 sm:p-3 rounded-xl border flex items-start space-x-2.5 transition-all ${
-                                        isDarkMode ? 'bg-[#1a2634] border-slate-700/80 text-slate-100' : 'bg-white border-slate-200 text-slate-800'
-                                      }`}
+                                      className="p-2.5 sm:p-3 rounded-xl border flex items-start space-x-2.5 transition-all bg-[#031633] border-[#FEFEFE]/10 text-[#FEFEFE]"
                                     >
-                                      <span className="w-6 h-6 rounded-lg bg-emerald-600/25 border border-emerald-500/40 text-emerald-300 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">
+                                      <span className="w-6 h-6 rounded-lg bg-[#173CB3] border border-[#FEFEFE]/15 text-[#FEFEFE] font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                                         {sIdx + 1}
                                       </span>
                                       <span className="text-xs sm:text-sm font-medium leading-relaxed">
@@ -3374,12 +3404,12 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                               : maxAnswerVal || 7;
 
                             return (
-                              <div className="p-4 rounded-2xl bg-slate-900/85 border border-emerald-500/30 space-y-4 shadow-lg">
+                              <div className="p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-4">
                                 <div>
-                                  <h5 className="text-xs font-extrabold text-emerald-300 flex items-center space-x-1.5">
-                                    <span>✍️ Таблица ответов:</span>
+                                  <h5 className="text-xs font-semibold text-[#F3C3CF]">
+                                    Таблица ответов:
                                   </h5>
-                                  <p className="text-[11px] text-slate-400 mt-0.5">
+                                  <p className="text-[11px] text-[#A9BAD4] mt-0.5">
                                     Впишите цифру (1–{maxNum}) для каждого пункта ({letters[0]}{letters.length > 1 ? `–${letters[letters.length - 1]}` : ''}):
                                   </p>
                                 </div>
@@ -3397,13 +3427,13 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                         key={letter}
                                         className={`flex flex-col items-center p-2 rounded-xl border min-w-[54px] sm:min-w-[62px] transition-all ${
                                           isCorrect
-                                            ? 'bg-emerald-500/15 border-emerald-500/50'
+                                            ? 'bg-[#173CB3]/20 border-[#F3C3CF]/60'
                                             : isIncorrect
                                             ? 'bg-rose-500/15 border-rose-500/50'
-                                            : 'bg-black/40 border-slate-700/80'
+                                            : 'bg-[#031633] border-[rgba(254,254,254,0.12)]'
                                         }`}
                                       >
-                                        <span className="font-black text-xs sm:text-sm text-emerald-400 mb-1.5">
+                                        <span className="font-bold text-xs sm:text-sm text-[#F3C3CF] mb-1.5">
                                           {letter}
                                         </span>
                                         <input
@@ -3437,9 +3467,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                               ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300 ring-2 ring-emerald-500/30'
                                               : isIncorrect
                                               ? 'bg-rose-500/20 border-rose-500 text-rose-300 ring-2 ring-rose-500/30'
-                                              : isDarkMode
-                                              ? 'bg-[#1e2c3a] border-slate-600 text-white focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20'
-                                              : 'bg-white border-slate-300 text-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20'
+                                              : 'bg-[#031633] border-[#FEFEFE]/20 text-[#FEFEFE] focus:border-[#F3C3CF] focus:ring-2 focus:ring-[#F3C3CF]/20'
                                           } ${isSubmissionBlocked || isTaskChecked ? 'cursor-not-allowed opacity-90' : ''}`}
                                         />
                                         {isIncorrect && targetDigit && (
@@ -3458,17 +3486,17 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                 {/* Validation & Check Button */}
                                 <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-700/50">
                                   {isSubmissionBlocked ? (
-                                    <div className="w-full sm:w-auto px-4 py-2 bg-slate-800 border border-slate-700 text-slate-400 font-bold text-xs rounded-xl flex items-center justify-center space-x-1.5">
-                                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                                    <div className="w-full sm:w-auto px-4 py-2 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5">
+                                      <Lock className="w-3.5 h-3.5 text-[#F3C3CF]" />
                                       <span>Режим просмотра (сдача закрыта)</span>
                                     </div>
                                   ) : isTaskChecked ? (
                                     <button
                                       type="button"
                                       disabled={true}
-                                      className="w-full sm:w-auto px-5 py-2.5 bg-slate-800/80 border border-slate-700/80 text-slate-400 font-bold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2 shadow-inner"
+                                      className="w-full sm:w-auto px-5 py-2.5 bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#A9BAD4] font-semibold text-xs sm:text-sm rounded-xl cursor-not-allowed flex items-center justify-center space-x-2"
                                     >
-                                      <Check className="w-4 h-4 text-emerald-400" />
+                                      <Check className="w-4 h-4 text-[#F3C3CF]" />
                                       <span>Ответы зафиксированы</span>
                                     </button>
                                   ) : (
@@ -3507,7 +3535,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                           },
                                         }));
                                       }}
-                                      className="w-full sm:w-auto px-5 py-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 hover:from-emerald-700 hover:to-sky-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center space-x-2 active:scale-95"
+                                      className="w-full sm:w-auto px-5 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] font-semibold text-xs sm:text-sm rounded-xl transition-all flex items-center justify-center space-x-2"
                                     >
                                       <Check className="w-4 h-4" />
                                       <span>Проверить ответы</span>
@@ -3515,14 +3543,14 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                   )}
 
                                   {isTaskChecked && letters.length > 0 && (
-                                    <div className="text-xs font-bold flex items-center gap-1.5">
+                                    <div className="text-xs font-semibold flex items-center gap-1.5">
                                       {letters.every((l) => (userInputs[l] || '').trim() === (correctMap[l] || '').trim()) ? (
-                                        <span className="text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-xl border border-emerald-500/30 flex items-center gap-1">
-                                          <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
-                                          <span>Все высказывания сопоставлены верно! 🎉</span>
+                                        <span className="text-[#F3C3CF] bg-[#031633] px-3 py-1.5 rounded-xl border border-[rgba(243,195,207,0.30)] flex items-center gap-1.5">
+                                          <CheckCircle2 className="w-3.5 h-3.5 text-[#F3C3CF]" />
+                                          <span>Все высказывания сопоставлены верно</span>
                                         </span>
                                       ) : (
-                                        <span className="text-amber-300 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/30">
+                                        <span className="text-[#A9BAD4] bg-[#031633] px-3 py-1.5 rounded-xl border border-[rgba(254,254,254,0.12)]">
                                           Верно: {letters.filter((l) => (userInputs[l] || '').trim() === (correctMap[l] || '').trim()).length} из {letters.length}
                                         </span>
                                       )}
@@ -3535,20 +3563,20 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                         </div>
                       ) : isSpeakingTask ? (
                         /* SPEAKING TASK: Strictly voice response ONLY (no text input, no photo attachment) */
-                        <div className="p-3.5 rounded-2xl bg-gradient-to-br from-purple-950/40 to-indigo-950/30 border border-purple-500/35 space-y-3">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-extrabold text-purple-300 flex items-center space-x-1.5">
-                              <Mic className="w-4 h-4 text-purple-400" />
-                              <span>🗣 Ваш голосовой ответ на {!task.taskNumber || task.taskNumber === 'Без номера' ? `Задание #${tIdx + 1}` : task.taskNumber}:</span>
+                        <div className="p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <label className="text-xs font-semibold text-[#FEFEFE] flex items-center space-x-2">
+                              <Mic className="w-4 h-4 text-[#F3C3CF] shrink-0" />
+                              <span>Ваш голосовой ответ на {!task.taskNumber || task.taskNumber === 'Без номера' ? `Задание #${tIdx + 1}` : task.taskNumber}</span>
                             </label>
-                            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30 font-semibold">
+                            <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-white/5 text-[#A9BAD4] border border-white/10 font-medium">
                               Только голосовой ответ
                             </span>
                           </div>
 
-                          <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-200 text-[11px] flex items-center space-x-2">
-                            <Sparkles className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                            <span>В блоке говорения ответ принимается <b>исключительно в виде голосовой аудиозаписи</b>. Текстовый ввод и прикрепление фото отключены.</span>
+                          <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[#A9BAD4] text-[11px] flex items-center space-x-2">
+                            <Mic className="w-3.5 h-3.5 text-[#F3C3CF] shrink-0" />
+                            <span>В блоке говорения ответ принимается <strong className="text-[#FEFEFE] font-medium">исключительно в виде голосовой аудиозаписи</strong>. Текстовый ввод и прикрепление фото отключены.</span>
                           </div>
 
                           {/* Microphone / Audio upload error banner with retry button */}
@@ -3563,45 +3591,56 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                   type="button"
                                   disabled={Boolean(taskAudioUploading[task.id])}
                                   onClick={() => retryTaskAudioUpload(task.id)}
-                                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-semibold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
                                 >
                                   <RotateCcw className="w-3.5 h-3.5" />
                                   <span>Попробовать снова</span>
                                 </button>
                               )}
-                              <div className="text-[11px] text-slate-300 bg-black/30 p-2 rounded-lg border border-rose-500/20">
-                                💡 <b>Подсказка:</b> Если микрофон заблокирован в Telegram, нажмите <b>•••</b> в правом верхнем углу и выберите <b>«Открыть в браузере (Safari / Chrome)»</b>, либо прикрепите файл с диктофона.
+                              <div className="text-[11px] text-[#A9BAD4] bg-[#031633] p-2.5 rounded-lg border border-white/10">
+                                <strong className="text-[#FEFEFE]">Подсказка:</strong> Если микрофон заблокирован в Telegram, нажмите <strong className="text-[#FEFEFE]">•••</strong> в правом верхнем углу и выберите <strong className="text-[#FEFEFE]">«Открыть в браузере (Safari / Chrome)»</strong>, либо прикрепите файл с диктофона.
                               </div>
                             </div>
                           )}
 
                           {/* Record Voice Button & Dictaphone upload */}
                           {(!isSubmissionBlocked || existingSubmission?.reRecordRequestedTaskIds?.includes(task.id)) && (
-                            <div className="flex flex-wrap items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2.5">
                               {recordingTaskId === task.id ? (
                                 <button
                                   type="button"
                                   onClick={stopTaskStudentRecording}
-                                  className="px-4 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs rounded-xl animate-pulse flex items-center space-x-2 shadow-lg shadow-rose-600/30 cursor-pointer"
+                                  className="px-4 py-2.5 bg-rose-600/90 hover:bg-rose-600 text-[#FEFEFE] font-semibold text-xs rounded-xl flex items-center space-x-2 cursor-pointer transition-all"
                                 >
-                                  <span className="w-2.5 h-2.5 rounded-full bg-white animate-ping" />
-                                  <span>⏹ Завершить запись ({studentRecordingSeconds}с)</span>
+                                  <span className="w-2 h-2 rounded-full bg-white animate-ping shrink-0" />
+                                  <Square className="w-3.5 h-3.5 fill-white shrink-0" />
+                                  <span className="tabular-nums">Завершить запись ({studentRecordingSeconds}с)</span>
+                                </button>
+                              ) : (currentAnswer.voiceAudioUrl || currentAnswer.voiceAudioBase64) ? (
+                                <button
+                                  type="button"
+                                  disabled={Boolean(taskAudioUploading[task.id])}
+                                  onClick={() => startTaskStudentRecording(task.id)}
+                                  className="px-4 py-2.5 bg-[#F3C3CF]/12 hover:bg-[#F3C3CF]/20 disabled:opacity-50 text-[#F3C3CF] border border-[#F3C3CF]/35 font-semibold text-xs rounded-xl flex items-center space-x-2 transition-all cursor-pointer"
+                                >
+                                  <Mic className="w-4 h-4" />
+                                  <span>Перезаписать голосовой ответ</span>
                                 </button>
                               ) : (
                                 <button
                                   type="button"
                                   disabled={Boolean(taskAudioUploading[task.id])}
                                   onClick={() => startTaskStudentRecording(task.id)}
-                                  className="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl flex items-center space-x-2 shadow-md shadow-emerald-600/25 transition-all cursor-pointer"
+                                  className="px-4 py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] disabled:opacity-50 text-[#FEFEFE] font-semibold text-xs rounded-xl flex items-center space-x-2 transition-all cursor-pointer"
                                 >
                                   <Mic className="w-4 h-4" />
-                                  <span>{currentAnswer.voiceAudioUrl || currentAnswer.voiceAudioBase64 ? '🎙 Перезаписать голосовой ответ' : '🎙 Записать голосовой ответ'}</span>
+                                  <span>Записать голосовой ответ</span>
                                 </button>
                               )}
 
-                              <label className={`cursor-pointer px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-semibold text-xs border border-slate-700 rounded-xl flex items-center space-x-1.5 transition-all shadow-sm ${taskAudioUploading[task.id] ? 'opacity-50 pointer-events-none' : ''}`}>
-                                <Paperclip className="w-3.5 h-3.5 text-indigo-400" />
-                                <span>📎 Прикрепить аудио (диктофон)</span>
+                              <label className={`cursor-pointer px-3.5 py-2.5 bg-white/5 hover:bg-white/10 text-[#FEFEFE] font-medium text-xs border border-white/15 rounded-xl flex items-center space-x-1.5 transition-all ${taskAudioUploading[task.id] ? 'opacity-50 pointer-events-none' : ''}`}>
+                                <Paperclip className="w-3.5 h-3.5 text-[#A9BAD4]" />
+                                <span>Прикрепить аудио (диктофон)</span>
                                 <input
                                   type="file"
                                   accept="audio/*"
@@ -3621,19 +3660,19 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                           {/* Uploading progress indicator */}
                           {Boolean(taskAudioUploading[task.id]) && (
-                            <div className="p-2.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center space-x-2 animate-pulse">
-                              <div className="w-3.5 h-3.5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                            <div className="p-2.5 rounded-xl bg-[#031633] border border-[rgba(243,195,207,0.28)] text-[#FEFEFE] text-xs font-medium flex items-center space-x-2">
+                              <div className="w-3.5 h-3.5 border-2 border-[#F3C3CF] border-t-transparent rounded-full animate-spin shrink-0" />
                               <span>Загрузка аудио...</span>
                             </div>
                           )}
 
                           {/* Re-record request banner from teacher */}
                           {Boolean(existingSubmission?.reRecordRequestedTaskIds?.includes(task.id)) && (
-                            <div className="p-3 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs flex items-center space-x-2 animate-pulse">
-                              <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-                              <div>
-                                <p className="font-bold">🎙 Ангелина просит перезаписать голосовой ответ к этому заданию</p>
-                                <p className="text-[11px] text-amber-300/80">Запишите ответ заново кнопкой «🎙 Записать голосовой ответ» или прикрепите аудиофайл из диктофона, затем отправьте ответ Ангелине!</p>
+                            <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(243,195,207,0.35)] text-[#FEFEFE] text-xs flex items-start space-x-2.5">
+                              <AlertCircle className="w-4 h-4 text-[#F3C3CF] shrink-0 mt-0.5" />
+                              <div className="space-y-0.5">
+                                <p className="font-semibold text-[#F3C3CF]">Ангелина просит перезаписать голосовой ответ к этому заданию</p>
+                                <p className="text-[11px] text-[#A9BAD4]">Запишите ответ заново кнопкой «Записать голосовой ответ» или прикрепите аудиофайл из диктофона, затем отправьте ответ Ангелине.</p>
                               </div>
                             </div>
                           )}
@@ -3643,11 +3682,11 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             (currentAnswer.voiceAudioUrl && currentAnswer.voiceAudioUrl.trim()) ||
                             (currentAnswer.voiceAudioBase64 && currentAnswer.voiceAudioBase64.trim())
                           ) ? (
-                            <div className="p-3 rounded-xl bg-black/40 border border-emerald-500/30 space-y-2">
-                              <div className="flex items-center justify-between text-xs font-bold text-emerald-300">
+                            <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.12)] space-y-2">
+                              <div className="flex items-center justify-between text-xs font-semibold text-[#FEFEFE]">
                                 <span className="flex items-center space-x-1.5">
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                                  <span>🎧 Ваш записанный голосовой ответ:</span>
+                                  <CheckCircle2 className="w-4 h-4 text-[#F3C3CF]" />
+                                  <span>Ваш записанный голосовой ответ</span>
                                 </span>
                                 {(!isSubmissionBlocked || existingSubmission?.reRecordRequestedTaskIds?.includes(task.id)) && (
                                   <button
@@ -3662,7 +3701,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                         },
                                       }));
                                     }}
-                                    className="text-rose-400 hover:text-rose-300 text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/10 border border-rose-500/20"
+                                    className="text-[#A9BAD4] hover:text-rose-400 text-[10px] font-medium px-2 py-0.5 rounded bg-white/5 border border-white/10 transition-colors"
                                   >
                                     Удалить
                                   </button>
@@ -3671,16 +3710,16 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                               <audio
                                 controls
                                 src={currentAnswer.voiceAudioBase64 || currentAnswer.voiceAudioUrl}
-                                className="w-full h-8 accent-emerald-500"
+                                className="w-full h-8 accent-[#F3C3CF]"
                               />
                             </div>
                           ) : (
-                            <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-700/60 text-slate-400 text-xs italic flex items-center space-x-2">
-                              <Mic className="w-4 h-4 text-slate-500 shrink-0" />
+                            <div className="p-3 rounded-xl bg-[#031633]/70 border border-[rgba(254,254,254,0.08)] text-[#A9BAD4] text-xs flex items-center space-x-2">
+                              <Mic className="w-4 h-4 text-[#A9BAD4]/60 shrink-0" />
                               <span>
                                 {Boolean(task.taskAudioUrl && task.taskAudioUrl.trim())
-                                  ? 'Голосовой ответ ещё не записан. Прослушайте голосовое учителя выше и нажмите «🎙 Записать голосовой ответ».'
-                                  : 'Голосовой ответ ещё не записан. Нажмите «🎙 Записать голосовой ответ» или прикрепите аудиофайл.'}
+                                  ? 'Голосовой ответ ещё не записан. Прослушайте голосовое учителя выше и нажмите «Записать голосовой ответ».'
+                                  : 'Голосовой ответ ещё не записан. Нажмите «Записать голосовой ответ» или прикрепите аудиофайл.'}
                               </span>
                             </div>
                           )}
@@ -3688,10 +3727,10 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {/* Direct Re-record Submission Action Button */}
                           {Boolean(existingSubmission?.reRecordRequestedTaskIds?.includes(task.id)) &&
                             Boolean(currentAnswer.voiceAudioUrl || currentAnswer.voiceAudioBase64) && (
-                              <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 space-y-2 animate-in fade-in">
-                                <div className="flex items-center space-x-2 text-emerald-300 text-xs font-bold">
-                                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                                  <span>Новая аудиозапись готова к отправке!</span>
+                              <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(243,195,207,0.30)] space-y-2.5 animate-in fade-in">
+                                <div className="flex items-center space-x-2 text-[#F3C3CF] text-xs font-semibold">
+                                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                                  <span>Новая аудиозапись готова к отправке</span>
                                 </div>
                                 {submitError && (
                                   <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/50 text-rose-200 text-xs space-y-2">
@@ -3703,7 +3742,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                       type="button"
                                       disabled={Boolean(taskAudioUploading[task.id]) || isMainAudioUploading || isSubmitting}
                                       onClick={() => handleSendReRecordedTask(task.id)}
-                                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-semibold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
                                     >
                                       <RotateCcw className="w-3.5 h-3.5" />
                                       <span>Попробовать снова</span>
@@ -3714,7 +3753,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                   type="button"
                                   disabled={Boolean(taskAudioUploading[task.id]) || isMainAudioUploading || isSubmitting}
                                   onClick={() => handleSendReRecordedTask(task.id)}
-                                  className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-md flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
+                                  className="w-full py-2.5 bg-[#173CB3] hover:bg-[#1e48cf] disabled:opacity-50 text-[#FEFEFE] font-semibold text-xs rounded-xl flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
                                 >
                                   <Send className="w-3.5 h-3.5" />
                                   <span>
@@ -3744,22 +3783,20 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                               ? 'Введите текст ответа / эссе / письма...'
                               : 'Введите ваш ответ (слово, словосочетание или предложение)...'
                           }
-                          className={`w-full p-2.5 rounded-xl text-xs border leading-relaxed ${
-                            isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-300'
-                          }`}
+                          className="w-full p-3 rounded-xl text-xs border leading-relaxed bg-[#041B3B] border-[#FEFEFE]/15 text-[#FEFEFE] placeholder:text-[#A9BAD4]/60 focus:outline-none focus:border-[#F3C3CF]"
                         />
                       )}
 
                       {/* TASK ATTACHMENT TOOLS FOR NON-SPEAKING TASKS (PHOTOS & DICTAPHONE) */}
                       {!isSpeakingTask && (
-                        <div className="pt-2 border-t border-slate-700/40 space-y-2">
+                        <div className="pt-2.5 border-t border-[#FEFEFE]/10 space-y-2.5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[10px] font-bold text-slate-400">Прикрепить к заданию:</span>
+                            <span className="text-[11px] font-medium text-[#A9BAD4]">Прикрепить к заданию:</span>
 
-                            {/* 1. Solution Photo upload (supports phone camera & gallery, multiple) */}
-                            <label className="cursor-pointer px-2.5 py-1.5 bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 font-bold text-[10px] border border-sky-500/30 rounded-lg flex items-center space-x-1.5 transition-all shadow-sm">
-                              <ImageIcon className="w-3.5 h-3.5" />
-                              <span>📷 Фото решения</span>
+                            {/* 1. Solution Photo upload */}
+                            <label className="cursor-pointer px-3 py-1.5 bg-white/5 hover:bg-white/10 text-[#FEFEFE] font-medium text-[11px] border border-white/15 rounded-lg flex items-center space-x-1.5 transition-all">
+                              <ImageIcon className="w-3.5 h-3.5 text-[#A9BAD4]" />
+                              <span>Фото решения</span>
                               <input
                                 type="file"
                                 accept="image/*"
@@ -3804,9 +3841,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             </label>
 
                             {/* 2. Audio file upload (dictaphone from phone / telegram) */}
-                            <label className={`cursor-pointer px-2.5 py-1.5 bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 font-bold text-[10px] border border-purple-500/30 rounded-lg flex items-center space-x-1.5 transition-all shadow-sm ${taskAudioUploading[task.id] ? 'opacity-50 pointer-events-none' : ''}`}>
-                              <Paperclip className="w-3.5 h-3.5" />
-                              <span>📎 Аудиофайл (диктофон)</span>
+                            <label className={`cursor-pointer px-3 py-1.5 bg-white/5 hover:bg-white/10 text-[#FEFEFE] font-medium text-[11px] border border-white/15 rounded-lg flex items-center space-x-1.5 transition-all ${taskAudioUploading[task.id] ? 'opacity-50 pointer-events-none' : ''}`}>
+                              <Paperclip className="w-3.5 h-3.5 text-[#A9BAD4]" />
+                              <span>Аудиофайл (диктофон)</span>
                               <input
                                 type="file"
                                 accept="audio/*"
@@ -3827,27 +3864,29 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                               <button
                                 type="button"
                                 onClick={stopTaskStudentRecording}
-                                className="px-2.5 py-1.5 bg-rose-600 text-white font-bold text-[10px] rounded-lg animate-pulse flex items-center space-x-1"
+                                className="px-3 py-1.5 bg-rose-600/90 hover:bg-rose-600 text-[#FEFEFE] font-semibold text-[11px] rounded-lg flex items-center space-x-1.5"
                               >
-                                <span>⏹ Стоп ({studentRecordingSeconds}с)</span>
+                                <span className="w-2 h-2 rounded-full bg-white animate-ping shrink-0" />
+                                <Square className="w-3 h-3 fill-white" />
+                                <span className="tabular-nums">Стоп ({studentRecordingSeconds}с)</span>
                               </button>
                             ) : (
                               <button
                                 type="button"
                                 disabled={Boolean(taskAudioUploading[task.id])}
                                 onClick={() => startTaskStudentRecording(task.id)}
-                                className="px-2.5 py-1.5 bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 disabled:opacity-50 font-bold text-[10px] rounded-lg flex items-center space-x-1.5 hover:bg-emerald-600/40 transition-all shadow-sm"
+                                className="px-3 py-1.5 bg-[#173CB3] hover:bg-[#1e48cf] text-[#FEFEFE] disabled:opacity-50 font-semibold text-[11px] rounded-lg flex items-center space-x-1.5 transition-all"
                               >
                                 <Mic className="w-3.5 h-3.5" />
-                                <span>🎙 Записать голос</span>
+                                <span>Записать голос</span>
                               </button>
                             )}
                           </div>
 
                           {/* Uploading progress indicator */}
                           {Boolean(taskAudioUploading[task.id]) && (
-                            <div className="p-2 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs font-semibold flex items-center space-x-2 animate-pulse">
-                              <div className="w-3.5 h-3.5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin shrink-0" />
+                            <div className="p-2.5 rounded-xl bg-[#041B3B] border border-[rgba(243,195,207,0.28)] text-[#FEFEFE] text-xs font-medium flex items-center space-x-2">
+                              <div className="w-3.5 h-3.5 border-2 border-[#F3C3CF] border-t-transparent rounded-full animate-spin shrink-0" />
                               <span>Загрузка аудио...</span>
                             </div>
                           )}
@@ -3864,7 +3903,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                   type="button"
                                   disabled={Boolean(taskAudioUploading[task.id])}
                                   onClick={() => retryTaskAudioUpload(task.id)}
-                                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                                  className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-semibold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
                                 >
                                   <RotateCcw className="w-3.5 h-3.5" />
                                   <span>Попробовать снова</span>
@@ -3875,16 +3914,16 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
                           {/* Attached Solution Photos for this task */}
                           {Boolean(currentAnswer.imageUrls && currentAnswer.imageUrls.length > 0) && (
-                            <div className="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/25 space-y-1.5">
-                              <div className="flex items-center justify-between text-[11px] font-bold text-sky-300">
-                                <span>📷 Фото решения к заданию ({currentAnswer.imageUrls!.length}):</span>
-                                <span className="text-[10px] text-slate-400 font-normal">Прикреплено к заданию</span>
+                            <div className="p-3 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-2">
+                              <div className="flex items-center justify-between text-[11px] font-semibold text-[#F3C3CF]">
+                                <span>Фото решения к заданию ({currentAnswer.imageUrls!.length}):</span>
+                                <span className="text-[10px] text-[#A9BAD4] font-normal">Прикреплено к заданию</span>
                               </div>
                               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                                 {currentAnswer.imageUrls!.map((imgUrl, imgIdx) => (
                                   <div
                                     key={imgIdx}
-                                    className="relative group rounded-lg overflow-hidden border border-slate-700 aspect-square bg-black/40"
+                                    className="relative group rounded-lg overflow-hidden border border-[#FEFEFE]/15 aspect-square bg-[#031633]"
                                   >
                                     <img src={imgUrl} alt={`Фото решения ${imgIdx + 1}`} className="w-full h-full object-cover" />
                                     <button
@@ -3908,9 +3947,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                       href={imgUrl}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-black/75 hover:bg-sky-600 text-[9px] text-white rounded font-mono transition-colors"
+                                      className="absolute bottom-1 left-1 px-1.5 py-0.5 bg-[#021229]/85 hover:bg-[#173CB3] text-[9px] text-[#FEFEFE] rounded font-mono transition-colors"
                                     >
-                                      #{imgIdx + 1} ↗
+                                      #{imgIdx + 1}
                                     </a>
                                   </div>
                                 ))}
@@ -3923,11 +3962,11 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             (currentAnswer.voiceAudioUrl && currentAnswer.voiceAudioUrl.trim()) ||
                             (currentAnswer.voiceAudioBase64 && currentAnswer.voiceAudioBase64.trim())
                           ) && (
-                            <div className="flex items-center space-x-2 bg-black/40 p-2.5 rounded-xl border border-emerald-500/30">
+                            <div className="flex items-center space-x-2 bg-[#041B3B] p-2.5 rounded-xl border border-[rgba(254,254,254,0.12)]">
                               <audio
                                 controls
                                 src={currentAnswer.voiceAudioBase64 || currentAnswer.voiceAudioUrl}
-                                className="w-full h-7"
+                                className="w-full h-8 accent-[#F3C3CF]"
                               />
                               <button
                                 type="button"
@@ -3941,7 +3980,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                                     },
                                   }));
                                 }}
-                                className="text-rose-400 hover:text-rose-300 text-[10px] font-bold shrink-0 px-2 py-1 bg-rose-500/10 rounded-lg border border-rose-500/20"
+                                className="text-[#A9BAD4] hover:text-rose-400 text-[10px] font-medium shrink-0 px-2 py-1 bg-white/5 rounded-lg border border-white/10 transition-colors"
                               >
                                 Удалить
                               </button>
@@ -3956,20 +3995,20 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       taskFeedback &&
                       (taskFeedback.score !== undefined ||
                         (taskFeedback.comment && taskFeedback.comment.trim())) && (
-                        <div className="mt-3 p-3.5 rounded-xl bg-purple-950/30 border border-purple-500/40 space-y-2">
+                        <div className="mt-3 p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(243,195,207,0.30)] space-y-2">
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center space-x-1.5 text-purple-300">
-                              <Sparkles className="w-4 h-4 text-amber-300" />
-                              <span className="text-xs font-bold">Оценка преподавателя:</span>
+                            <div className="flex items-center space-x-1.5 text-[#F3C3CF]">
+                              <Award className="w-4 h-4" />
+                              <span className="text-xs font-semibold">Оценка преподавателя:</span>
                             </div>
                             {taskFeedback.score !== undefined && (
-                              <span className="text-xs font-black px-2.5 py-0.5 rounded-full bg-purple-500/25 text-purple-200 border border-purple-500/40 shadow-sm">
+                              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[rgba(243,195,207,0.14)] text-[#F3C3CF] border border-[rgba(243,195,207,0.30)]">
                                 Оценка: {taskFeedback.score}
                               </span>
                             )}
                           </div>
                           {taskFeedback.comment && taskFeedback.comment.trim() && (
-                            <p className="text-xs text-slate-200 bg-black/30 p-2.5 rounded-lg border border-purple-500/20 leading-relaxed whitespace-pre-line">
+                            <p className="text-xs text-[#FEFEFE] bg-[#031633] p-2.5 rounded-lg border border-[rgba(254,254,254,0.08)] leading-relaxed whitespace-pre-line">
                               {taskFeedback.comment}
                             </p>
                           )}
@@ -3983,9 +4022,9 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
           {/* Main Submit Button for Student or Locked State */}
           {isSubmissionBlocked && !existingSubmission?.reRecordRequestedTaskIds?.length ? (
-            <div className="pt-3 sticky bottom-0 bg-inherit border-t border-slate-700/80 -mx-4 -mb-4 p-4 shadow-2xl z-10">
-              <div className="w-full py-3.5 px-4 bg-slate-800/90 border border-slate-700 text-slate-300 font-bold text-xs sm:text-sm rounded-xl flex items-center justify-center space-x-2 shadow-inner">
-                <Lock className="w-4 h-4 text-amber-400 shrink-0" />
+            <div className="pt-3 sticky bottom-0 bg-[#082752]/95 backdrop-blur-md border-t border-[rgba(254,254,254,0.10)] -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 p-4 sm:px-6 shadow-[0_-12px_32px_rgba(0,0,0,0.35)] z-10">
+              <div className="w-full py-3.5 px-4 bg-[#041B3B] border border-[rgba(254,254,254,0.10)] text-[#A9BAD4] font-medium text-xs sm:text-sm rounded-xl flex items-center justify-center space-x-2">
+                <Lock className="w-4 h-4 text-[#F3C3CF] shrink-0" />
                 <span>{blockedReason || 'Приём ответов по данному заданию закрыт (дедлайн прошёл)'}</span>
               </div>
             </div>
@@ -4018,7 +4057,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
             };
 
             return (
-              <div className="pt-3 sticky bottom-0 bg-inherit border-t border-slate-700/80 -mx-4 -mb-4 p-4 shadow-2xl z-10 space-y-2.5">
+              <div className="pt-3 sticky bottom-0 bg-[#082752]/95 backdrop-blur-md border-t border-[rgba(254,254,254,0.10)] -mx-5 sm:-mx-6 -mb-5 sm:-mb-6 p-4 sm:px-6 shadow-[0_-12px_32px_rgba(0,0,0,0.35)] z-10 space-y-2.5">
                 {submitError && (
                   <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/50 text-rose-200 text-xs space-y-2">
                     <div className="flex items-start space-x-2">
@@ -4029,7 +4068,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       type="button"
                       disabled={isSubmitting || isAnyAudioUploading}
                       onClick={() => lastSubmitRetryRef.current?.()}
-                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-bold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
+                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white font-semibold text-[11px] rounded-lg inline-flex items-center space-x-1.5 transition-all"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
                       <span>Попробовать снова</span>
@@ -4041,10 +4080,10 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                   type="button"
                   onClick={handleMainSubmit}
                   disabled={!hasAnyAnswer || isAnyAudioUploading || isSubmitting || isAnyRecordingNow}
-                  className="w-full py-3.5 bg-sky-500 hover:bg-sky-600 disabled:bg-slate-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-lg shadow-sky-500/30 transition-all flex items-center justify-center space-x-2"
+                  className="w-full py-3.5 bg-[#F3C3CF] hover:bg-[#eab2c0] disabled:bg-[#031633] disabled:text-[#A9BAD4]/60 disabled:opacity-70 disabled:cursor-not-allowed text-[#042045] font-bold text-xs sm:text-sm rounded-xl shadow-lg transition-all flex items-center justify-center space-x-2"
                 >
                   {isAnyAudioUploading || isSubmitting ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin shrink-0" />
+                    <div className="w-4 h-4 border-2 border-[#042045] border-t-transparent rounded-full animate-spin shrink-0" />
                   ) : (
                     <Send className="w-4 h-4" />
                   )}
@@ -4057,8 +4096,8 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                       ? 'Завершите запись голоса...'
                       : hasAnyAnswer
                       ? existingSubmission?.status === 'pending'
-                        ? '🔄 Обновить ДЗ и отправить Ангелине'
-                        : '🚀 Отправить ДЗ на проверку Ангелине'
+                        ? 'Обновить ДЗ и отправить Ангелине'
+                        : 'Отправить ДЗ на проверку Ангелине'
                       : 'Заполните задания или прикрепите ответ для отправки'}
                   </span>
                 </button>
@@ -4069,20 +4108,21 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
         {/* Missing Audio Warning Modal */}
         {showMissingAudioConfirm && (
-          <div className="absolute inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 rounded-2xl">
-            <div className={`w-full max-w-sm p-6 rounded-2xl shadow-2xl border text-center ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
-              <AlertCircle className="w-12 h-12 text-amber-400 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-slate-200 mb-2">Голосовой ответ не записан!</h3>
-              <p className="text-xs text-slate-400 mb-6 leading-relaxed">
+          <div className="absolute inset-0 z-[60] bg-[#021229]/85 backdrop-blur-sm flex items-center justify-center p-4 rounded-2xl">
+            <div className="w-full max-w-sm p-6 rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.45)] border text-center bg-[#082752] border-[rgba(254,254,254,0.12)]">
+              <AlertCircle className="w-12 h-12 text-[#F3C3CF] mx-auto mb-3" />
+              <h3 className="font-semibold text-base text-[#FEFEFE] mb-2">Голосовой ответ не записан</h3>
+              <p className="text-xs text-[#A9BAD4] mb-6 leading-relaxed">
                 В задании с устной частью (Speaking) нет прикрепленной аудиозаписи. Вы уверены, что хотите сдать работу без голосового ответа?
               </p>
               <div className="flex flex-col sm:flex-row items-center gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowMissingAudioConfirm(false)}
-                  className="w-full py-2.5 rounded-xl font-bold text-xs bg-sky-600 text-white hover:bg-sky-500 transition-colors"
+                  className="w-full py-2.5 rounded-xl font-bold text-xs bg-[#F3C3CF] text-[#042045] hover:bg-[#eab2c0] transition-colors flex items-center justify-center space-x-1.5"
                 >
-                  🎙 Записать голосовой ответ
+                  <Mic className="w-3.5 h-3.5" />
+                  <span>Записать голосовой ответ</span>
                 </button>
                 <button
                   type="button"
@@ -4090,7 +4130,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                     setShowMissingAudioConfirm(false);
                     handleSubmitHomework(true);
                   }}
-                  className="w-full py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-400 hover:text-rose-400 transition-colors"
+                  className="w-full py-2.5 rounded-xl font-semibold text-xs bg-[#031633] text-[#A9BAD4] hover:text-rose-400 border border-[rgba(254,254,254,0.12)] transition-colors"
                 >
                   Отправить без аудио
                 </button>
@@ -4101,22 +4141,22 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
 
         {/* Exit Confirmation Dialog */}
         {showExitConfirm && (
-          <div className="absolute inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 rounded-2xl">
-            <div className={`w-full max-w-sm p-6 rounded-2xl shadow-2xl border text-center ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-white border-slate-200'}`}>
-              <AlertCircle className="w-12 h-12 text-rose-500 mx-auto mb-3" />
-              <h3 className="text-base font-bold text-slate-200 mb-2">Закрыть задание?</h3>
-              <p className="text-xs text-slate-400 mb-6">Записанные аудио и фото будут удалены. Текст эссе сохранится в черновик.</p>
+          <div className="absolute inset-0 z-[60] bg-[#021229]/85 backdrop-blur-sm flex items-center justify-center p-4 rounded-2xl">
+            <div className="w-full max-w-sm p-6 rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.45)] border text-center bg-[#082752] border-[rgba(254,254,254,0.12)]">
+              <AlertCircle className="w-12 h-12 text-rose-400 mx-auto mb-3" />
+              <h3 className="font-semibold text-base text-[#FEFEFE] mb-2">Закрыть задание?</h3>
+              <p className="text-xs text-[#A9BAD4] mb-6">Записанные аудио и фото будут удалены. Текст эссе сохранится в черновик.</p>
               <div className="flex items-center space-x-3">
-                <button onClick={() => setShowExitConfirm(false)} className="flex-1 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:bg-slate-700">Остаться</button>
-                <button onClick={onClose} className="flex-1 py-2.5 rounded-xl font-bold text-xs bg-rose-600 text-white hover:bg-rose-700">Выйти</button>
+                <button onClick={() => setShowExitConfirm(false)} className="flex-1 py-2.5 rounded-xl font-semibold text-xs bg-[#031633] text-[#FEFEFE] border border-[rgba(254,254,254,0.14)] hover:bg-[#0B3063]">Остаться</button>
+                <button onClick={onClose} className="flex-1 py-2.5 rounded-xl font-semibold text-xs bg-rose-600 text-white hover:bg-rose-700">Выйти</button>
               </div>
             </div>
           </div>
         )}
         {/* Re-record submission toast */}
         {reRecordSuccessToast && (
-          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-emerald-600 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center space-x-2 text-xs font-bold border border-emerald-400 animate-in fade-in slide-in-from-bottom-2">
-            <CheckCircle2 className="w-4 h-4 text-white" />
+          <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] bg-[#082752] text-[#FEFEFE] px-4 py-2.5 rounded-xl shadow-2xl flex items-center space-x-2 text-xs font-semibold border border-[rgba(243,195,207,0.40)] animate-in fade-in slide-in-from-bottom-2">
+            <CheckCircle2 className="w-4 h-4 text-[#F3C3CF]" />
             <span>{reRecordSuccessToast}</span>
           </div>
         )}

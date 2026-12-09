@@ -57,13 +57,13 @@ export const renderSourceBadge = (source?: 'auto' | 'teacher' | 'student') => {
   }
   if (source === 'student') {
     return (
-      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30">
+      <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#F3C3CF]/15 text-[#F3C3CF] border border-[#F3C3CF]/30">
         Моя ошибка
       </span>
     );
   }
   return (
-    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">
+    <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[rgba(254,254,254,0.06)] text-[#A9BAD4] border border-[rgba(254,254,254,0.12)]">
       Из ДЗ
     </span>
   );
@@ -876,48 +876,36 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
     if (isTrainingFinished) {
       return (
         <div className="max-w-xl mx-auto py-8 px-4 animate-fadeIn">
-          <div
-            className={`p-8 rounded-3xl border text-center space-y-6 shadow-2xl relative overflow-hidden ${
-              isDarkMode ? 'bg-[#17212b] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
+          <div className="p-8 rounded-3xl border bg-[#082752] border-[rgba(254,254,254,0.10)] text-[#FEFEFE] text-center space-y-6 shadow-[0_12px_32px_rgba(0,0,0,0.30)] relative overflow-hidden">
             {/* Celebratory badge */}
-            <div className="w-24 h-24 mx-auto rounded-full bg-emerald-500/20 border-4 border-emerald-500/30 flex items-center justify-center animate-bounce">
+            <div className="w-24 h-24 mx-auto rounded-full bg-emerald-500/20 border-4 border-emerald-500/30 flex items-center justify-center">
               <Award className="w-12 h-12 text-emerald-400" />
             </div>
 
             <div className="space-y-2">
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-emerald-400">
-                Тренировка завершена! 🎉
+              <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-emerald-400">
+                Тренировка завершена!
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400 max-w-sm mx-auto">
+              <p className="text-xs sm:text-sm text-[#A9BAD4] max-w-sm mx-auto">
                 Отличная работа! Вы успешно отработали недавние ошибки и продвинули свой прогресс освоения.
               </p>
             </div>
 
             {/* Stats summary */}
-            <div className="grid grid-cols-2 gap-3 max-w-xs mx-auto">
-              <div
-                className={`p-3.5 rounded-2xl border ${
-                  isDarkMode ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
-                <div className="text-2xl font-black text-purple-400">{sessionCompletedCount}</div>
-                <div className="text-[11px] text-slate-400 font-medium">Ошибок отработано</div>
+            <div className="grid grid-cols-2 gap-3.5 max-w-xs mx-auto">
+              <div className="p-4 rounded-2xl border bg-[#031633] border-[rgba(254,254,254,0.10)]">
+                <div className="text-2xl font-bold tabular-nums text-[#F3C3CF]">{sessionCompletedCount}</div>
+                <div className="text-[11px] text-[#A9BAD4] font-medium">Ошибок отработано</div>
               </div>
-              <div
-                className={`p-3.5 rounded-2xl border ${
-                  isDarkMode ? 'bg-slate-900/60 border-slate-800' : 'bg-slate-50 border-slate-200'
-                }`}
-              >
-                <div className="text-2xl font-black text-amber-400">+{sessionCompletedCount * 15}</div>
-                <div className="text-[11px] text-slate-400 font-medium">Опыта (XP)</div>
+              <div className="p-4 rounded-2xl border bg-[#031633] border-[rgba(254,254,254,0.10)]">
+                <div className="text-2xl font-bold tabular-nums text-amber-400">+{sessionCompletedCount * 15}</div>
+                <div className="text-[11px] text-[#A9BAD4] font-medium">Опыта (XP)</div>
               </div>
             </div>
 
             <button
               onClick={handleExitTraining}
-              className="w-full py-4 rounded-2xl bg-[#58cc02] hover:bg-[#46a302] text-white font-extrabold text-base tracking-wide uppercase shadow-[0_5px_0_#46a302] active:shadow-none active:translate-y-1 transition-all"
+              className="w-full py-4 rounded-2xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-base tracking-wide uppercase active:scale-[0.99] transition-all"
             >
               Вернуться в дневник
             </button>
@@ -929,28 +917,26 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
     const progressPct = trainingQueue.length > 0 ? (currentTrainingIndex / trainingQueue.length) * 100 : 0;
 
     return (
-      <div className="max-w-xl mx-auto space-y-4 pb-12 animate-fadeIn">
-        {/* DUOLINGO TOP BAR */}
+      <div className="max-w-xl mx-auto space-y-5 pb-12 animate-fadeIn">
+        {/* TOP BAR */}
         <div className="flex items-center space-x-3 px-1">
           <button
             onClick={handleExitTraining}
-            className={`p-2 rounded-xl border transition-colors ${
-              isDarkMode ? 'border-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white' : 'border-slate-200 hover:bg-slate-100 text-slate-500'
-            }`}
+            className="p-2 rounded-xl border border-[rgba(254,254,254,0.12)] bg-[#082752] hover:bg-[#0B3063] text-[#A9BAD4] hover:text-[#FEFEFE] transition-colors"
             title="Выйти из тренировки"
           >
             <X className="w-5 h-5" />
           </button>
 
           {/* Progress Track */}
-          <div className="flex-1 h-3.5 rounded-full bg-slate-800 overflow-hidden relative border border-slate-700/50 p-0.5">
+          <div className="flex-1 h-3.5 rounded-full bg-[#031633] overflow-hidden relative border border-[rgba(254,254,254,0.12)] p-0.5">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-[#58cc02] transition-all duration-300 shadow-sm"
+              className="h-full rounded-full bg-gradient-to-r from-[#173CB3] to-[#F3C3CF] transition-all duration-300 shadow-sm"
               style={{ width: `${Math.max(5, progressPct)}%` }}
             />
           </div>
 
-          <div className="flex items-center space-x-1 font-mono text-xs font-bold text-slate-400 shrink-0">
+          <div className="flex items-center space-x-1 font-mono text-xs font-bold text-[#A9BAD4] shrink-0">
             <Flame className="w-4 h-4 text-amber-400 fill-amber-400" />
             <span>
               {currentTrainingIndex + 1}/{trainingQueue.length}
@@ -960,25 +946,19 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
         {/* TASK CONTAINER */}
         {currentCard && (
-          <div
-            className={`p-6 sm:p-8 rounded-3xl border shadow-xl relative overflow-hidden min-h-[380px] flex flex-col justify-between ${
-              isDarkMode
-                ? 'bg-[#17212b] border-slate-800 text-white'
-                : 'bg-white border-slate-200 text-slate-900 shadow-slate-200/50'
-            }`}
-          >
+          <div className="p-6 sm:p-8 rounded-3xl border bg-[#082752] border-[rgba(254,254,254,0.10)] text-[#FEFEFE] shadow-[0_12px_32px_rgba(0,0,0,0.30)] relative overflow-hidden min-h-[380px] flex flex-col justify-between">
             {/* Task Section Header Badge */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center space-x-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full bg-purple-500/15 text-purple-400 border border-purple-500/25">
+                <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] border border-[rgba(243,195,207,0.28)]">
                   {currentCard.section}
                 </span>
                 {renderSourceBadge(currentCard.source)}
               </div>
 
-              <div className="flex items-center space-x-1.5 text-xs text-slate-400 font-bold">
+              <div className="flex items-center space-x-1.5 text-xs text-[#A9BAD4] font-bold">
                 <span>Уровень:</span>
-                <span className="text-amber-400 font-black">{currentCard.counter || 1} / 5</span>
+                <span className="text-[#F3C3CF] font-bold">{currentCard.counter || 1} / 5</span>
               </div>
             </div>
 
@@ -988,14 +968,14 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                 /* ORAL / SPEAKING TASK */
                 <div className="space-y-6 text-center">
                   {currentCard.taskPrompt && (
-                    <div className="mb-4 p-3 rounded-xl bg-slate-800/40 border border-slate-700/50 text-slate-200 text-sm whitespace-pre-wrap leading-relaxed text-left">
+                    <div className="mb-4 p-3.5 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#FEFEFE] text-sm whitespace-pre-wrap leading-relaxed text-left">
                       {currentCard.taskPrompt}
                     </div>
                   )}
 
                   <div className="space-y-1">
-                    <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex items-center justify-center gap-1.5">
-                      <Radio className="w-3.5 h-3.5 text-purple-400 animate-pulse" />
+                    <span className="text-xs font-bold text-[#A9BAD4] uppercase tracking-wider flex items-center justify-center gap-1.5">
+                      <Radio className="w-3.5 h-3.5 text-[#F3C3CF]" />
                       Произнесите правильно вслух
                     </span>
 
@@ -1006,8 +986,8 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                   </div>
 
                   {/* Huge Bold Target Answer */}
-                  <div className="p-4 rounded-2xl bg-purple-500/10 border border-purple-500/20 inline-block max-w-full">
-                    <h3 className="text-2xl sm:text-3xl font-black text-purple-300 tracking-tight break-words">
+                  <div className="p-4 rounded-2xl bg-[rgba(243,195,207,0.10)] border border-[rgba(243,195,207,0.30)] inline-block max-w-full">
+                    <h3 className="text-2xl sm:text-3xl font-bold text-[#F3C3CF] tracking-tight break-words">
                       {currentCard.correctAnswer}
                     </h3>
                   </div>
@@ -1017,9 +997,9 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                     <button
                       type="button"
                       onClick={() => speakText(currentCard.correctAnswer)}
-                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition-colors inline-flex items-center space-x-1.5 border border-slate-700"
+                      className="px-4 py-2 rounded-xl bg-[#031633] hover:bg-[#0B3063] text-[#FEFEFE] text-xs font-bold transition-colors inline-flex items-center space-x-1.5 border border-[rgba(254,254,254,0.14)]"
                     >
-                      <Volume2 className="w-4 h-4 text-purple-400" />
+                      <Volume2 className="w-4 h-4 text-[#F3C3CF]" />
                       <span>Послушать произношение</span>
                     </button>
                   </div>
@@ -1033,18 +1013,18 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                       onTouchStart={startSpeakingRecognition}
                       onTouchEnd={stopSpeakingRecognition}
                       disabled={trainingFeedback === 'correct'}
-                      className={`w-full max-w-xs mx-auto py-4 rounded-2xl font-black text-sm uppercase tracking-wider flex items-center justify-center space-x-2.5 transition-all shadow-lg select-none ${
+                      className={`w-full max-w-xs mx-auto py-4 rounded-2xl font-bold text-sm uppercase tracking-wider flex items-center justify-center space-x-2.5 transition-all shadow-lg select-none ${
                         isListening
-                          ? 'bg-rose-600 text-white scale-95 shadow-rose-600/40 animate-pulse ring-4 ring-rose-500/30'
+                          ? 'bg-rose-600 text-white scale-95 shadow-rose-600/40 ring-4 ring-rose-500/30'
                           : trainingFeedback === 'correct'
                           ? 'bg-emerald-600 text-white'
-                          : 'bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white shadow-purple-600/30 active:scale-95'
+                          : 'bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] active:scale-95'
                       }`}
                     >
-                      <Mic className={`w-5 h-5 ${isListening ? 'animate-bounce' : ''}`} />
+                      <Mic className="w-5 h-5" />
                       <span>{isListening ? 'Слушаю вас...' : 'Зажать и произнести'}</span>
                     </button>
-                    <p className="text-[11px] text-slate-400 mt-2">
+                    <p className="text-[11px] text-[#A9BAD4] mt-2">
                       Зажмите кнопку или нажмите для проверки устной речи
                     </p>
                   </div>
@@ -1053,30 +1033,24 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                 /* WRITTEN TASK (GRAMMAR / VOCABULARY) */
                 <form onSubmit={handleCheckWrittenAnswer} className="space-y-5">
                   {currentCard.taskPrompt && (
-                    <div className="mb-4 p-3 rounded-xl bg-slate-800/40 border border-slate-700/50 text-slate-200 text-sm whitespace-pre-wrap leading-relaxed text-left">
+                    <div className="mb-4 p-3.5 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#FEFEFE] text-sm whitespace-pre-wrap leading-relaxed text-left">
                       {currentCard.taskPrompt}
                     </div>
                   )}
 
                   <div className="space-y-2">
-                    <span className="text-xs font-extrabold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                    <span className="text-xs font-bold text-[#A9BAD4] uppercase tracking-wider flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 text-[#F3C3CF]" />
                       Исправьте ошибку:
                     </span>
 
                     {/* Error Highlight */}
-                    <div
-                      className={`p-4 rounded-2xl border text-sm sm:text-base font-semibold ${
-                        isDarkMode
-                          ? 'bg-slate-900/80 border-slate-800 text-rose-300'
-                          : 'bg-rose-50 border-rose-200 text-rose-800'
-                      }`}
-                    >
+                    <div className="p-4 rounded-2xl border bg-[#031633] border-rose-500/35 text-rose-300 text-sm sm:text-base font-semibold">
                       <span className="line-through decoration-rose-500/70 mr-1.5">{currentCard.errorText}</span>
                     </div>
 
                     {currentCard.explanation && (
-                      <p className="text-xs text-slate-400 leading-relaxed italic">
+                      <p className="text-xs text-[#A9BAD4] leading-relaxed italic">
                         Подсказка: {currentCard.explanation}
                       </p>
                     )}
@@ -1094,12 +1068,10 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                       }}
                       placeholder="Введите верный ответ..."
                       disabled={trainingFeedback === 'correct'}
-                      className={`w-full px-4 py-3.5 rounded-2xl text-sm font-bold border transition-all ${
+                      className={`w-full px-4 py-3.5 rounded-2xl text-sm font-bold border transition-all outline-none ${
                         trainingFeedback === 'wrong'
-                          ? 'border-rose-500 bg-rose-500/10 text-rose-200 focus:outline-none ring-2 ring-rose-500/20'
-                          : isDarkMode
-                          ? 'bg-slate-900/90 border-slate-700 text-white placeholder-slate-500 focus:border-purple-500 focus:outline-none ring-2 ring-purple-500/10'
-                          : 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-purple-500 focus:outline-none ring-2 ring-purple-500/10 shadow-sm'
+                          ? 'border-rose-500 bg-rose-500/10 text-rose-200'
+                          : 'bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:border-[#F3C3CF]'
                       }`}
                     />
                   </div>
@@ -1108,7 +1080,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                     <button
                       type="submit"
                       disabled={!writtenInput.trim()}
-                      className="w-full py-4 rounded-2xl bg-[#58cc02] hover:bg-[#46a302] disabled:opacity-40 disabled:cursor-not-allowed text-white font-extrabold text-sm tracking-wide uppercase shadow-[0_4px_0_#46a302] active:shadow-none active:translate-y-1 transition-all"
+                      className="w-full py-4 rounded-2xl bg-[#F3C3CF] hover:bg-[#eab2c0] disabled:bg-[#031633] disabled:text-[#A9BAD4]/50 disabled:border disabled:border-[rgba(254,254,254,0.10)] disabled:cursor-not-allowed text-[#042045] font-bold text-sm tracking-wide uppercase active:scale-[0.99] transition-all"
                     >
                       Проверить
                     </button>
@@ -1117,7 +1089,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
               )}
             </div>
 
-            {/* DUOLINGO FEEDBACK FOOTER (CORRECT / WRONG) */}
+            {/* FEEDBACK FOOTER (CORRECT / WRONG) */}
             {trainingFeedback === 'correct' && (
               <div className="mt-4 p-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 animate-fadeIn space-y-3">
                 <div className="flex items-center justify-between">
@@ -1127,7 +1099,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                     </div>
                     <div>
                       <h4 className="font-extrabold text-sm text-emerald-300">Великолепно!</h4>
-                      <p className="text-[11px] text-emerald-400/80">Уровень освоения повышен (+1 ⭐)</p>
+                      <p className="text-[11px] text-emerald-400/80">Уровень освоения повышен (+1)</p>
                     </div>
                   </div>
 
@@ -1140,7 +1112,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                   type="button"
                   onClick={handleNextCard}
                   autoFocus
-                  className="w-full py-3.5 rounded-xl bg-[#58cc02] hover:bg-[#46a302] text-white font-extrabold text-sm tracking-wider uppercase shadow-[0_4px_0_#46a302] active:shadow-none active:translate-y-0.5 transition-all flex items-center justify-center space-x-2"
+                  className="w-full py-3.5 rounded-xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-sm tracking-wider uppercase active:scale-[0.99] transition-all flex items-center justify-center space-x-2"
                 >
                   <span>Далее</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1190,30 +1162,24 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
   // STEP 1: MAIN SCREEN REDESIGN (Duolingo-style)
   // =========================================================================
   return (
-    <div className="space-y-5 pb-12 animate-fadeIn relative max-w-4xl mx-auto">
-      {/* 1. DUOLINGO-STYLE HEADER BLOCK */}
-      <div
-        className={`p-6 sm:p-8 rounded-3xl border shadow-xl relative overflow-hidden transition-all text-center space-y-4 ${
-          isDarkMode
-            ? 'bg-gradient-to-br from-[#17212b] via-[#1a2332] to-[#121a24] border-slate-800'
-            : 'bg-gradient-to-br from-white via-emerald-50/20 to-purple-50/30 border-slate-200 shadow-slate-200/60'
-        }`}
-      >
-        <div className="max-w-md mx-auto space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-xs font-bold uppercase tracking-wider">
+    <div className="space-y-6 pb-12 animate-fadeIn relative max-w-4xl mx-auto">
+      {/* 1. HERO HEADER BLOCK */}
+      <div className="p-6 sm:p-8 rounded-3xl border bg-[#082752] border-[rgba(254,254,254,0.10)] text-[#FEFEFE] shadow-[0_12px_32px_rgba(0,0,0,0.30)] relative overflow-hidden transition-all text-center space-y-4">
+        <div className="max-w-lg mx-auto space-y-2.5">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(243,195,207,0.12)] border border-[rgba(243,195,207,0.28)] text-[#F3C3CF] text-xs font-bold uppercase tracking-wider">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Интервальные тренировки</span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          <h2 className="font-display text-lg sm:text-2xl font-bold tracking-tight text-[#FEFEFE]">
             {unmasteredCount > 0 ? (
               <>Отработаем {unmasteredCount} недавних ошибок!</>
             ) : (
-              <>Все ошибки отработаны на максимум! 🎉</>
+              <>Все ошибки отработаны на максимум!</>
             )}
           </h2>
 
-          <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#A9BAD4] leading-relaxed">
             Умный тренажер перемешивает устную часть, грамматику и лексику вразнобой для устойчивого запоминания.
           </p>
         </div>
@@ -1223,30 +1189,30 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
           <button
             type="button"
             onClick={handleStartWorkout}
-            className="w-full py-4 px-6 rounded-2xl bg-[#58cc02] hover:bg-[#46a302] text-white font-black text-base sm:text-lg tracking-wider uppercase shadow-[0_5px_0_#46a302] active:shadow-none active:translate-y-1 transition-all flex items-center justify-center space-x-2.5 group"
+            className="w-full py-4 px-6 rounded-2xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-base sm:text-lg tracking-wider uppercase active:scale-[0.99] transition-all flex items-center justify-center space-x-2.5 group"
           >
-            <Zap className="w-5 h-5 fill-white group-hover:scale-110 transition-transform" />
+            <Zap className="w-5 h-5 fill-[#042045] group-hover:scale-110 transition-transform" />
             <span>НАЧАТЬ ТРЕНИРОВКУ</span>
           </button>
         </div>
 
         {/* Secondary Clean Actions Sub-bar */}
-        <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
           {/* Добавить пропущенные ошибки из тестов */}
           <button
             type="button"
             onClick={handleAddMissedErrors}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center space-x-1.5 ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold border transition-all flex items-center space-x-1.5 ${
               missedTestMistakes.length > 0
                 ? 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/30'
-                : 'bg-slate-800/80 hover:bg-slate-700 text-slate-300 border-slate-700'
+                : 'bg-[#031633] hover:bg-[#0B3063] text-[#FEFEFE] border-[rgba(254,254,254,0.14)]'
             }`}
             title="Автоматически добавить карточки с ошибками из тестов"
           >
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             <span>Добавить пропущенные ошибки</span>
             {missedTestMistakes.length > 0 && (
-              <span className="text-[10px] bg-amber-500/30 text-amber-200 px-1.5 py-0.2 rounded-full font-mono font-extrabold">
+              <span className="text-[10px] bg-amber-500/30 text-amber-200 px-1.5 py-0.5 rounded-full font-mono font-extrabold">
                 +{missedTestMistakes.length}
               </span>
             )}
@@ -1264,7 +1230,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
               setFormValidationMsg(null);
               setIsAddModalOpen(true);
             }}
-            className="px-3.5 py-2 rounded-xl bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 text-xs font-bold border border-purple-500/30 transition-all flex items-center space-x-1.5"
+            className="px-3.5 py-2 rounded-xl bg-[rgba(243,195,207,0.12)] hover:bg-[#F3C3CF] text-[#F3C3CF] hover:text-[#042045] text-xs font-semibold border border-[rgba(243,195,207,0.30)] transition-all flex items-center space-x-1.5"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>+ Добавить запись</span>
@@ -1273,12 +1239,12 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
         {/* Toast Notice */}
         {importNotice && (
-          <div className="mt-3 p-3 rounded-2xl bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-200 flex items-center justify-between shadow-lg animate-fadeIn">
+          <div className="mt-3 p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 text-xs text-emerald-200 flex items-center justify-between shadow-lg animate-fadeIn">
             <div className="flex items-center space-x-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{importNotice.message}</span>
             </div>
-            <button onClick={() => setImportNotice(null)} className="text-slate-400 hover:text-white p-1">
+            <button onClick={() => setImportNotice(null)} className="text-[#A9BAD4] hover:text-[#FEFEFE] p-1">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -1286,26 +1252,22 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
       </div>
 
       {/* FILTER & SEARCH BAR */}
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           {/* Search Input */}
           <div className="relative flex-1">
-            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[#A9BAD4]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Поиск по ошибкам или правилам..."
-              className={`w-full pl-9 pr-4 py-2.5 rounded-2xl text-xs border transition-all ${
-                isDarkMode
-                  ? 'bg-[#17212b] border-slate-800 text-white placeholder-slate-500 focus:border-purple-500 focus:outline-none'
-                  : 'bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus:border-purple-500 focus:outline-none shadow-sm'
-              }`}
+              className="w-full pl-9 pr-4 py-2.5 rounded-2xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] placeholder-[#A9BAD4]/50 focus:border-[#F3C3CF] focus:outline-none transition-all"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#A9BAD4] hover:text-[#FEFEFE]"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -1314,27 +1276,23 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
           {/* Sort dropdown */}
           <div className="flex items-center space-x-1.5 shrink-0">
-            <div
-              className={`flex items-center space-x-2 px-3 py-2 rounded-2xl text-xs border ${
-                isDarkMode ? 'bg-[#17212b] border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-800 shadow-sm'
-              }`}
-            >
-              <ArrowUpDown className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+            <div className="flex items-center space-x-2 px-3 py-2 rounded-2xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE]">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#F3C3CF] shrink-0" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="bg-transparent text-xs font-bold focus:outline-none cursor-pointer pr-1"
+                className="bg-transparent text-xs font-bold focus:outline-none cursor-pointer pr-1 text-[#FEFEFE]"
               >
-                <option value="date-desc" className={isDarkMode ? 'bg-[#17212b] text-white' : 'bg-white text-slate-900'}>
+                <option value="date-desc" className="bg-[#082752] text-[#FEFEFE]">
                   Сначала новые
                 </option>
-                <option value="date-asc" className={isDarkMode ? 'bg-[#17212b] text-white' : 'bg-white text-slate-900'}>
+                <option value="date-asc" className="bg-[#082752] text-[#FEFEFE]">
                   Сначала старые
                 </option>
-                <option value="level-asc" className={isDarkMode ? 'bg-[#17212b] text-white' : 'bg-white text-slate-900'}>
+                <option value="level-asc" className="bg-[#082752] text-[#FEFEFE]">
                   По уровню (1 → 5)
                 </option>
-                <option value="level-desc" className={isDarkMode ? 'bg-[#17212b] text-white' : 'bg-white text-slate-900'}>
+                <option value="level-desc" className="bg-[#082752] text-[#FEFEFE]">
                   По уровню (5 → 1)
                 </option>
               </select>
@@ -1343,16 +1301,14 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
         </div>
 
         {/* Section Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
           <button
             type="button"
             onClick={() => setSelectedSectionFilter('all')}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 border ${
               selectedSectionFilter === 'all'
-                ? 'bg-purple-600 text-white shadow-md shadow-purple-600/25'
-                : isDarkMode
-                ? 'bg-[#17212b] text-slate-400 hover:text-white border border-slate-800'
-                : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 shadow-sm'
+                ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF] shadow-sm'
+                : 'bg-[rgba(254,254,254,0.05)] text-[#A9BAD4] hover:text-[#FEFEFE] border-[rgba(254,254,254,0.10)] hover:border-[rgba(243,195,207,0.35)]'
             }`}
           >
             Все разделы ({entries.length})
@@ -1362,12 +1318,10 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
               key={sec}
               type="button"
               onClick={() => setSelectedSectionFilter(sec)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 border ${
                 selectedSectionFilter === sec
-                  ? 'bg-purple-600 text-white shadow-md shadow-purple-600/25'
-                  : isDarkMode
-                  ? 'bg-[#17212b] text-slate-400 hover:text-white border border-slate-800'
-                  : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200 shadow-sm'
+                  ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF] shadow-sm'
+                  : 'bg-[rgba(254,254,254,0.05)] text-[#A9BAD4] hover:text-[#FEFEFE] border-[rgba(254,254,254,0.10)] hover:border-[rgba(243,195,207,0.35)]'
               }`}
             >
               {sec}
@@ -1378,21 +1332,17 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
       {/* 2. COMPACT RECTANGULAR LIST OF MISTAKES */}
       {filteredEntries.length === 0 ? (
-        <div
-          className={`p-10 rounded-3xl border text-center space-y-3 ${
-            isDarkMode ? 'bg-[#17212b]/60 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
-          }`}
-        >
-          <BookOpen className="w-10 h-10 text-purple-400 mx-auto opacity-40" />
-          <h4 className="font-bold text-sm text-slate-300">
+        <div className="p-10 rounded-3xl border bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-center space-y-3">
+          <BookOpen className="w-10 h-10 text-[#F3C3CF] mx-auto opacity-50" />
+          <h4 className="font-bold text-sm text-[#FEFEFE]">
             {entries.length === 0 ? 'Ваш дневник пока пуст' : 'По вашему фильтру ничего не найдено'}
           </h4>
-          <p className="text-xs text-slate-500 max-w-xs mx-auto">
+          <p className="text-xs text-[#A9BAD4] max-w-xs mx-auto">
             Ошибки автоматически формируются из сданных тестов или добавляются вручную.
           </p>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-2.5">
           {filteredEntries.map((entry) => {
             const counter = Math.min(5, Math.max(1, entry.counter || 1));
             const isMax = counter >= 5;
@@ -1401,60 +1351,54 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
               <div
                 key={entry.id}
                 onClick={() => setSelectedDetailEntry(entry)}
-                className={`px-4 py-3 rounded-2xl border transition-all flex items-center justify-between gap-3 group cursor-pointer ${
-                  isDarkMode
-                    ? 'bg-[#17212b] border-slate-800/80 hover:border-purple-500/50 hover:bg-[#1c2734]'
-                    : 'bg-white border-slate-200 hover:border-purple-400 hover:shadow-md'
-                }`}
+                className="px-5 py-3.5 rounded-2xl border bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_6px_18px_rgba(0,0,0,0.22)] hover:border-[rgba(243,195,207,0.35)] hover:bg-[#0B3063] hover:-translate-y-0.5 transition-all flex items-center justify-between gap-3 group cursor-pointer"
               >
                 {/* Left side: Section name + error text */}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center space-x-2">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-md border border-purple-500/20">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#F3C3CF] bg-[rgba(243,195,207,0.12)] px-2 py-0.5 rounded-md border border-[rgba(243,195,207,0.28)]">
                       {entry.section}
                     </span>
                     {renderSourceBadge(entry.source)}
-                    {entry.date && <span className="text-[10px] text-slate-500">{entry.date}</span>}
+                    {entry.date && <span className="text-[10px] text-[#A9BAD4]">{entry.date}</span>}
                   </div>
 
                   <div className="flex items-center space-x-2">
                     <span className="text-xs sm:text-sm font-bold text-rose-300 line-through decoration-rose-500/60 truncate">
                       {entry.errorText}
                     </span>
-                    <span className="text-xs text-slate-500">➔</span>
+                    <span className="text-xs text-[#A9BAD4]">➔</span>
                     <span className="text-xs sm:text-sm font-extrabold text-emerald-400 truncate">
                       {entry.correctAnswer}
                     </span>
                   </div>
                 </div>
 
-                {/* Right side: Audio Speaker + Circular / Progress Indicator */}
+                {/* Right side: Audio Speaker + Progress Indicator */}
                 <div className="flex items-center space-x-3 shrink-0">
-                  {/* Sound icon */}
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
                       speakText(entry.correctAnswer);
                     }}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-purple-300 hover:bg-purple-500/10 transition-colors"
+                    className="p-1.5 rounded-lg text-[#A9BAD4] hover:text-[#F3C3CF] hover:bg-[rgba(243,195,207,0.12)] transition-colors"
                     title="Прослушать"
                   >
                     <Volume2 className="w-4 h-4" />
                   </button>
 
-                  {/* Circular Level Progress Indicator */}
                   <div
-                    className={`flex items-center space-x-1 px-2.5 py-1 rounded-xl border text-xs font-black font-mono transition-transform group-hover:scale-105 ${
+                    className={`flex items-center space-x-1 px-2.5 py-1 rounded-xl border text-xs font-bold font-mono transition-transform group-hover:scale-105 ${
                       isMax
                         ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
                         : counter >= 3
-                        ? 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300'
+                        ? 'bg-[rgba(243,195,207,0.14)] border-[rgba(243,195,207,0.35)] text-[#F3C3CF]'
                         : 'bg-amber-500/15 border-amber-500/30 text-amber-300'
                     }`}
                     title={`Уровень освоения: ${counter} из 5`}
                   >
-                    <span className="text-[10px]">⭐</span>
+                    <span className="text-[10px]">★</span>
                     <span>{counter}/5</span>
                   </div>
                 </div>
@@ -1466,22 +1410,18 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
       {/* DETAIL MODAL FOR A SINGLE MISTAKE */}
       {selectedDetailEntry && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-          <div
-            className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-5 ${
-              isDarkMode ? 'bg-[#17212b] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="fixed inset-0 z-50 bg-[#021229]/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-md rounded-3xl p-6 border bg-[#082752] border-[rgba(254,254,254,0.12)] text-[#FEFEFE] shadow-[0_24px_64px_rgba(0,0,0,0.45)] space-y-5">
+            <div className="flex items-center justify-between border-b border-[rgba(254,254,254,0.10)] pb-3">
               <div className="flex items-center space-x-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider text-purple-400 bg-purple-500/10 px-2.5 py-1 rounded-full border border-purple-500/20">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#F3C3CF] bg-[rgba(243,195,207,0.12)] px-2.5 py-1 rounded-full border border-[rgba(243,195,207,0.28)]">
                   {selectedDetailEntry.section}
                 </span>
                 {renderSourceBadge(selectedDetailEntry.source)}
               </div>
               <button
                 onClick={() => setSelectedDetailEntry(null)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-800"
+                className="p-1.5 rounded-full text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[#0B3063]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1489,26 +1429,26 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
             <div className="space-y-3">
               {selectedDetailEntry.taskPrompt && (
-                <div className="mb-4 p-3 rounded-xl bg-slate-800/40 border border-slate-700/50 text-slate-200 text-sm whitespace-pre-wrap leading-relaxed text-left">
+                <div className="mb-4 p-3.5 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.12)] text-[#FEFEFE] text-sm whitespace-pre-wrap leading-relaxed text-left">
                   {selectedDetailEntry.taskPrompt}
                 </div>
               )}
 
               <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase">Оригинальная ошибка:</span>
+                <span className="text-[11px] font-bold text-[#A9BAD4] uppercase">Оригинальная ошибка:</span>
                 <p className="text-sm font-bold text-rose-300 line-through decoration-rose-500/60 mt-0.5">
                   {selectedDetailEntry.errorText}
                 </p>
               </div>
 
               <div>
-                <span className="text-[11px] font-bold text-slate-400 uppercase">Правильный вариант:</span>
+                <span className="text-[11px] font-bold text-[#A9BAD4] uppercase">Правильный вариант:</span>
                 <div className="flex items-center justify-between mt-0.5">
                   <p className="text-base font-extrabold text-emerald-400">{selectedDetailEntry.correctAnswer}</p>
                   <button
                     type="button"
                     onClick={() => speakText(selectedDetailEntry.correctAnswer)}
-                    className="p-1.5 rounded-lg bg-purple-500/10 text-purple-400 hover:bg-purple-500/20"
+                    className="p-1.5 rounded-lg bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] hover:bg-[rgba(243,195,207,0.22)]"
                   >
                     <Volume2 className="w-4 h-4" />
                   </button>
@@ -1517,8 +1457,8 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
               {selectedDetailEntry.explanation && (
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 uppercase">Правило / Объяснение:</span>
-                  <p className="text-xs text-slate-300 mt-0.5 leading-relaxed bg-slate-900/50 p-3 rounded-xl border border-slate-800">
+                  <span className="text-[11px] font-bold text-[#A9BAD4] uppercase">Правило / Объяснение:</span>
+                  <p className="text-xs text-[#FEFEFE]/90 mt-0.5 leading-relaxed bg-[#031633] p-3 rounded-xl border border-[rgba(254,254,254,0.12)]">
                     {selectedDetailEntry.explanation}
                   </p>
                 </div>
@@ -1526,9 +1466,9 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
             </div>
 
             {/* Level Controls */}
-            <div className="flex items-center justify-between pt-3 border-t border-slate-800">
+            <div className="flex items-center justify-between pt-3 border-t border-[rgba(254,254,254,0.10)]">
               <div className="flex items-center space-x-1">
-                <span className="text-xs text-slate-400 font-bold mr-1">Уровень:</span>
+                <span className="text-xs text-[#A9BAD4] font-bold mr-1">Уровень:</span>
                 {[1, 2, 3, 4, 5].map((lvl) => {
                   const active = (selectedDetailEntry.counter || 1) >= lvl;
                   return (
@@ -1541,10 +1481,10 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                           setSelectedDetailEntry((prev) => (prev ? { ...prev, counter: lvl } : null));
                         }
                       }}
-                      className={`w-6 h-6 rounded-lg text-xs font-black transition-all ${
+                      className={`w-6 h-6 rounded-lg text-xs font-bold transition-all ${
                         active
-                          ? 'bg-purple-600 text-white shadow-sm'
-                          : 'bg-slate-800 text-slate-500 hover:text-white'
+                          ? 'bg-[#F3C3CF] text-[#042045] shadow-sm'
+                          : 'bg-[#031633] text-[#A9BAD4] hover:text-[#FEFEFE]'
                       }`}
                     >
                       {lvl}
@@ -1561,7 +1501,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                     setSelectedDetailEntry((prev) => (prev ? { ...prev, counter: 1 } : null));
                   }
                 }}
-                className="text-xs text-slate-400 hover:text-white flex items-center space-x-1 p-1"
+                className="text-xs text-[#A9BAD4] hover:text-[#FEFEFE] flex items-center space-x-1 p-1"
                 title="Сбросить прогресс"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -1574,20 +1514,16 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
       {/* ADD CARD MODAL */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-          <div
-            className={`w-full max-w-md rounded-3xl p-6 border shadow-2xl space-y-4 ${
-              isDarkMode ? 'bg-[#17212b] border-slate-800 text-white' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="font-extrabold text-sm sm:text-base flex items-center space-x-2">
-                <Plus className="w-4 h-4 text-purple-400" />
+        <div className="fixed inset-0 z-50 bg-[#021229]/85 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
+          <div className="w-full max-w-md rounded-3xl p-6 border bg-[#082752] border-[rgba(254,254,254,0.12)] text-[#FEFEFE] shadow-[0_24px_64px_rgba(0,0,0,0.45)] space-y-4">
+            <div className="flex items-center justify-between border-b border-[rgba(254,254,254,0.10)] pb-3">
+              <h3 className="font-semibold text-base flex items-center space-x-2">
+                <Plus className="w-4 h-4 text-[#F3C3CF]" />
                 <span>Новая карточка в Дневник</span>
               </h3>
               <button
                 onClick={() => setIsAddModalOpen(false)}
-                className="p-1.5 rounded-full text-slate-400 hover:text-white"
+                className="p-1.5 rounded-full text-[#A9BAD4] hover:text-[#FEFEFE] hover:bg-[#0B3063]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1601,13 +1537,11 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
               )}
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-400">Раздел:</label>
+                <label className="text-[11px] font-bold text-[#A9BAD4]">Раздел:</label>
                 <select
                   value={formSection}
                   onChange={(e) => setFormSection(e.target.value)}
-                  className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                    isDarkMode ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full px-3 py-2 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] focus:border-[#F3C3CF] outline-none"
                 >
                   {COMMON_SECTIONS.map((sec) => (
                     <option key={sec} value={sec}>
@@ -1620,68 +1554,58 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
               {formSection === 'custom' && (
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-slate-400">Свой раздел:</label>
+                  <label className="text-[11px] font-bold text-[#A9BAD4]">Свой раздел:</label>
                   <input
                     type="text"
                     value={customSection}
                     onChange={(e) => setCustomSection(e.target.value)}
                     placeholder="Например, Идиомы"
-                    className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                      isDarkMode ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                    }`}
+                    className="w-full px-3 py-2 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] focus:border-[#F3C3CF] outline-none"
                   />
                 </div>
               )}
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-400">Условие задачи / Контекст (необязательно):</label>
+                <label className="text-[11px] font-bold text-[#A9BAD4]">Условие задачи / Контекст (необязательно):</label>
                 <textarea
                   value={formTaskPrompt}
                   onChange={(e) => setFormTaskPrompt(e.target.value)}
                   placeholder="Например: She is fond ___ classical music."
                   rows={2}
-                  className={`w-full px-3 py-2 rounded-xl text-xs border resize-y ${
-                    isDarkMode ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full px-3 py-2 rounded-xl text-xs border resize-y bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] focus:border-[#F3C3CF] outline-none"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-400">Слово или фраза с ошибкой:</label>
+                <label className="text-[11px] font-bold text-[#A9BAD4]">Слово или фраза с ошибкой:</label>
                 <input
                   type="text"
                   value={formErrorText}
                   onChange={(e) => setFormErrorText(e.target.value)}
                   placeholder="Например: He don't know"
-                  className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                    isDarkMode ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full px-3 py-2 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] focus:border-[#F3C3CF] outline-none"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-400">Правильный ответ:</label>
+                <label className="text-[11px] font-bold text-[#A9BAD4]">Правильный ответ:</label>
                 <input
                   type="text"
                   value={formCorrectAnswer}
                   onChange={(e) => setFormCorrectAnswer(e.target.value)}
                   placeholder="Например: He doesn't know"
-                  className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                    isDarkMode ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full px-3 py-2 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] focus:border-[#F3C3CF] outline-none"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold text-slate-400">Правило или подсказка (опционально):</label>
+                <label className="text-[11px] font-bold text-[#A9BAD4]">Правило или подсказка (опционально):</label>
                 <textarea
                   value={formExplanation}
                   onChange={(e) => setFormExplanation(e.target.value)}
                   placeholder="Краткое объяснение..."
                   rows={2}
-                  className={`w-full px-3 py-2 rounded-xl text-xs border ${
-                    isDarkMode ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-300 text-slate-900'
-                  }`}
+                  className="w-full px-3 py-2 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] focus:border-[#F3C3CF] outline-none"
                 />
               </div>
 
@@ -1692,13 +1616,13 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                     setIsAddModalOpen(false);
                     setFormTaskPrompt('');
                   }}
-                  className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white"
+                  className="px-4 py-2 rounded-xl text-xs text-[#A9BAD4] hover:text-[#FEFEFE]"
                 >
                   Отмена
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md"
+                  className="px-5 py-2.5 rounded-xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-xs shadow-md"
                 >
                   Сохранить карточку
                 </button>

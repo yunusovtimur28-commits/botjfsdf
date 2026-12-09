@@ -102,7 +102,7 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>('webinars');
   const [targetHomeworkId, setTargetHomeworkId] = useState<string | null>(null);
-  const [isDarkMode, setIsDarkMode] = useState(true);
+  const isDarkMode = true;
   const [forceMobile, setForceMobile] = useState(false);
   const showDesktop = isDesktopScreen() && !forceMobile;
 
@@ -1697,6 +1697,8 @@ export default function App() {
             <WebinarLibrary
               webinars={visibleWebinars}
               homeworks={visibleHomeworks}
+              submissions={studentScopedSubmissions}
+              currentUserName={currentUser.name}
               onNavigateToTab={setActiveTab}
               onNavigateToHomeworkItem={handleNavigateToSpecificHomework}
               isDarkMode={isDarkMode}
@@ -1776,11 +1778,11 @@ export default function App() {
   );
 
   return (
-    <div className={`min-h-screen font-sans antialiased transition-colors duration-200 ${isDarkMode ? 'bg-[#0f1721] text-slate-100' : 'bg-slate-100 text-slate-900'}`}>
+    <div className="min-h-screen font-sans antialiased bg-[#021229] text-[#FEFEFE]">
       {showDesktop ? (
         <DesktopLayout
           isDarkMode={isDarkMode}
-          onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+          onToggleDarkMode={() => {}}
           onForceMobile={() => setForceMobile(true)}
           activeTab={activeTab}
           onSelectTab={setActiveTab}
@@ -1812,10 +1814,10 @@ export default function App() {
               onDeleteNotification={handleDeleteNotification}
               onClearAllNotifications={handleClearAllNotifications}
               isDarkMode={isDarkMode}
-              onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+              onToggleDarkMode={() => {}}
               trialInfo={headerTrialInfo}
             />
-            <main className="flex-1 px-3.5 pt-3 pb-20">{appContent}</main>
+            <main className="flex-1 px-4 pt-6 pb-20">{appContent}</main>
             {isLoggedIn && !trialExpired && <Navigation activeTab={activeTab} onSelectTab={setActiveTab} pendingCount={pendingHwCount} currentRole={currentUser.role} isDarkMode={isDarkMode} currentUser={currentUser} />}
           </div>
           
@@ -1823,9 +1825,9 @@ export default function App() {
           {isDesktopScreen() && forceMobile && (
             <button
               onClick={() => setForceMobile(false)}
-              className="fixed bottom-8 right-8 z-50 px-6 py-3.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-2xl shadow-2xl border border-slate-600 flex items-center space-x-2 transition-all hover:scale-105"
+              className="fixed bottom-8 right-8 z-50 px-6 py-3.5 bg-[#082752] hover:bg-[#0B3063] text-[#FEFEFE] font-medium rounded-2xl shadow-[0_12px_32px_rgba(0,0,0,0.35)] border border-[rgba(254,254,254,0.12)] flex items-center space-x-2 transition-all hover:-translate-y-0.5"
             >
-              <MonitorSmartphone className="w-5 h-5" />
+              <MonitorSmartphone className="w-5 h-5 text-[#F3C3CF]" />
               <span>Вернуться на ПК</span>
             </button>
           )}

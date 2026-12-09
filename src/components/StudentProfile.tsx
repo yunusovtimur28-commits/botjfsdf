@@ -453,56 +453,50 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
   };
 
   return (
-    <div className="space-y-4 pb-20">
+    <div className="space-y-6 pb-20">
       {/* Header Profile Card */}
-      <div
-        className={`p-4 rounded-2xl border relative overflow-hidden ${
-          isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-        }`}
-      >
-        <div className="flex items-start justify-between">
+      <div className="p-6 rounded-2xl border bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE] relative overflow-hidden">
+        <div className="flex items-start justify-between gap-3">
           <div className="flex items-center space-x-3.5">
-            <div className="relative group">
+            <div className="relative group shrink-0">
               <img
                 src={profile.avatarUrl}
                 alt={profile.name}
-                className="w-14 h-14 rounded-full object-cover border-2 border-sky-500 shadow-md"
+                className="w-14 h-14 rounded-full object-cover border-2 border-[#F3C3CF] shadow-md"
               />
-              <span className="absolute -bottom-1 -right-1 bg-amber-400 text-black p-0.5 rounded-full text-[10px] font-bold">
-                <Flame className="w-3.5 h-3.5 fill-black" />
+              <span className="absolute -bottom-1 -right-1 bg-[#F3C3CF] text-[#042045] p-0.5 rounded-full text-[10px] font-bold">
+                <Flame className="w-3.5 h-3.5 fill-[#042045]" />
               </span>
             </div>
 
             <div>
-              <h2 className="font-bold text-base leading-tight flex items-center gap-2">
+              <h2 className="font-display font-bold text-base sm:text-lg leading-tight flex items-center gap-2 text-[#FEFEFE]">
                 <span>{profile.name}</span>
               </h2>
-              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400">
-                <span>Цель: <strong className="text-amber-400">{profile.targetExamScore}+ баллов</strong></span>
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#A9BAD4]">
+                <span>Цель: <strong className="text-[#F3C3CF]">{profile.targetExamScore}+ баллов</strong></span>
                 <span>•</span>
-                <span>Сдано ДЗ: <strong className="text-slate-200">{profile.totalHwSubmitted}</strong></span>
+                <span>Сдано ДЗ: <strong className="text-[#FEFEFE]">{profile.totalHwSubmitted}</strong></span>
                 {profile.firstLoginDate && formatRussianDate(profile.firstLoginDate) && (
                   <>
                     <span>•</span>
-                    <span>На платформе с: <strong className="text-sky-400">{formatRussianDate(profile.firstLoginDate)}</strong></span>
+                    <span>На платформе с: <strong className="text-[#F3C3CF]">{formatRussianDate(profile.firstLoginDate)}</strong></span>
                   </>
                 )}
               </div>
               <div className="mt-2.5 space-y-1">
                 <div className="flex items-center justify-between text-[10px] font-bold">
-                  <span className="text-amber-400 flex items-center space-x-1">
+                  <span className="text-[#F3C3CF] flex items-center space-x-1">
                     <Award className="w-3 h-3" />
                     <span>Ачивки: {totalUnlockedAchievements} из {totalPossibleAchievements}</span>
                   </span>
-                  <span className="text-slate-400">{achievementProgressPct}%</span>
+                  <span className="text-[#A9BAD4]">{achievementProgressPct}%</span>
                 </div>
-                <div className="w-full h-1.5 bg-slate-800/60 rounded-full overflow-hidden border border-slate-700/50">
-                  <div 
-                    className="h-full bg-gradient-to-r from-amber-500 to-amber-300 rounded-full transition-all duration-1000 ease-out relative"
+                <div className="w-full h-1.5 bg-[#031633] rounded-full overflow-hidden border border-[rgba(254,254,254,0.10)]">
+                  <div
+                    className="h-full bg-gradient-to-r from-[#173CB3] to-[#F3C3CF] rounded-full transition-all duration-700 ease-out"
                     style={{ width: `${achievementProgressPct}%` }}
-                  >
-                    <div className="absolute inset-0 bg-white/20 animate-pulse" />
-                  </div>
+                  />
                 </div>
               </div>
             </div>
@@ -510,7 +504,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
 
           <button
             onClick={handleStartEdit}
-            className="px-2.5 py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 text-xs font-semibold flex items-center space-x-1.5 border border-sky-500/20 transition-all"
+            className="px-3.5 py-2 rounded-xl bg-[rgba(254,254,254,0.06)] hover:bg-[rgba(243,195,207,0.14)] text-[#FEFEFE] text-xs font-medium flex items-center space-x-1.5 border border-[rgba(254,254,254,0.12)] hover:border-[rgba(243,195,207,0.35)] transition-all shrink-0"
             title="Редактировать профиль"
           >
             <Edit3 className="w-3.5 h-3.5" />
@@ -518,13 +512,13 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
           </button>
         </div>
 
-        {/* STREAK SECTION (Киллер-фича «Стрики» как в Duolingo) */}
-        <div className="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+        {/* STREAK SECTION */}
+        <div className="mt-4 pt-3.5 border-t border-[rgba(254,254,254,0.10)]">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div className="flex items-center space-x-1.5">
-              <Flame className="w-5 h-5 text-amber-400 fill-amber-400 animate-pulse" />
-              <span className="font-bold text-xs">Серия активности (Стрик):</span>
-              <span className="text-xs font-extrabold text-amber-400 bg-amber-400/20 px-2 py-0.5 rounded-full">
+              <Flame className="w-5 h-5 text-amber-400 fill-amber-400" />
+              <span className="font-bold text-xs text-[#FEFEFE]">Серия активности (Стрик):</span>
+              <span className="text-xs font-bold text-amber-300 bg-amber-400/15 border border-amber-400/30 px-2.5 py-0.5 rounded-full">
                 {profile.streakDays % 10 === 1 && profile.streakDays % 100 !== 11
                   ? `${profile.streakDays} ДЕНЬ`
                   : profile.streakDays % 10 >= 2 && profile.streakDays % 10 <= 4 && (profile.streakDays % 100 < 10 || profile.streakDays % 100 >= 20)
@@ -533,8 +527,8 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
               </span>
             </div>
             {profile.firstLoginDate && formatRussianDate(profile.firstLoginDate) && (
-              <span className="text-[11px] text-slate-400">
-                Первый вход: <strong className="text-amber-300 font-semibold">{formatRussianDate(profile.firstLoginDate)}</strong>
+              <span className="text-[11px] text-[#A9BAD4]">
+                Первый вход: <strong className="text-[#F3C3CF] font-semibold">{formatRussianDate(profile.firstLoginDate)}</strong>
               </span>
             )}
           </div>
@@ -544,17 +538,15 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
             {realStreakHistory.map((active, idx) => (
               <div key={idx} className="space-y-1">
                 <div
-                  className={`py-2 rounded-xl flex items-center justify-center transition-all ${
+                  className={`py-2 rounded-xl flex items-center justify-center transition-all border ${
                     active
-                      ? 'bg-gradient-to-b from-amber-400 to-amber-500 text-slate-900 shadow-sm font-bold'
-                      : isDarkMode
-                      ? 'bg-slate-800 text-slate-600'
-                      : 'bg-slate-100 text-slate-400'
+                      ? 'bg-[#F3C3CF] border-[#F3C3CF] text-[#042045] shadow-sm font-bold'
+                      : 'bg-[#031633] border-[rgba(254,254,254,0.08)] text-[#A9BAD4]/50'
                   }`}
                 >
-                  <Flame className={`w-4 h-4 ${active ? 'fill-slate-900' : 'opacity-40'}`} />
+                  <Flame className={`w-4 h-4 ${active ? 'fill-[#042045]' : 'opacity-40'}`} />
                 </div>
-                <span className="text-[10px] text-slate-400 font-medium">{daysOfWeek[idx]}</span>
+                <span className="text-[10px] text-[#A9BAD4] font-medium">{daysOfWeek[idx]}</span>
               </div>
             ))}
           </div>
@@ -562,13 +554,13 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
       </div>
 
       {/* BADGES & ACHIEVEMENTS SECTION */}
-      <div className="space-y-2">
-        <h3 className="font-bold text-sm flex items-center space-x-1.5">
-          <Crown className="w-4 h-4 text-amber-400" />
+      <div className="space-y-3">
+        <h3 className="font-semibold text-sm flex items-center space-x-1.5 text-[#FEFEFE]">
+          <Crown className="w-4 h-4 text-[#F3C3CF]" />
           <span>Достижения и Медали ученика</span>
         </h3>
 
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-3.5">
           {profile.badges.map((badge) => {
             const isSprinter = badge.id === 'b1';
             const isExpanded = expandedBadgeId === badge.id;
@@ -576,16 +568,12 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
             return (
               <div
                 key={badge.id}
-                className={`p-3 rounded-2xl border transition-all flex flex-col ${
-                  isSprinter ? 'cursor-pointer hover:border-amber-400/50' : ''
+                className={`p-4 rounded-2xl border transition-all flex flex-col ${
+                  isSprinter ? 'cursor-pointer hover:-translate-y-0.5 hover:bg-[#0B3063] hover:border-[rgba(243,195,207,0.35)]' : ''
                 } ${isExpanded ? 'col-span-2' : ''} ${
                   badge.unlocked
-                    ? isDarkMode
-                      ? 'bg-amber-950/20 border-amber-500/30'
-                      : 'bg-amber-50 border-amber-200'
-                    : isDarkMode
-                    ? 'bg-[#17212b] border-slate-800 opacity-60'
-                    : 'bg-slate-50 border-slate-200 opacity-60'
+                    ? 'bg-[#082752] border-[rgba(243,195,207,0.35)] shadow-[0_12px_32px_rgba(0,0,0,0.22)] text-[#FEFEFE]'
+                    : 'bg-[#031633] border-[rgba(254,254,254,0.08)] text-[#A9BAD4] opacity-75'
                 }`}
                 onClick={() => {
                   if (isSprinter) {
@@ -597,7 +585,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                   <div className="flex items-start space-x-2.5">
                     <div
                       className={`p-2 rounded-xl shrink-0 ${
-                        badge.unlocked ? 'bg-amber-400 text-slate-900' : 'bg-slate-700 text-slate-400'
+                        badge.unlocked ? 'bg-[#F3C3CF] text-[#042045]' : 'bg-[#082752] text-[#A9BAD4]'
                       }`}
                     >
                       {badge.iconName === 'Flame' && <Flame className="w-4 h-4 fill-slate-900" />}
@@ -606,17 +594,17 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                       {badge.iconName === 'Feather' && <Feather className="w-4 h-4" />}
                     </div>
                     <div className="space-y-0.5">
-                      <h4 className="font-bold text-xs leading-snug">{badge.title}</h4>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">
+                      <h4 className="font-bold text-xs leading-snug text-[#FEFEFE]">{badge.title}</h4>
+                      <p className="text-[10px] text-[#A9BAD4] leading-tight">
                         {badge.description}
                       </p>
                       {isSprinter && (
-                        <p className="text-[10px] text-amber-500/80 font-bold pt-0.5">
+                        <p className="text-[10px] text-[#F3C3CF] font-bold pt-0.5">
                           Выполнено: {unlockedSprinterLevels} из 5
                         </p>
                       )}
                       {badge.unlocked && badge.unlockedAt && (
-                        <span className="text-[9px] text-amber-500 font-semibold block pt-0.5">
+                        <span className="text-[9px] text-emerald-400 font-semibold block pt-0.5">
                             {badge.unlockedAt}
                         </span>
                       )}
@@ -624,7 +612,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                   </div>
                   {/* Иконка раскрытия для Спринтера */}
                   {isSprinter && (
-                    <div className="shrink-0 text-slate-400 mt-1">
+                    <div className="shrink-0 text-[#A9BAD4] mt-1">
                       {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </div>
                   )}
@@ -632,8 +620,8 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
 
                 {/* Раскрывающийся блок уровней Спринтера */}
                 {isSprinter && isExpanded && (
-                  <div className="mt-3 pt-3 border-t border-amber-500/20 animate-in fade-in slide-in-from-top-2">
-                    <p className="text-[10px] text-amber-400/80 font-bold uppercase tracking-wider mb-2">
+                  <div className="mt-3 pt-3 border-t border-[rgba(254,254,254,0.10)] animate-in fade-in slide-in-from-top-2">
+                    <p className="text-[10px] text-[#F3C3CF] font-bold uppercase tracking-wider mb-2">
                       Уровни Спринтера:
                     </p>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -644,18 +632,18 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                             key={days}
                             className={`flex items-center space-x-2 p-2 rounded-lg border transition-all ${
                               unlocked
-                                ? 'bg-amber-500/20 border-amber-500/40 shadow-sm'
-                                : 'bg-slate-800/40 border-slate-700/50'
+                                ? 'bg-[#F3C3CF]/15 border-[#F3C3CF]/40 shadow-sm'
+                                : 'bg-[#031633] border-[rgba(254,254,254,0.08)]'
                             }`}
                           >
                             <Flame
                               className={`w-3.5 h-3.5 shrink-0 ${
-                                unlocked ? 'text-amber-400 fill-amber-400' : 'text-slate-600'
+                                unlocked ? 'text-[#F3C3CF] fill-[#F3C3CF]' : 'text-[#A9BAD4]/40'
                               }`}
                             />
                             <span
                               className={`text-[10px] font-bold ${
-                                unlocked ? 'text-amber-300' : 'text-slate-500'
+                                unlocked ? 'text-[#FEFEFE]' : 'text-[#A9BAD4]/60'
                               }`}
                             >
                               {days} дней
@@ -673,35 +661,31 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
       </div>
 
       {/* EXAM PROGRESS GRAPH & ANALYTICS */}
-      <div
-        className={`p-4 rounded-2xl border space-y-3.5 ${
-          isDarkMode ? 'bg-[#1e2c3a] border-slate-800' : 'bg-white border-slate-200'
-        }`}
-      >
+      <div className="p-6 rounded-2xl border bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE] space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
-            <TrendingUp className="w-4 h-4 text-emerald-400" />
-            <h3 className="font-bold text-sm">Динамика баллов по пробникам</h3>
+            <TrendingUp className="w-4 h-4 text-[#F3C3CF]" />
+            <h3 className="font-semibold text-sm sm:text-base text-[#FEFEFE]">Динамика баллов по пробникам</h3>
           </div>
           {isAdmin ? (
-            <span className="text-xs font-bold text-sky-400 bg-sky-500/20 px-2.5 py-0.5 rounded-full border border-sky-500/30 w-fit">
-              📊 Средний балл по пробникам учеников: {averageTotalScore > 0 ? `${averageTotalScore} б.` : '—'}
+            <span className="text-xs font-semibold text-[#F3C3CF] bg-[rgba(243,195,207,0.12)] px-3 py-1 rounded-full border border-[rgba(243,195,207,0.28)] w-fit">
+              Средний балл по пробникам учеников: {averageTotalScore > 0 ? `${averageTotalScore} б.` : '—'}
             </span>
           ) : N > 0 ? (
-            <span className="text-xs font-bold text-emerald-400 bg-emerald-500/20 px-2.5 py-0.5 rounded-full border border-emerald-500/30 w-fit">
-              📊 Средний балл: {averageTotalScore} б. (сдано работ: {N})
+            <span className="text-xs font-bold text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-500/30 w-fit">
+              Средний балл: {averageTotalScore} б. (сдано работ: {N})
             </span>
           ) : (
-            <span className="text-xs font-bold text-slate-400 bg-slate-500/20 px-2.5 py-0.5 rounded-full border border-slate-500/30 w-fit">
-              🌱 Нет сданных работ за {selectedMonth === 'all' ? 'период' : selectedMonth}
+            <span className="text-xs font-semibold text-[#A9BAD4] bg-[#031633] px-3 py-1 rounded-full border border-[rgba(254,254,254,0.10)] w-fit">
+              Нет сданных работ за {selectedMonth === 'all' ? 'период' : selectedMonth}
             </span>
           )}
         </div>
 
         {/* Period Filter Selector Pills */}
-        <div className="space-y-2">
-          <div className="space-y-1">
-            <label className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+        <div className="space-y-2.5">
+          <div className="space-y-1.5">
+            <label className="text-[10px] font-semibold text-[#A9BAD4] uppercase tracking-wider block">
               Фильтр по месяцам:
             </label>
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
@@ -712,12 +696,10 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                     key={m}
                     type="button"
                     onClick={() => setSelectedMonth(m)}
-                    className={`px-3 py-1 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all border ${
                       isSelected
-                        ? 'bg-sky-500 text-white border-sky-400 shadow-md shadow-sky-500/20 scale-105'
-                        : isDarkMode
-                        ? 'bg-slate-800/80 text-slate-400 border-slate-700/60 hover:text-slate-200 hover:bg-slate-800'
-                        : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
+                        ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF] font-semibold shadow-sm'
+                        : 'bg-[rgba(254,254,254,0.05)] text-[#A9BAD4] border-[rgba(254,254,254,0.10)] hover:text-[#FEFEFE] hover:border-[rgba(243,195,207,0.35)]'
                     }`}
                   >
                     {m}
@@ -732,15 +714,12 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
             <button
               type="button"
               onClick={() => setSelectedMonth('all')}
-              className={`w-full py-2 px-4 rounded-xl text-xs font-bold transition-all border flex items-center justify-center space-x-2 ${
+              className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-all border flex items-center justify-center space-x-2 ${
                 selectedMonth === 'all'
-                  ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 text-slate-950 border-amber-300 shadow-md shadow-amber-500/25 ring-2 ring-amber-400/30'
-                  : isDarkMode
-                  ? 'bg-slate-800/90 text-amber-400 border-amber-500/30 hover:bg-slate-800 hover:border-amber-400/60'
-                  : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100'
+                  ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF] shadow-sm'
+                  : 'bg-[#031633] text-[#F3C3CF] border-[rgba(243,195,207,0.30)] hover:border-[#F3C3CF]'
               }`}
             >
-              <span>📊</span>
               <span>Данные за весь период обучения</span>
             </button>
           </div>
@@ -748,20 +727,20 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
 
         {/* Custom SVG Smooth Curved Line Chart */}
         <div className="pt-1">
-          <div className="w-full bg-black/30 rounded-2xl p-3 border border-slate-700/60 relative overflow-hidden">
+          <div className="w-full bg-[#031633] rounded-2xl p-3.5 border border-[rgba(254,254,254,0.10)] relative overflow-hidden">
             {/* SVG Canvas */}
             <div className="w-full overflow-x-auto">
               <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-44 drop-shadow-md overflow-visible">
                 <defs>
                   <linearGradient id="scoreCurveGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.45" />
-                    <stop offset="100%" stopColor="#38bdf8" stopOpacity="0.0" />
+                    <stop offset="0%" stopColor="#F3C3CF" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#173CB3" stopOpacity="0.0" />
                   </linearGradient>
 
                   <linearGradient id="strokeGradient" x1="0" y1="0" x2="1" y2="0">
-                    <stop offset="0%" stopColor="#38bdf8" />
-                    <stop offset="50%" stopColor="#34d399" />
-                    <stop offset="100%" stopColor="#f59e0b" />
+                    <stop offset="0%" stopColor="#173CB3" />
+                    <stop offset="50%" stopColor="#8AA8FF" />
+                    <stop offset="100%" stopColor="#F3C3CF" />
                   </linearGradient>
 
                   <filter id="glowEffect" x="-20%" y="-20%" width="140%" height="140%">
@@ -780,15 +759,15 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                         y1={y}
                         x2={svgWidth - paddingX + 10}
                         y2={y}
-                        stroke="#334155"
+                        stroke="#173CB3"
                         strokeDasharray="4 4"
                         strokeWidth="1"
-                        opacity="0.4"
+                        opacity="0.35"
                       />
                       <text
                         x={paddingX - 16}
                         y={y + 3}
-                        fill="#94a3b8"
+                        fill="#A9BAD4"
                         fontSize="9"
                         textAnchor="end"
                         fontWeight="bold"
@@ -805,7 +784,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                     <text
                       x={svgWidth / 2}
                       y={svgHeight / 2}
-                      fill="#94a3b8"
+                      fill="#A9BAD4"
                       fontSize="11"
                       fontWeight="500"
                       textAnchor="middle"
@@ -835,12 +814,12 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                       const isHovered = hoveredPointIndex === idx;
                       return (
                         <g key={idx} className="cursor-pointer group" onMouseEnter={() => setHoveredPointIndex(idx)} onMouseLeave={() => setHoveredPointIndex(null)}>
-                          {/* Pulse outer ring */}
+                          {/* Outer ring */}
                           <circle
                             cx={pt.x}
                             cy={pt.y}
                             r={isHovered ? "9" : "6"}
-                            fill="#38bdf8"
+                            fill="#F3C3CF"
                             fillOpacity="0.3"
                             className="transition-all duration-200"
                           />
@@ -849,8 +828,8 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                             cx={pt.x}
                             cy={pt.y}
                             r={isHovered ? "6" : "4"}
-                            fill="#ffffff"
-                            stroke="#38bdf8"
+                            fill="#FEFEFE"
+                            stroke="#F3C3CF"
                             strokeWidth="2.5"
                             className="transition-all duration-200"
                           />
@@ -863,14 +842,14 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                               width="44"
                               height="18"
                               rx="6"
-                              fill="#0f172a"
-                              stroke="#38bdf8"
+                              fill="#082752"
+                              stroke="#F3C3CF"
                               strokeWidth="1"
                             />
                             <text
                               x="0"
                               y="-3"
-                              fill="#fef08a"
+                              fill="#F3C3CF"
                               fontSize="10"
                               fontWeight="extrabold"
                               textAnchor="middle"
@@ -883,7 +862,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                           <text
                             x={pt.x}
                             y={svgHeight - 6}
-                            fill="#94a3b8"
+                            fill="#A9BAD4"
                             fontSize="9"
                             fontWeight="600"
                             textAnchor="middle"
@@ -904,72 +883,72 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
         {!isAdmin ? (
           <div className="pt-2">
             <div className="flex items-center justify-between mb-2">
-              <h4 className="text-xs font-bold text-slate-300">
+              <h4 className="text-xs font-bold text-[#FEFEFE]">
                 Разбивка по блокам ({selectedMonth === 'all' ? 'весь период' : selectedMonth}):
               </h4>
               {N === 0 && (
-                <span className="text-[10px] text-amber-400 font-medium">
+                <span className="text-[10px] text-[#F3C3CF] font-medium">
                   (Пройдите первый урок/ДЗ для накопления баллов)
                 </span>
               )}
             </div>
-            <div className="grid grid-cols-5 gap-1.5 text-center text-[10px]">
-              <div className="p-2 rounded-xl bg-black/20 border border-slate-800 space-y-0.5">
-                <span className="text-slate-400 block font-semibold">Listening</span>
-                <strong className={blockCounts.listening === 0 ? "text-slate-500 text-xs" : "text-sky-400 text-xs font-black"}>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center text-[10px]">
+              <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5">
+                <span className="text-[#A9BAD4] block font-semibold">Listening</span>
+                <strong className={blockCounts.listening === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-[#F3C3CF] text-sm font-bold tabular-nums"}>
                   {blockCounts.listening > 0 ? `${blockAverages.listening}/20` : '—'}
                 </strong>
-                <span className={`text-[9px] block font-medium ${blockCounts.listening > 0 ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                <span className={`text-[9px] block font-medium ${blockCounts.listening > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.listening > 0 ? `${blockCounts.listening} пройдено` : '0 пройдено'}
                 </span>
               </div>
-              <div className="p-2 rounded-xl bg-black/20 border border-slate-800 space-y-0.5">
-                <span className="text-slate-400 block font-semibold">Reading</span>
-                <strong className={blockCounts.reading === 0 ? "text-slate-500 text-xs" : "text-sky-400 text-xs font-black"}>
+              <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5">
+                <span className="text-[#A9BAD4] block font-semibold">Reading</span>
+                <strong className={blockCounts.reading === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-[#F3C3CF] text-sm font-bold tabular-nums"}>
                   {blockCounts.reading > 0 ? `${blockAverages.reading}/20` : '—'}
                 </strong>
-                <span className={`text-[9px] block font-medium ${blockCounts.reading > 0 ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                <span className={`text-[9px] block font-medium ${blockCounts.reading > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.reading > 0 ? `${blockCounts.reading} пройдено` : '0 пройдено'}
                 </span>
               </div>
-              <div className="p-2 rounded-xl bg-black/20 border border-slate-800 space-y-0.5">
-                <span className="text-slate-400 block font-semibold">Use of Eng</span>
-                <strong className={blockCounts.grammarVocabulary === 0 ? "text-slate-500 text-xs" : "text-amber-400 text-xs font-black"}>
+              <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5">
+                <span className="text-[#A9BAD4] block font-semibold">Use of Eng</span>
+                <strong className={blockCounts.grammarVocabulary === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-[#F3C3CF] text-sm font-bold tabular-nums"}>
                   {blockCounts.grammarVocabulary > 0 ? `${blockAverages.grammarVocabulary}/20` : '—'}
                 </strong>
-                <span className={`text-[9px] block font-medium ${blockCounts.grammarVocabulary > 0 ? 'text-amber-400 font-bold' : 'text-slate-500'}`}>
+                <span className={`text-[9px] block font-medium ${blockCounts.grammarVocabulary > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.grammarVocabulary > 0 ? `${blockCounts.grammarVocabulary} пройдено` : '0 пройдено'}
                 </span>
               </div>
-              <div className="p-2 rounded-xl bg-black/20 border border-slate-800 space-y-0.5">
-                <span className="text-slate-400 block font-semibold">Writing</span>
-                <strong className={blockCounts.writing === 0 ? "text-slate-500 text-xs" : "text-emerald-400 text-xs font-black"}>
+              <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5">
+                <span className="text-[#A9BAD4] block font-semibold">Writing</span>
+                <strong className={blockCounts.writing === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-emerald-400 text-sm font-bold tabular-nums"}>
                   {blockCounts.writing > 0 ? `${blockAverages.writing}/20` : '—'}
                 </strong>
-                <span className={`text-[9px] block font-medium ${blockCounts.writing > 0 ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                <span className={`text-[9px] block font-medium ${blockCounts.writing > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.writing > 0 ? `${blockCounts.writing} пройдено` : '0 пройдено'}
                 </span>
               </div>
-              <div className="p-2 rounded-xl bg-black/20 border border-slate-800 space-y-0.5">
-                <span className="text-slate-400 block font-semibold">Speaking</span>
-                <strong className={blockCounts.speaking === 0 ? "text-slate-500 text-xs" : "text-emerald-400 text-xs font-black"}>
+              <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5 col-span-2 sm:col-span-1">
+                <span className="text-[#A9BAD4] block font-semibold">Speaking</span>
+                <strong className={blockCounts.speaking === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-emerald-400 text-sm font-bold tabular-nums"}>
                   {blockCounts.speaking > 0 ? `${blockAverages.speaking}/20` : '—'}
                 </strong>
-                <span className={`text-[9px] block font-medium ${blockCounts.speaking > 0 ? 'text-emerald-400 font-bold' : 'text-slate-500'}`}>
+                <span className={`text-[9px] block font-medium ${blockCounts.speaking > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.speaking > 0 ? `${blockCounts.speaking} пройдено` : '0 пройдено'}
                 </span>
               </div>
             </div>
           </div>
         ) : (
-          <div className="pt-2 space-y-2">
-            <h4 className="text-xs font-bold text-sky-400 uppercase tracking-wider flex items-center space-x-1.5">
+          <div className="pt-2 space-y-2.5">
+            <h4 className="text-xs font-bold text-[#F3C3CF] uppercase tracking-wider flex items-center space-x-1.5">
               <Users className="w-4 h-4" />
               <span>Баллы и результаты учеников ({registeredStudents.length}):</span>
             </h4>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {registeredStudents.length === 0 ? (
-                <p className="text-xs text-slate-400 italic">Ученики еще не зарегистрированы.</p>
+                <p className="text-xs text-[#A9BAD4] italic">Ученики еще не зарегистрированы.</p>
               ) : (
                 registeredStudents.map((st) => {
                   const stSubs = submissions.filter(
@@ -989,24 +968,22 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                   return (
                     <div
                       key={st.id}
-                      className={`p-3 rounded-xl border flex items-center justify-between text-xs ${
-                        isDarkMode ? 'bg-[#17212b] border-slate-800' : 'bg-slate-50 border-slate-200'
-                      }`}
+                      className="p-3.5 rounded-xl border bg-[#031633] border-[rgba(254,254,254,0.10)] flex items-center justify-between text-xs"
                     >
                       <div className="space-y-0.5">
                         <div className="flex items-center space-x-2">
-                          <span className="font-bold text-sm">{st.name}</span>
-                          <span className="text-[10px] text-sky-400 font-mono bg-sky-500/10 px-1.5 py-0.5 rounded">
+                          <span className="font-bold text-sm text-[#FEFEFE]">{st.name}</span>
+                          <span className="text-[10px] text-[#F3C3CF] font-mono bg-[rgba(243,195,207,0.12)] px-1.5 py-0.5 rounded">
                             {st.telegramHandle}
                           </span>
                         </div>
-                        <p className="text-[10px] text-slate-400">Проверено работ: {stSubs.length}</p>
+                        <p className="text-[10px] text-[#A9BAD4]">Проверено работ: {stSubs.length}</p>
                       </div>
                       <div className="text-right">
-                        <span className={`text-sm font-extrabold ${stSubs.length > 0 ? 'text-emerald-400' : 'text-slate-400'}`}>
+                        <span className={`text-sm font-bold tabular-nums ${stSubs.length > 0 ? 'text-emerald-400' : 'text-[#A9BAD4]/60'}`}>
                           {avgScoreDisplay}
                         </span>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="text-[10px] text-[#A9BAD4]">
                           {stSubs.length > 0 ? 'Средний балл' : 'Нет проверенных ДЗ'}
                         </p>
                       </div>
@@ -1021,23 +998,19 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
 
       {/* EDIT PROFILE MODAL */}
       {isEditing && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 animate-in fade-in duration-200">
-          <div
-            className={`w-full max-w-md rounded-2xl p-5 shadow-2xl border space-y-4 relative max-h-[90vh] overflow-y-auto ${
-              isDarkMode ? 'bg-[#1e2c3a] border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-            }`}
-          >
+        <div className="fixed inset-0 z-50 bg-[#021229]/85 backdrop-blur-sm flex items-center justify-center p-3 animate-in fade-in duration-200">
+          <div className="w-full max-w-md rounded-2xl p-6 shadow-[0_24px_64px_rgba(0,0,0,0.45)] border bg-[#082752] border-[rgba(254,254,254,0.12)] text-[#FEFEFE] space-y-5 relative max-h-[90vh] overflow-y-auto">
             {/* Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex items-center justify-between pb-3 border-b border-[rgba(254,254,254,0.10)]">
               <div className="flex items-center space-x-2">
-                <div className="p-2 rounded-xl bg-sky-500/20 text-sky-400">
+                <div className="p-2 rounded-xl bg-[rgba(243,195,207,0.12)] text-[#F3C3CF]">
                   <Edit3 className="w-4 h-4" />
                 </div>
-                <h3 className="font-bold text-sm sm:text-base">Редактирование профиля</h3>
+                <h3 className="font-semibold text-base">Редактирование профиля</h3>
               </div>
               <button
                 onClick={() => setIsEditing(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-700/50 text-slate-400 transition-colors"
+                className="p-1.5 rounded-lg hover:bg-[#0B3063] text-[#A9BAD4] hover:text-[#FEFEFE] transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1046,17 +1019,17 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
             <form onSubmit={handleSaveProfile} className="space-y-4">
               {/* Avatar Section */}
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-slate-400 block">
+                <label className="text-xs font-semibold text-[#A9BAD4] block">
                   Ваша фотография / Аватарка
                 </label>
                 <div className="flex items-center space-x-3">
                   <img
                     src={editAvatarUrl}
                     alt="Preview"
-                    className="w-14 h-14 rounded-full object-cover border-2 border-sky-500 shrink-0 shadow-md"
+                    className="w-14 h-14 rounded-full object-cover border-2 border-[#F3C3CF] shrink-0 shadow-md"
                   />
                   <div className="flex-1 space-y-1.5">
-                    <label className="cursor-pointer inline-flex items-center space-x-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-sky-500 text-white hover:bg-sky-600 transition-all shadow-sm">
+                    <label className="cursor-pointer inline-flex items-center space-x-1.5 text-xs font-medium px-3 py-1.5 rounded-xl bg-[rgba(243,195,207,0.14)] text-[#F3C3CF] border border-[rgba(243,195,207,0.30)] hover:bg-[#F3C3CF] hover:text-[#042045] transition-all">
                       <Upload className="w-3.5 h-3.5" />
                       <span>Загрузить фото с устройства</span>
                       <input
@@ -1066,7 +1039,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                         className="hidden"
                       />
                     </label>
-                    <p className="text-[10px] text-slate-400">Выберите готовый аватар ниже или загрузите свой</p>
+                    <p className="text-[10px] text-[#A9BAD4]">Выберите готовый аватар ниже или загрузите свой</p>
                   </div>
                 </div>
 
@@ -1079,7 +1052,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                       onClick={() => setEditAvatarUrl(url)}
                       className={`relative rounded-full overflow-hidden border-2 transition-all aspect-square ${
                         editAvatarUrl === url
-                          ? 'border-sky-400 scale-105 shadow-md shadow-sky-500/30'
+                          ? 'border-[#F3C3CF] scale-105 shadow-md'
                           : 'border-transparent opacity-60 hover:opacity-100'
                       }`}
                     >
@@ -1098,22 +1071,18 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
 
               {/* Name Input */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-400 block">
+                <label className="text-xs font-semibold text-[#A9BAD4] block">
                   Ваше имя и фамилия
                 </label>
                 <div className="relative">
-                  <User className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                  <User className="w-4 h-4 absolute left-3 top-3 text-[#A9BAD4]" />
                   <input
                     type="text"
                     required
                     value={editName}
                     onChange={(e) => setEditName(e.target.value)}
                     placeholder="Иван Иванов"
-                    className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-xs border outline-none transition-colors focus:ring-2 focus:ring-sky-500 ${
-                      isDarkMode
-                        ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
-                        : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
-                    }`}
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] placeholder-[#A9BAD4]/50 outline-none transition-colors focus:border-[#F3C3CF]"
                   />
                 </div>
               </div>
@@ -1121,10 +1090,10 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
               {/* Target Exam Score */}
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-semibold text-slate-400 block">
-                    Цель по ЕГЭ (баллах)
+                  <label className="text-xs font-semibold text-[#A9BAD4] block">
+                    Цель по ЕГЭ (в баллах)
                   </label>
-                  <span className="text-xs font-extrabold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20">
+                  <span className="text-xs font-bold text-[#042045] bg-[#F3C3CF] px-2.5 py-0.5 rounded-full">
                     {editTargetScore} баллов
                   </span>
                 </div>
@@ -1135,20 +1104,20 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                   step="1"
                   value={editTargetScore}
                   onChange={(e) => setEditTargetScore(Number(e.target.value))}
-                  className="w-full accent-amber-400 cursor-pointer"
+                  className="w-full accent-[#F3C3CF] cursor-pointer"
                 />
-                <div className="flex justify-between text-[10px] text-slate-400 font-medium">
-                  <button type="button" onClick={() => setEditTargetScore(80)} className="hover:text-amber-400">80 б.</button>
-                  <button type="button" onClick={() => setEditTargetScore(85)} className="hover:text-amber-400">85 б.</button>
-                  <button type="button" onClick={() => setEditTargetScore(90)} className="hover:text-amber-400">90 б.</button>
-                  <button type="button" onClick={() => setEditTargetScore(95)} className="hover:text-amber-400">95 б.</button>
-                  <button type="button" onClick={() => setEditTargetScore(100)} className="hover:text-amber-400">100 б. 👑</button>
+                <div className="flex justify-between text-[10px] text-[#A9BAD4] font-medium">
+                  <button type="button" onClick={() => setEditTargetScore(80)} className="hover:text-[#F3C3CF]">80 б.</button>
+                  <button type="button" onClick={() => setEditTargetScore(85)} className="hover:text-[#F3C3CF]">85 б.</button>
+                  <button type="button" onClick={() => setEditTargetScore(90)} className="hover:text-[#F3C3CF]">90 б.</button>
+                  <button type="button" onClick={() => setEditTargetScore(95)} className="hover:text-[#F3C3CF]">95 б.</button>
+                  <button type="button" onClick={() => setEditTargetScore(100)} className="hover:text-[#F3C3CF]">100 б.</button>
                 </div>
               </div>
 
               {/* Change Password Section */}
-              <div className="pt-2 border-t border-slate-700/50 space-y-2">
-                <label className="text-xs font-semibold text-slate-300 block">
+              <div className="pt-2 border-t border-[rgba(254,254,254,0.10)] space-y-2">
+                <label className="text-xs font-semibold text-[#FEFEFE] block">
                   Смена пароля (оставьте пустым, если не хотите менять):
                 </label>
                 {passwordError && (
@@ -1156,31 +1125,23 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                 )}
                 <div className="space-y-2">
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                    <Lock className="w-4 h-4 absolute left-3 top-3 text-[#A9BAD4]" />
                     <input
                       type="password"
                       value={editPassword}
                       onChange={(e) => setEditPassword(e.target.value)}
                       placeholder="Новый пароль"
-                      className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-xs border outline-none transition-colors ${
-                        isDarkMode
-                          ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
-                      }`}
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] placeholder-[#A9BAD4]/50 outline-none transition-colors focus:border-[#F3C3CF]"
                     />
                   </div>
                   <div className="relative">
-                    <Lock className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                    <Lock className="w-4 h-4 absolute left-3 top-3 text-[#A9BAD4]" />
                     <input
                       type="password"
                       value={editPasswordConfirm}
                       onChange={(e) => setEditPasswordConfirm(e.target.value)}
                       placeholder="Повторите новый пароль"
-                      className={`w-full pl-9 pr-3 py-2.5 rounded-xl text-xs border outline-none transition-colors ${
-                        isDarkMode
-                          ? 'bg-[#17212b] border-slate-700 text-white placeholder-slate-500'
-                          : 'bg-slate-50 border-slate-200 text-slate-900 placeholder-slate-400'
-                      }`}
+                      className="w-full pl-9 pr-3 py-2.5 rounded-xl text-xs border bg-[#031633] border-[rgba(254,254,254,0.14)] text-[#FEFEFE] placeholder-[#A9BAD4]/50 outline-none transition-colors focus:border-[#F3C3CF]"
                     />
                   </div>
                 </div>
@@ -1194,7 +1155,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                   className={`w-full py-3 px-4 rounded-xl font-bold text-xs shadow-lg transition-all flex items-center justify-center space-x-2 ${
                     savedSuccess
                       ? 'bg-emerald-500 text-white'
-                      : 'bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white shadow-sky-500/25 active:scale-[0.99]'
+                      : 'bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] active:scale-[0.99]'
                   }`}
                 >
                   {savedSuccess ? (
