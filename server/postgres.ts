@@ -11,6 +11,7 @@ import type {
 let pool: Pool | null = null;
 let schemaReady = false;
 let lastInitError: string | null = null;
+let initPromise: Promise<Pool | null> | null = null;
 
 function buildPoolConfig(connectionString: string, useSsl: boolean): PoolConfig {
   return {
@@ -65,47 +66,57 @@ export async function initPostgres(): Promise<Pool | null> {
     return pool;
   }
 
-  const preferSsl = shouldUseSsl(dbUrl);
-  try {
-    const candidate = new Pool(buildPoolConfig(dbUrl, preferSsl));
-    await candidate.query("SELECT 1");
-    pool = candidate;
-  } catch (err: any) {
-    const msg = String(err?.message || err);
-    // Fallback if internal Railway network or local Postgres does not support SSL
-    if (preferSsl && (msg.includes("does not support SSL") || msg.includes("ECONNRESET") || msg.includes("SSL"))) {
-      console.warn("[Postgres] SSL connection failed, retrying without SSL:", msg);
-      try {
-        const fallback = new Pool(buildPoolConfig(dbUrl, false));
-        await fallback.query("SELECT 1");
-        pool = fallback;
-      } catch (fallbackErr: any) {
-        lastInitError = String(fallbackErr?.message || fallbackErr);
+  if (initPromise) {
+    return initPromise;
+  }
+
+  initPromise = (async () => {
+    const preferSsl = shouldUseSsl(dbUrl);
+    try {
+      const candidate = new Pool(buildPoolConfig(dbUrl, preferSsl));
+      await candidate.query("SELECT 1");
+      pool = candidate;
+    } catch (err: any) {
+      const msg = String(err?.message || err);
+      // Fallback if internal Railway network or local Postgres does not support SSL
+      if (preferSsl && (msg.includes("does not support SSL") || msg.includes("ECONNRESET") || msg.includes("SSL"))) {
+        console.warn("[Postgres] SSL connection failed, retrying without SSL:", msg);
+        try {
+          const fallback = new Pool(buildPoolConfig(dbUrl, false));
+          await fallback.query("SELECT 1");
+          pool = fallback;
+        } catch (fallbackErr: any) {
+          lastInitError = String(fallbackErr?.message || fallbackErr);
+          console.error("[Postgres] Connection failed:", lastInitError);
+          return null;
+        }
+      } else {
+        lastInitError = msg;
         console.error("[Postgres] Connection failed:", lastInitError);
         return null;
       }
-    } else {
-      lastInitError = msg;
-      console.error("[Postgres] Connection failed:", lastInitError);
+    }
+
+    pool.on("error", (err) => {
+      console.error("[Postgres] Unexpected idle client error:", err.message);
+    });
+
+    try {
+      await ensureSchema(pool);
+      schemaReady = true;
+      lastInitError = null;
+      console.log("[Postgres] Connected and schema verified (7 tables ready).");
+      return pool;
+    } catch (schemaErr: any) {
+      lastInitError = String(schemaErr?.message || schemaErr);
+      console.error("[Postgres] Failed to initialize schema:", lastInitError);
       return null;
     }
-  }
-
-  pool.on("error", (err) => {
-    console.error("[Postgres] Unexpected idle client error:", err.message);
+  })().finally(() => {
+    initPromise = null;
   });
 
-  try {
-    await ensureSchema(pool);
-    schemaReady = true;
-    lastInitError = null;
-    console.log("[Postgres] Connected and schema verified (7 tables ready).");
-    return pool;
-  } catch (schemaErr: any) {
-    lastInitError = String(schemaErr?.message || schemaErr);
-    console.error("[Postgres] Failed to initialize schema:", lastInitError);
-    return null;
-  }
+  return initPromise;
 }
 
 export async function ensureSchema(db: Pool): Promise<void> {

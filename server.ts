@@ -1,7 +1,6 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import { initializeApp, getApps } from "firebase/app";
@@ -1014,16 +1013,29 @@ app.post("/api/ai-timecodes", async (req, res) => {
   }
 });
 
-async function startServer() {
-  // Initialize PostgreSQL (safe if DATABASE_URL is absent or DB is unreachable)
-  const pgPool = await initPostgres();
+function startServer() {
+  const isProduction =
+    process.env.NODE_ENV === "production" ||
+    Boolean(
+      process.argv[1] &&
+        (process.argv[1].endsWith("server.cjs") || process.argv[1].endsWith("server.js"))
+    );
 
-  if (process.env.NODE_ENV !== "production") {
-    const vite = await createViteServer({
-      server: { middlewareMode: true },
-      appType: "spa",
+  if (!isProduction) {
+    const vitePromise = import("vite").then(({ createServer: createViteServer }) =>
+      createViteServer({
+        server: { middlewareMode: true },
+        appType: "spa",
+      })
+    );
+    app.use(async (req, res, next) => {
+      try {
+        const vite = await vitePromise;
+        vite.middlewares(req, res, next);
+      } catch (err) {
+        next(err);
+      }
     });
-    app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
@@ -1035,13 +1047,23 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Server running on http://0.0.0.0:${PORT}`);
-    // Run automatic read-only Firestore -> PostgreSQL migration once if `students` is empty.
-    // Quota or network errors are caught cleanly so the server never crashes.
-    runAutoMigrationIfEmpty(dbFirestore, pgPool).catch((err) => {
-      console.warn("[Migration] Background auto-migration skipped safely:", err?.message || err);
-    });
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server listening on 0.0.0.0:${PORT}`);
+
+    // Initialize PostgreSQL and run one-time read-only Firestore -> PostgreSQL migration
+    // completely in the background so nothing ever blocks startup or Railway healthchecks.
+    void (async () => {
+      try {
+        const pgPool = await initPostgres();
+        await runAutoMigrationIfEmpty(dbFirestore, pgPool);
+      } catch (err: any) {
+        console.warn("[Migration] Background auto-migration skipped safely:", err?.message || err);
+      }
+    })();
+  });
+
+  server.on("error", (err) => {
+    console.error("[Server] HTTP server error:", err);
   });
 }
 
