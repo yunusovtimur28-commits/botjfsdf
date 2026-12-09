@@ -1,7 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Submission, Homework, Webinar, FipiCriteriaScores, BlockCategory, MaterialFile, Timecode, RegisteredStudent, DiaryEntry, EgeGapFillItem } from '../types';
 import { getCurrentMonthLabel, getFormattedDateTime, formatRussianDate, getTodayDateString } from '../lib/dateUtils';
-import { dbUpdateStudent } from '../lib/firebase';
+import {
+  dbUpdateStudent,
+  triggerFirebaseMigration,
+  fetchDbStatus,
+  DbStatusResponse,
+  MigrationReport,
+} from '../lib/api';
 import { uploadFileToServer, uploadBase64ToServer, uploadBlobWithBase64 } from '../lib/fileUpload';
 import { TaskVoiceAudioPlayer } from './TaskVoiceAudioPlayer';
 import {
@@ -725,6 +731,38 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
   // ADMIN PIN MANAGEMENT STATE
   const [newPinInput, setNewPinInput] = useState('');
   const [pinChangeToast, setPinChangeToast] = useState<string | null>(null);
+
+  // HIDDEN / SERVICE FIREBASE -> POSTGRESQL MIGRATION STATE
+  const [showDbTools, setShowDbTools] = useState(false);
+  const [dbStatus, setDbStatus] = useState<DbStatusResponse | null>(null);
+  const [isMigrating, setIsMigrating] = useState(false);
+  const [migrationReport, setMigrationReport] = useState<MigrationReport | null>(null);
+  const [migrationError, setMigrationError] = useState<string | null>(null);
+
+  const handleLoadDbStatus = async () => {
+    try {
+      const status = await fetchDbStatus();
+      setDbStatus(status);
+    } catch {
+      // ignore if unavailable
+    }
+  };
+
+  const handleManualMigration = async () => {
+    if (isMigrating) return;
+    setIsMigrating(true);
+    setMigrationError(null);
+    setMigrationReport(null);
+    try {
+      const report = await triggerFirebaseMigration();
+      setMigrationReport(report);
+      await handleLoadDbStatus();
+    } catch (err: any) {
+      setMigrationError(err?.message || 'Не удалось выполнить перенос данных');
+    } finally {
+      setIsMigrating(false);
+    }
+  };
 
   const handleSaveNewPin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -6774,6 +6812,119 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                 <span>Сохранить новый PIN-код</span>
               </button>
             </form>
+          </div>
+
+          {/* Скрытый сервисный блок переноса данных из Firebase Firestore в PostgreSQL */}
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !showDbTools;
+                setShowDbTools(next);
+                if (next) handleLoadDbStatus();
+              }}
+              className="text-[11px] text-slate-500 hover:text-slate-300 transition-colors underline underline-offset-4 mx-auto block"
+            >
+              {showDbTools ? 'Скрыть сервисные настройки БД' : 'Сервисные настройки базы данных'}
+            </button>
+
+            {showDbTools && (
+              <div
+                className={`mt-3 p-4 rounded-2xl border space-y-3 ${
+                  isDarkMode ? 'bg-[#17212b] border-slate-800' : 'bg-slate-50 border-slate-200'
+                }`}
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-200">
+                      PostgreSQL (Railway) — резервный перенос из Firebase
+                    </h4>
+                    <p className="text-[11px] text-slate-400">
+                      Только чтение из Firestore и безопасное копирование в PostgreSQL без удаления старых данных.
+                    </p>
+                  </div>
+                  <span
+                    className={`text-[10px] px-2.5 py-1 rounded-full font-bold self-start sm:self-auto ${
+                      dbStatus?.connected
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                    }`}
+                  >
+                    {dbStatus?.connected ? 'PostgreSQL подключён' : 'Ожидание DATABASE_URL'}
+                  </span>
+                </div>
+
+                {dbStatus?.counts && (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                    {Object.entries(dbStatus.counts).map(([tbl, cnt]) => (
+                      <div
+                        key={tbl}
+                        className="p-2 rounded-xl bg-black/30 border border-slate-700/60 flex items-center justify-between"
+                      >
+                        <span className="text-slate-400 font-mono">{tbl}</span>
+                        <span className="font-bold text-slate-100">{cnt}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  disabled={isMigrating}
+                  onClick={handleManualMigration}
+                  className="w-full py-2.5 px-4 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl transition-all flex items-center justify-center space-x-2"
+                >
+                  <RotateCcw className={`w-3.5 h-3.5 ${isMigrating ? 'animate-spin' : ''}`} />
+                  <span>{isMigrating ? 'Выполняется перенос из Firebase...' : 'Перенести данные из Firebase'}</span>
+                </button>
+
+                {migrationError && (
+                  <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs">
+                    {migrationError}
+                  </div>
+                )}
+
+                {migrationReport && (
+                  <div
+                    className={`p-3 rounded-xl border text-xs space-y-2 ${
+                      migrationReport.ok
+                        ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200'
+                        : 'bg-amber-500/10 border-amber-500/30 text-amber-200'
+                    }`}
+                  >
+                    <div className="font-bold">
+                      {migrationReport.ok
+                        ? 'Перенос данных успешно завершён!'
+                        : migrationReport.quotaExceeded
+                        ? 'Квота Firestore временно исчерпана — повторите после сброса'
+                        : 'Перенос завершён с предупреждениями'}
+                    </div>
+                    {migrationReport.reason && (
+                      <p className="text-[11px] opacity-90">{migrationReport.reason}</p>
+                    )}
+                    {migrationReport.tables && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] font-mono">
+                        {Object.keys(migrationReport.tables).map((tbl) => {
+                          const st = migrationReport.tables[tbl];
+                          return (
+                            <div
+                              key={tbl}
+                              className="px-2 py-1 rounded-lg bg-black/30 flex items-center justify-between"
+                            >
+                              <span>{tbl}</span>
+                              <span>
+                                {st.read} → {st.written}
+                                {st.error ? ' ⚠️' : ' ✅'}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

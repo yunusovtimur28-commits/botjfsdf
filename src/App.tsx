@@ -733,41 +733,37 @@ export default function App() {
       (err) => console.warn('Students snapshot offline/quota fallback:', err)
     );
 
-    // Heavy collections loaded ONLY after login, using optimized role & studentName filters and document limits
+    // Heavy collections loaded ONLY after login, using optimized role & student filters and document limits
     if (isLoggedIn) {
       unsubSubmissions = subscribeSubmissions(
         (list) => {
-          if (list && list.length > 0) {
-            setSubmissions(list);
-            try { localStorage.setItem('ege_app_cached_submissions', JSON.stringify(list)); } catch (e) {}
-          }
+          setSubmissions(list);
+          try { localStorage.setItem('ege_app_cached_submissions', JSON.stringify(list)); } catch (e) {}
         },
-        (err) => console.warn('Submissions snapshot offline/quota fallback:', err),
+        (err) => console.warn('Submissions API fallback:', err),
         currentUser.role,
         currentUser.name,
-        150
+        150,
+        currentRegisteredStudent?.id
       );
 
       unsubNotifications = subscribeNotifications(
         (list) => {
-          if (list && list.length > 0) {
-            setNotifications(list);
-            try { localStorage.setItem('ege_app_cached_notifications', JSON.stringify(list)); } catch (e) {}
-          }
+          setNotifications(list);
+          try { localStorage.setItem('ege_app_cached_notifications', JSON.stringify(list)); } catch (e) {}
         },
-        (err) => console.warn('Notifications snapshot offline/quota fallback:', err)
+        (err) => console.warn('Notifications API fallback:', err)
       );
 
       unsubDiary = subscribeDiaryEntries(
         (list) => {
-          if (list && list.length > 0) {
-            setDiaryEntries(list);
-          }
+          setDiaryEntries(list);
         },
-        (err) => console.warn('Diary snapshot offline/quota fallback:', err),
+        (err) => console.warn('Diary API fallback:', err),
         currentUser.role,
         currentUser.name,
-        150
+        150,
+        currentRegisteredStudent?.id
       );
     }
 
@@ -779,7 +775,7 @@ export default function App() {
       unsubStudents();
       unsubDiary();
     };
-  }, [isLoggedIn, currentUser.role, currentUser.name]);
+  }, [isLoggedIn, currentUser.role, currentUser.name, currentRegisteredStudent?.id]);
 
   // One-time cleanup for legacy unscoped/leaked draft keys from previous versions
   const cleanLegacyDraftKeys = () => {

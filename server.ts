@@ -5,14 +5,47 @@ import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 import { initializeApp, getApps } from "firebase/app";
-import { initializeFirestore, doc, setDoc, getDoc, collection, getDocs } from "firebase/firestore";
+import { initializeFirestore, doc, getDoc } from "firebase/firestore";
+import {
+  initPostgres,
+  getPgPool,
+  getPostgresStatus,
+  isPostgresConfigured,
+  listStudents,
+  upsertStudent,
+  mergeUpdateStudent,
+  deleteStudent,
+  listWebinars,
+  upsertWebinar,
+  mergeUpdateWebinar,
+  deleteWebinar,
+  listHomeworks,
+  upsertHomework,
+  deleteHomework,
+  listSubmissions,
+  upsertSubmission,
+  mergeUpdateSubmission,
+  deleteSubmission,
+  deleteSubmissionsForHomework,
+  listDiaryEntries,
+  upsertDiaryEntry,
+  mergeUpdateDiaryEntry,
+  deleteDiaryEntry,
+  listNotifications,
+  upsertNotification,
+  markNotificationRead,
+  deleteNotification,
+  upsertUploadedFile,
+  getUploadedFileByName,
+} from "./server/postgres";
+import { migrateFirestoreToPostgres, runAutoMigrationIfEmpty } from "./server/migrateFromFirestore";
 
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
-app.use(express.json({ limit: "20mb" }));
+app.use(express.json({ limit: "25mb" }));
 
 // Uploads directory configuration for storing files (PDFs, docs, homework materials)
 const uploadsDir = path.join(process.cwd(), "public", "uploads");
@@ -115,53 +148,46 @@ function serveLocalFile(filePath: string, req: express.Request, res: express.Res
   }
 }
 
-// Persist uploaded file to Firestore (single doc or chunked if > 700KB)
-async function persistFileToFirestore(uniqueFileName: string, originalName: string, base64Data: string, bufferLength: number) {
-  if (!dbFirestore) return;
+// Persist uploaded file to PostgreSQL (never mutates Firebase Firestore)
+async function persistFileToPostgres(
+  uniqueFileName: string,
+  originalName: string,
+  base64Data: string,
+  bufferLength: number
+) {
+  const db = getPgPool();
+  if (!db) return;
   try {
     const sanitizedId = uniqueFileName.replace(/[^a-zA-Z0-9_\-]/g, "_");
     const mimeType = getMimeType(uniqueFileName);
-    const CHUNK_SIZE = 500000; // ~375 KB chunk
-
-    if (base64Data.length <= CHUNK_SIZE) {
-      // Single document
-      await setDoc(doc(dbFirestore, "uploaded_files", sanitizedId), {
-        fileName: uniqueFileName,
-        originalName,
-        mimeType,
-        sizeBytes: bufferLength,
-        isChunked: false,
-        base64: base64Data,
-        createdAt: new Date().toISOString(),
-      });
-    } else {
-      // Chunked documents
-      const totalChunks = Math.ceil(base64Data.length / CHUNK_SIZE);
-      await setDoc(doc(dbFirestore, "uploaded_files", sanitizedId), {
-        fileName: uniqueFileName,
-        originalName,
-        mimeType,
-        sizeBytes: bufferLength,
-        isChunked: true,
-        totalChunks,
-        createdAt: new Date().toISOString(),
-      });
-
-      const chunkPromises = [];
-      for (let i = 0; i < totalChunks; i++) {
-        const slice = base64Data.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-        chunkPromises.push(
-          setDoc(doc(dbFirestore, "uploaded_files", `${sanitizedId}_chk_${i}`), {
-            chunkIndex: i,
-            data: slice,
-          })
-        );
-      }
-      await Promise.all(chunkPromises);
-    }
-    console.log(`[Storage] Persisted ${uniqueFileName} (${bufferLength} bytes) to Firestore successfully.`);
+    await upsertUploadedFile(db, {
+      id: sanitizedId,
+      fileName: uniqueFileName,
+      originalName,
+      mimeType,
+      sizeBytes: bufferLength,
+      contentBase64: base64Data,
+    });
+    console.log(`[Storage] Persisted ${uniqueFileName} (${bufferLength} bytes) to PostgreSQL.`);
   } catch (persistErr) {
-    console.warn(`[Storage] Failed to persist ${uniqueFileName} to Firestore:`, persistErr);
+    console.warn(`[Storage] Failed to persist ${uniqueFileName} to PostgreSQL:`, persistErr);
+  }
+}
+
+// Recover missing file from PostgreSQL first, then fall back read-only to Firestore if needed
+async function recoverFileFromPostgres(uniqueFileName: string, targetPath: string): Promise<boolean> {
+  const db = getPgPool();
+  if (!db) return false;
+  try {
+    const fileRecord = await getUploadedFileByName(db, uniqueFileName);
+    if (!fileRecord || !fileRecord.contentBase64) return false;
+    const buffer = Buffer.from(fileRecord.contentBase64, "base64");
+    await fs.promises.writeFile(targetPath, buffer);
+    console.log(`[Auto-Recovery] Restored ${uniqueFileName} (${buffer.length} bytes) from PostgreSQL to disk.`);
+    return true;
+  } catch (err) {
+    console.warn(`[Auto-Recovery] Error recovering ${uniqueFileName} from PostgreSQL:`, err);
+    return false;
   }
 }
 
@@ -195,53 +221,41 @@ async function recoverFileFromFirestore(uniqueFileName: string, targetPath: stri
     await fs.promises.writeFile(targetPath, buffer);
     console.log(`[Auto-Recovery] Successfully restored missing file ${uniqueFileName} (${buffer.length} bytes) from Firestore to disk!`);
     return true;
-  } catch (recErr) {
-    console.warn(`[Auto-Recovery] Error recovering ${uniqueFileName} from Firestore:`, recErr);
+  } catch (recErr: any) {
+    if (recErr?.code === "resource-exhausted" || String(recErr?.message || "").includes("Quota")) {
+      console.log(`[Auto-Recovery] Firestore read quota exhausted while recovering ${uniqueFileName}; skipping.`);
+    } else {
+      console.warn(`[Auto-Recovery] Error recovering ${uniqueFileName} from Firestore:`, recErr);
+    }
     return false;
   }
 }
 
-// Pre-warm local uploads cache from Firestore on boot
-async function restoreAllFilesOnBoot() {
-  if (!dbFirestore) return;
-  try {
-    const snap = await getDocs(collection(dbFirestore, "uploaded_files"));
-    for (const docSnap of snap.docs) {
-      if (docSnap.id.includes("_chk_")) continue;
-      const data = docSnap.data();
-      const fileName = data.fileName;
-      if (!fileName) continue;
-      const filePath = path.join(uploadsDir, fileName);
-      if (!fs.existsSync(filePath)) {
-        await recoverFileFromFirestore(fileName, filePath);
-      }
-    }
-    console.log("[Storage] Pre-warmed uploads cache from Firestore.");
-  } catch (e) {
-    console.warn("[Storage] Pre-warm uploads error:", e);
-  }
-}
-
-// Serve uploaded files with auto-recovery from Firestore & audio Range streaming
+// Serve uploaded files with auto-recovery from PostgreSQL (and read-only Firestore fallback) & Range streaming
 app.get("/uploads/:fileName", async (req, res, next) => {
   const fileName = decodeURIComponent(req.params.fileName);
-  const filePath = path.join(uploadsDir, fileName);
+  const filePath = path.join(uploadsDir, path.basename(fileName));
 
   if (fs.existsSync(filePath)) {
     return serveLocalFile(filePath, req, res);
   }
 
-  // Attempt auto-recovery from Firestore
+  // 1. Try PostgreSQL backup first
+  if (await recoverFileFromPostgres(fileName, filePath)) {
+    if (fs.existsSync(filePath)) return serveLocalFile(filePath, req, res);
+  }
+
+  // 2. Fallback read-only recovery from legacy Firestore backup
   const recovered = await recoverFileFromFirestore(fileName, filePath);
   if (recovered && fs.existsSync(filePath)) {
     return serveLocalFile(filePath, req, res);
   }
 
-  // File not found in uploads nor Firestore - return 404 JSON (NOT HTML fallback)
+  // File not found - return 404 JSON (NOT HTML fallback)
   return res.status(404).json({ error: "File not found", fileName });
 });
 
-// File Upload Endpoint: Saves locally AND permanently into Firestore
+// File Upload Endpoint: Saves locally AND into PostgreSQL (does not touch Firestore)
 app.post("/api/upload-file", async (req, res) => {
   try {
     const { fileName, base64 } = req.body;
@@ -282,8 +296,8 @@ app.post("/api/upload-file", async (req, res) => {
       }
     }
 
-    // 2. Persist to Firestore for 100% durability across restarts
-    persistFileToFirestore(uniqueFileName, fileName || uniqueFileName, finalBase64, finalBuffer.length);
+    // 2. Persist to PostgreSQL for durability across container restarts
+    await persistFileToPostgres(uniqueFileName, fileName || uniqueFileName, finalBase64, finalBuffer.length);
 
     const publicUrl = `/uploads/${encodeURIComponent(uniqueFileName)}`;
     return res.json({
@@ -302,10 +316,13 @@ app.post("/api/upload-file", async (req, res) => {
 // Explicit download endpoint with auto-recovery
 app.get("/api/download/:fileName", async (req, res) => {
   const decodedFileName = decodeURIComponent(req.params.fileName);
-  const filePath = path.join(uploadsDir, decodedFileName);
+  const filePath = path.join(uploadsDir, path.basename(decodedFileName));
 
   if (!fs.existsSync(filePath)) {
-    await recoverFileFromFirestore(decodedFileName, filePath);
+    const fromPg = await recoverFileFromPostgres(decodedFileName, filePath);
+    if (!fromPg) {
+      await recoverFileFromFirestore(decodedFileName, filePath);
+    }
   }
 
   if (fs.existsSync(filePath)) {
@@ -332,9 +349,420 @@ function getGeminiClient() {
   });
 }
 
+// Helper: Ensure PostgreSQL pool is available for API routes
+async function requirePgPool(res: express.Response) {
+  let db = getPgPool();
+  if (!db && isPostgresConfigured()) {
+    db = await initPostgres();
+  }
+  if (!db) {
+    res.status(503).json({
+      error: "PostgreSQL не подключён. Проверьте переменную окружения DATABASE_URL.",
+      code: "POSTGRES_UNAVAILABLE",
+      status: getPostgresStatus(),
+    });
+    return null;
+  }
+  return db;
+}
+
 // API Health Check
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
+  res.json({
+    status: "ok",
+    timestamp: new Date().toISOString(),
+    postgres: getPostgresStatus(),
+  });
+});
+
+// PostgreSQL Status & Row Counts
+app.get("/api/db/status", async (req, res) => {
+  const status = getPostgresStatus();
+  const db = getPgPool();
+  if (!db) {
+    return res.json({ ...status, counts: null });
+  }
+  try {
+    const [students, webinars, homeworks, submissions, diary, notifications, uploadedFiles] =
+      await Promise.all([
+        db.query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM students"),
+        db.query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM webinars"),
+        db.query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM homeworks"),
+        db.query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM submissions"),
+        db.query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM diary"),
+        db.query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM notifications"),
+        db.query<{ cnt: string }>("SELECT COUNT(*)::text AS cnt FROM uploaded_files"),
+      ]);
+    return res.json({
+      ...status,
+      counts: {
+        students: parseInt(students.rows[0]?.cnt || "0", 10),
+        webinars: parseInt(webinars.rows[0]?.cnt || "0", 10),
+        homeworks: parseInt(homeworks.rows[0]?.cnt || "0", 10),
+        submissions: parseInt(submissions.rows[0]?.cnt || "0", 10),
+        diary: parseInt(diary.rows[0]?.cnt || "0", 10),
+        notifications: parseInt(notifications.rows[0]?.cnt || "0", 10),
+        uploaded_files: parseInt(uploadedFiles.rows[0]?.cnt || "0", 10),
+      },
+    });
+  } catch (err: any) {
+    return res.status(500).json({ ...status, error: err?.message });
+  }
+});
+
+// Manual Read-Only Migration Trigger from Firebase Firestore -> PostgreSQL
+app.post("/api/admin/migrate-from-firebase", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const report = await migrateFirestoreToPostgres(dbFirestore, db);
+    return res.json(report);
+  } catch (err: any) {
+    console.error("[Migration] Manual migration endpoint error:", err);
+    return res.status(500).json({
+      ok: false,
+      quotaExceeded: false,
+      reason: err?.message || "Ошибка переноса данных",
+    });
+  }
+});
+
+// ==================== REST API: STUDENTS ====================
+app.get("/api/db/students", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const items = await listStudents(db);
+    return res.json({ items });
+  } catch (err: any) {
+    console.error("GET /api/db/students error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.post("/api/db/students", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const student = req.body;
+    if (!student || typeof student.id !== "string" || !student.id.trim()) {
+      return res.status(400).json({ error: "Invalid student payload" });
+    }
+    const saved = await upsertStudent(db, student);
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("POST /api/db/students error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.patch("/api/db/students/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const saved = await mergeUpdateStudent(db, req.params.id, req.body || {});
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("PATCH /api/db/students/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.delete("/api/db/students/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    await deleteStudent(db, req.params.id);
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.error("DELETE /api/db/students/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+// ==================== REST API: WEBINARS ====================
+app.get("/api/db/webinars", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const items = await listWebinars(db);
+    return res.json({ items });
+  } catch (err: any) {
+    console.error("GET /api/db/webinars error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.post("/api/db/webinars", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const webinar = req.body;
+    if (!webinar || typeof webinar.id !== "string" || !webinar.id.trim()) {
+      return res.status(400).json({ error: "Invalid webinar payload" });
+    }
+    const saved = await upsertWebinar(db, webinar);
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("POST /api/db/webinars error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.patch("/api/db/webinars/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const saved = await mergeUpdateWebinar(db, req.params.id, req.body || {});
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("PATCH /api/db/webinars/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.delete("/api/db/webinars/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    await deleteWebinar(db, req.params.id);
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.error("DELETE /api/db/webinars/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+// ==================== REST API: HOMEWORKS ====================
+app.get("/api/db/homeworks", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const items = await listHomeworks(db);
+    return res.json({ items });
+  } catch (err: any) {
+    console.error("GET /api/db/homeworks error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.post("/api/db/homeworks", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const hw = req.body;
+    if (!hw || typeof hw.id !== "string" || !hw.id.trim()) {
+      return res.status(400).json({ error: "Invalid homework payload" });
+    }
+    const saved = await upsertHomework(db, hw);
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("POST /api/db/homeworks error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.put("/api/db/homeworks/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const saved = await upsertHomework(db, { ...(req.body || {}), id: req.params.id });
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("PUT /api/db/homeworks/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.delete("/api/db/homeworks/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    await deleteHomework(db, req.params.id);
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.error("DELETE /api/db/homeworks/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+// ==================== REST API: SUBMISSIONS (Server-side filtered) ====================
+app.get("/api/db/submissions", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const role = typeof req.query.role === "string" ? req.query.role : undefined;
+    const studentName = typeof req.query.studentName === "string" ? req.query.studentName : undefined;
+    const studentId = typeof req.query.studentId === "string" ? req.query.studentId : undefined;
+    const limit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : 200;
+    const items = await listSubmissions(db, { role, studentName, studentId, limit });
+    return res.json({ items });
+  } catch (err: any) {
+    console.error("GET /api/db/submissions error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.post("/api/db/submissions", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const sub = req.body;
+    if (!sub || typeof sub.id !== "string" || !sub.id.trim()) {
+      return res.status(400).json({ error: "Invalid submission payload" });
+    }
+    const saved = await upsertSubmission(db, sub);
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("POST /api/db/submissions error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.patch("/api/db/submissions/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const saved = await mergeUpdateSubmission(db, req.params.id, req.body || {});
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("PATCH /api/db/submissions/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.delete("/api/db/submissions/by-homework/:homeworkId", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    await deleteSubmissionsForHomework(db, req.params.homeworkId);
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.error("DELETE /api/db/submissions/by-homework/:homeworkId error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.delete("/api/db/submissions/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    await deleteSubmission(db, req.params.id);
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.error("DELETE /api/db/submissions/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+// ==================== REST API: DIARY (Server-side filtered) ====================
+app.get("/api/db/diary", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const role = typeof req.query.role === "string" ? req.query.role : undefined;
+    const studentName = typeof req.query.studentName === "string" ? req.query.studentName : undefined;
+    const studentId = typeof req.query.studentId === "string" ? req.query.studentId : undefined;
+    const limit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : 200;
+    const items = await listDiaryEntries(db, { role, studentName, studentId, limit });
+    return res.json({ items });
+  } catch (err: any) {
+    console.error("GET /api/db/diary error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.post("/api/db/diary", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const entry = req.body;
+    if (!entry || typeof entry.id !== "string" || !entry.id.trim()) {
+      return res.status(400).json({ error: "Invalid diary payload" });
+    }
+    const saved = await upsertDiaryEntry(db, entry);
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("POST /api/db/diary error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.patch("/api/db/diary/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const saved = await mergeUpdateDiaryEntry(db, req.params.id, req.body || {});
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("PATCH /api/db/diary/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.delete("/api/db/diary/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    await deleteDiaryEntry(db, req.params.id);
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.error("DELETE /api/db/diary/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+// ==================== REST API: NOTIFICATIONS ====================
+app.get("/api/db/notifications", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const items = await listNotifications(db);
+    return res.json({ items });
+  } catch (err: any) {
+    console.error("GET /api/db/notifications error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.post("/api/db/notifications", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    const notif = req.body;
+    if (!notif || typeof notif.id !== "string" || !notif.id.trim()) {
+      return res.status(400).json({ error: "Invalid notification payload" });
+    }
+    const saved = await upsertNotification(db, notif);
+    return res.json({ item: saved });
+  } catch (err: any) {
+    console.error("POST /api/db/notifications error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.patch("/api/db/notifications/:id/read", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    await markNotificationRead(db, req.params.id);
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.error("PATCH /api/db/notifications/:id/read error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
+});
+
+app.delete("/api/db/notifications/:id", async (req, res) => {
+  const db = await requirePgPool(res);
+  if (!db) return;
+  try {
+    await deleteNotification(db, req.params.id);
+    return res.json({ success: true });
+  } catch (err: any) {
+    console.error("DELETE /api/db/notifications/:id error:", err);
+    return res.status(500).json({ error: err?.message || "Database error" });
+  }
 });
 
 // PIN Verification Endpoint for Admin
@@ -587,6 +1015,9 @@ app.post("/api/ai-timecodes", async (req, res) => {
 });
 
 async function startServer() {
+  // Initialize PostgreSQL (safe if DATABASE_URL is absent or DB is unreachable)
+  const pgPool = await initPostgres();
+
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -597,13 +1028,20 @@ async function startServer() {
     const distPath = path.join(process.cwd(), "dist");
     app.use(express.static(distPath));
     app.get("*", (req, res) => {
+      if (req.path.startsWith("/api/")) {
+        return res.status(404).json({ error: "API route not found" });
+      }
       res.sendFile(path.join(distPath, "index.html"));
     });
   }
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
-    restoreAllFilesOnBoot();
+    // Run automatic read-only Firestore -> PostgreSQL migration once if `students` is empty.
+    // Quota or network errors are caught cleanly so the server never crashes.
+    runAutoMigrationIfEmpty(dbFirestore, pgPool).catch((err) => {
+      console.warn("[Migration] Background auto-migration skipped safely:", err?.message || err);
+    });
   });
 }
 
