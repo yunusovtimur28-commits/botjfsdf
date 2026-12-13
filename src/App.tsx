@@ -8,14 +8,15 @@ import {
   TGNotification,
   ExamBlockScore,
 } from './types';
-import { getFormattedDateTime, getCurrentMonthLabel, getMonthLabelFromDate, formatRussianDate, getTodayDateString } from './lib/dateUtils';
+import { getFormattedDateTime, getCurrentMonthLabel, getMonthLabelFromDate, getTodayDateString } from './lib/dateUtils';
 import {
-  initialHomeworks,
-  initialSubmissions,
-  initialStudentProfile,
-  initialNotifications,
-  initialRegisteredStudents,
-} from './data/mockData';
+  computeStudentBadges,
+  computeStudentHomeworkStats,
+  doesSubmissionBelongToStudent,
+  getPrimaryBlock,
+  parseDateInfo,
+  resolveMaxScore,
+} from './lib/studentStats';
 import { RegisteredStudent, DiaryEntry, TrialOfferSettings } from './types';
 import { HeaderTelegram } from './components/HeaderTelegram';
 import { Navigation, NavTab } from './components/Navigation';
@@ -82,20 +83,18 @@ export default function App() {
       const saved = localStorage.getItem('ege_app_user_auth');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.name && parsed.name.toLowerCase().includes('ковалев')) {
-          parsed.name = 'Дмитрий Волков';
-          parsed.telegramHandle = '@dima_volk';
+        if (parsed && typeof parsed === 'object') {
+          return parsed;
         }
-        return parsed;
       }
     } catch (e) {
       console.error('Failed to load auth from localStorage', e);
     }
     return {
-      name: 'Дмитрий Волков',
+      name: '',
       role: 'student',
-      telegramHandle: '@dima_volk',
-      avatarUrl: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80',
+      telegramHandle: '',
+      avatarUrl: '',
     };
   });
 
@@ -162,40 +161,34 @@ export default function App() {
       const saved = localStorage.getItem('ege_app_cached_homeworks');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const merged = [...parsed];
-          initialHomeworks.forEach((initHw) => {
-            if (!merged.some((h) => h.id === initHw.id)) {
-              merged.push(initHw);
-            }
-          });
-          return merged;
-        }
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
-    return initialHomeworks;
+    return [];
   });
 
   const [submissions, setSubmissions] = useState<Submission[]>(() => {
     try {
+      if (localStorage.getItem('ege_app_is_logged_in') !== 'true') return [];
       const saved = localStorage.getItem('ege_app_cached_submissions');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
-    return initialSubmissions;
+    return [];
   });
 
   const [notifications, setNotifications] = useState<TGNotification[]>(() => {
     try {
+      if (localStorage.getItem('ege_app_is_logged_in') !== 'true') return [];
       const saved = localStorage.getItem('ege_app_cached_notifications');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
-    return initialNotifications;
+    return [];
   });
 
   const [registeredStudents, setRegisteredStudents] = useState<RegisteredStudent[]>(() => {
@@ -203,53 +196,28 @@ export default function App() {
       const saved = localStorage.getItem('ege_app_cached_students');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch (e) {}
-    return initialRegisteredStudents;
+    return [];
   });
+
   const [diaryEntries, setDiaryEntries] = useState<DiaryEntry[]>(() => {
     try {
+      if (localStorage.getItem('ege_app_is_logged_in') !== 'true') return [];
       const saved = localStorage.getItem('ege_app_diary_entries');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(
+            (e) => e && typeof e.id === 'string' && !e.id.startsWith('diary-demo-')
+          );
+        }
+      }
     } catch (e) {
       console.error(e);
     }
-    return [
-      {
-        id: 'diary-demo-1',
-        studentName: 'Дмитрий Волков',
-        date: '28 сен',
-        section: 'Грамматика',
-        errorText: "He don't know the answer",
-        correctAnswer: "He doesn't know the answer",
-        explanation: "В 3-м лице единственного числа (he/she/it) используется вспомогательный глагол doesn't.",
-        counter: 2,
-        source: 'teacher',
-      },
-      {
-        id: 'diary-demo-2',
-        studentName: 'Дмитрий Волков',
-        date: '27 сен',
-        section: 'Произношение',
-        errorText: 'Comfortable (/kəmˈfɔːrtəbl/)',
-        correctAnswer: 'Comfortable (/ˈkʌmftəbl/)',
-        explanation: 'Ударение падает строго на 1-й слог, гласная во втором слоге редуцируется: [kʌmf-tə-bl].',
-        counter: 3,
-        source: 'teacher',
-      },
-      {
-        id: 'diary-demo-3',
-        studentName: 'Александр Ковалев',
-        date: '28 сен',
-        section: 'Лексика',
-        errorText: 'Make a photo / Do a mistake',
-        correctAnswer: 'Take a photo / Make a mistake',
-        explanation: 'Устойчивые сочетания: take a photo, но make a mistake.',
-        counter: 1,
-        source: 'teacher',
-      },
-    ];
+    return [];
   });
 
   useEffect(() => {
@@ -442,23 +410,22 @@ export default function App() {
     return 90;
   });
 
-  // Dynamic student submissions based on logged in user (matching name, login, or telegram)
-  const currentStudentSubmissions = React.useMemo(() => {
-    if (currentUser.role === 'teacher') return [];
-    const normName = (currentUser.name || '').trim().toLowerCase().replace('@', '');
-    const normLogin = (currentUser.login || '').trim().toLowerCase().replace('@', '');
-    const normTg = (currentUser.telegramHandle || '').trim().toLowerCase().replace('@', '');
+  const [simulatorCompletedAt, setSimulatorCompletedAt] = useState<string | undefined>(() => {
+    try {
+      return localStorage.getItem(`ege_app_sim_completed_${currentUser.login || currentUser.name}`) || undefined;
+    } catch {
+      return undefined;
+    }
+  });
 
-    return submissions.filter((s) => {
-      if (!s.studentName) return false;
-      const subName = s.studentName.trim().toLowerCase().replace('@', '');
-      return (
-        subName === normName ||
-        (normLogin && subName === normLogin) ||
-        (normTg && subName === normTg)
-      );
-    });
-  }, [submissions, currentUser]);
+  useEffect(() => {
+    try {
+      const val = localStorage.getItem(`ege_app_sim_completed_${currentUser.login || currentUser.name}`) || undefined;
+      setSimulatorCompletedAt(val);
+    } catch {
+      setSimulatorCompletedAt(undefined);
+    }
+  }, [currentUser.login, currentUser.name]);
 
   // Unified robust matching for the current logged-in student across all student features
   const currentRegisteredStudent = React.useMemo(() => {
@@ -487,6 +454,23 @@ export default function App() {
     });
   }, [registeredStudents, currentUser, isLoggedIn]);
 
+  // Dynamic student submissions based on logged in user (matching id, name, login, or telegram; excluding deleted)
+  const currentStudentSubmissions = React.useMemo(() => {
+    if (currentUser.role === 'teacher') return [];
+    const identity = {
+      id: currentRegisteredStudent?.id || currentUser.id,
+      name: currentUser.name,
+      login: currentUser.login,
+      telegramHandle: currentUser.telegramHandle,
+    };
+    return submissions.filter(
+      (s) =>
+        !deletedSubIds.includes(s.id) &&
+        !deletedHwIds.includes(s.homeworkId) &&
+        doesSubmissionBelongToStudent(s, identity)
+    );
+  }, [submissions, deletedSubIds, deletedHwIds, currentUser, currentRegisteredStudent?.id]);
+
   // Server-side + Real-time daily visit streak tracking
   const streakCheckedRef = useRef<string | null>(null);
 
@@ -513,6 +497,7 @@ export default function App() {
     const dbLastVisit = student.lastVisitDate;
     const currentStreakVal = typeof student.streakDays === 'number' && student.streakDays > 0 ? student.streakDays : 1;
     let newStreak = currentStreakVal;
+    let newMaxStreak = Math.max(student.maxStreakDays || 0, currentStreakVal);
     let needsUpdate = needsFirstDateUpdate;
 
     if (!dbLastVisit) {
@@ -546,9 +531,12 @@ export default function App() {
       }
     }
 
-    if (needsUpdate) {
+    newMaxStreak = Math.max(newMaxStreak, newStreak);
+
+    if (needsUpdate || newMaxStreak > (student.maxStreakDays || 0)) {
       const updatePayload: Partial<RegisteredStudent> = {
         streakDays: newStreak,
+        maxStreakDays: newMaxStreak,
         lastVisitDate: todayStr,
       };
       if (needsFirstDateUpdate) {
@@ -566,27 +554,38 @@ export default function App() {
     streakCheckedRef.current = checkKey;
   }, [currentUser, isLoggedIn, currentRegisteredStudent]);
 
+  const studentDiaryEntries = React.useMemo(() => {
+    if (currentUser.role === 'teacher') return diaryEntries;
+    const normName = (currentUser.name || '').trim().toLowerCase().replace(/^@+/, '');
+    const normLogin = (currentUser.login || '').trim().toLowerCase().replace(/^@+/, '');
+    const normTg = (currentUser.telegramHandle || '').trim().toLowerCase().replace(/^@+/, '');
+    return diaryEntries.filter((e) => {
+      if (currentRegisteredStudent?.id && (e as any).studentId === currentRegisteredStudent.id) return true;
+      const eName = (e.studentName || '').trim().toLowerCase().replace(/^@+/, '');
+      const eLogin = ((e as any).studentLogin || '').trim().toLowerCase().replace(/^@+/, '');
+      return (
+        (normName && (eName === normName || eLogin === normName)) ||
+        (normLogin && (eLogin === normLogin || eName === normLogin)) ||
+        (normTg && (eName === normTg || eLogin === normTg))
+      );
+    });
+  }, [diaryEntries, currentUser, currentRegisteredStudent?.id]);
+
   const activeStudentProfile: StudentProfileType = React.useMemo(() => {
     const currentStreak = Math.max(1, currentRegisteredStudent?.streakDays || 1);
+    const maxStreak = Math.max(currentStreak, currentRegisteredStudent?.maxStreakDays || 0);
 
-    const isNinjaUnlocked = currentStudentSubmissions.some((s) => s.type === 'test' && s.status === 'graded');
-    const isSpeakingUnlocked = currentStudentSubmissions.some((s) => s.type === 'speaking' && s.status === 'graded');
-    const isEssayUnlocked = currentStudentSubmissions.some((s) => s.type === 'written' && s.status === 'graded');
-    const isSprinterUnlocked = currentStreak >= 7;
+    const hwStats = computeStudentHomeworkStats(currentStudentSubmissions, homeworks);
+    const gradedUserSubs = hwStats.scoredSubmissions;
 
-    // Dynamic exam progress for student based on actual graded submissions
-    const gradedUserSubs = currentStudentSubmissions.filter(
-      (s) => s.status === 'graded' && (s.totalScore != null || s.testScore != null)
-    );
-    let dynamicExamProgress: ExamBlockScore[] = [];
-
-    if (gradedUserSubs.length > 0) {
-      gradedUserSubs.forEach((sub, idx) => {
+    const dynamicExamProgress: ExamBlockScore[] = gradedUserSubs
+      .map((sub, idx) => {
         const hw = homeworks.find((h) => h.id === sub.homeworkId);
-        const score = sub.totalScore != null ? sub.totalScore : (sub.testScore || 0);
-        const max = sub.maxScore || hw?.maxPoints || 14;
+        const score = Number(sub.totalScore != null ? sub.totalScore : sub.testScore || 0);
+        const max = resolveMaxScore(sub, hw);
         const totalPct = Math.round(Math.min(100, Math.max(0, (score / max) * 100)));
         const block20 = Math.round(Math.min(20, Math.max(0, (score / max) * 20)));
+        const dateInfo = parseDateInfo(sub.teacherCheckedAt || sub.submittedAt, sub.id, hw?.month);
 
         let listening = 0;
         let reading = 0;
@@ -594,36 +593,55 @@ export default function App() {
         let writing = 0;
         let speaking = 0;
 
-        const block = hw?.block || (sub.type === 'speaking' ? 'speaking' : sub.type === 'written' ? 'writing' : 'grammar');
+        const block = getPrimaryBlock(sub, hw);
         if (block === 'speaking') speaking = block20;
         else if (block === 'writing') writing = block20;
-        else if (block === 'grammar' || block === 'vocabulary') grammarVocabulary = block20;
+        else if (block === 'grammar_vocabulary') grammarVocabulary = block20;
         else if (block === 'reading') reading = block20;
         else if (block === 'listening') listening = block20;
 
-        dynamicExamProgress.push({
+        return {
           trialName: hw?.title || `ДЗ №${idx + 1}`,
-          date: sub.teacherCheckedAt || sub.submittedAt || getFormattedDateTime(),
+          date: sub.teacherCheckedAt || sub.submittedAt || dateInfo.fullDateLabel,
           listening,
           reading,
           grammarVocabulary,
           writing,
           speaking,
           total: totalPct,
-        });
-      });
-    }
+          rawScore: score,
+          maxScore: max,
+          timestamp: dateInfo.timestamp,
+        };
+      })
+      .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
 
-    const firstLoginFormatted = formatRussianDate(
-      currentRegisteredStudent?.firstLoginDate || (currentRegisteredStudent?.addedAt !== 'Сегодня' ? currentRegisteredStudent?.addedAt : undefined)
-    );
+    const firstLoginDate =
+      currentRegisteredStudent?.firstLoginDate ||
+      (currentRegisteredStudent?.addedAt !== 'Сегодня' ? currentRegisteredStudent?.addedAt : undefined);
+
+    const badges = computeStudentBadges({
+      uniqueSubmissions: hwStats.uniqueSubmissions,
+      homeworks,
+      diaryEntries: studentDiaryEntries,
+      streakDays: currentStreak,
+      maxStreakDays: maxStreak,
+      firstLoginDate,
+      addedAt: currentRegisteredStudent?.addedAt,
+      lastVisitDate: currentRegisteredStudent?.lastVisitDate,
+      simulatorCompletedAt,
+      examProgress: dynamicExamProgress,
+    });
 
     return {
       name: currentUser.name,
       telegramHandle: currentUser.telegramHandle,
-      avatarUrl: currentUser.avatarUrl || 'https://images.unsplash.com/photo-1534188753412-3e26d0d618d6?auto=format&fit=crop&w=300&q=80',
+      avatarUrl:
+        currentUser.avatarUrl ||
+        'https://images.unsplash.com/photo-1534188753412-3e26d0d618d6?auto=format&fit=crop&w=300&q=80',
       streakDays: currentStreak,
-      firstLoginDate: currentRegisteredStudent?.firstLoginDate || (currentRegisteredStudent?.addedAt !== 'Сегодня' ? currentRegisteredStudent?.addedAt : undefined),
+      maxStreakDays: maxStreak,
+      firstLoginDate,
       streakHistory: (() => {
         const todayDayIndex = (new Date().getDay() + 6) % 7;
         const history = [false, false, false, false, false, false, false];
@@ -633,62 +651,22 @@ export default function App() {
         }
         return history;
       })(),
-      totalHwSubmitted: currentStudentSubmissions.length,
-      averageScorePercent: gradedUserSubs.length > 0
-        ? Math.round(
-            gradedUserSubs.reduce((acc, sub) => {
-              const score = sub.totalScore != null ? sub.totalScore : (sub.testScore || 0);
-              const max = sub.maxScore || 14;
-              return acc + Math.min(100, (score / max) * 100);
-            }, 0) / gradedUserSubs.length
-          )
-        : 0,
+      totalHwSubmitted: hwStats.submittedCount,
+      totalHwGraded: hwStats.gradedCount,
+      averageScorePercent: hwStats.averageScorePercent,
       targetExamScore: customTargetScore,
-      badges: [
-        {
-          id: 'b-welcome',
-          title: '🚀 Старт обучения',
-          description: 'Первый вход и начало подготовки в платформе «Делай и Точка»',
-          iconName: 'Flame',
-          unlocked: true,
-          unlockedAt: firstLoginFormatted || 'Недавно',
-        },
-        {
-          id: 'b1',
-          title: '🔥 Спринтер 7 Дней',
-          description: 'Сдавай ДЗ и смотри вебинары 7 дней подряд без пропусков',
-          iconName: 'Flame',
-          unlocked: isSprinterUnlocked,
-          unlockedAt: isSprinterUnlocked ? 'Сегодня' : undefined,
-        },
-        {
-          id: 'b2',
-          title: '👑 Король Speaking',
-          description: 'Сдай устное ДЗ',
-          iconName: 'Crown',
-          unlocked: isSpeakingUnlocked,
-          unlockedAt: isSpeakingUnlocked ? 'Сегодня' : undefined,
-        },
-        {
-          id: 'b3',
-          title: '⚡ Грамматический ниндзя',
-          description: 'Реши тест на грамматику',
-          iconName: 'Zap',
-          unlocked: isNinjaUnlocked,
-          unlockedAt: isNinjaUnlocked ? 'Сегодня' : undefined,
-        },
-        {
-          id: 'b4',
-          title: '✍️ Мастер Эссе',
-          description: 'Сдай эссе задание 38',
-          iconName: 'Feather',
-          unlocked: isEssayUnlocked,
-          unlockedAt: isEssayUnlocked ? 'Сегодня' : undefined,
-        },
-      ],
+      badges,
       examProgress: dynamicExamProgress,
     };
-  }, [currentUser, currentStudentSubmissions, customTargetScore, homeworks, registeredStudents, currentRegisteredStudent]);
+  }, [
+    currentUser,
+    currentStudentSubmissions,
+    customTargetScore,
+    homeworks,
+    currentRegisteredStudent,
+    studentDiaryEntries,
+    simulatorCompletedAt,
+  ]);
 
   // Save Auth User to LocalStorage
   useEffect(() => {
@@ -748,15 +726,11 @@ export default function App() {
 
     const unsubHomeworks = subscribeHomeworks(
       (list) => {
-        if (list && list.length > 0) {
-          const combined = [...list];
-          initialHomeworks.forEach((initHw) => {
-            if (!combined.some((h) => h.id === initHw.id)) {
-              combined.push(initHw);
-            }
-          });
-          setHomeworks(combined);
-          try { localStorage.setItem('ege_app_cached_homeworks', JSON.stringify(combined)); } catch (e) {}
+        if (Array.isArray(list)) {
+          setHomeworks(list);
+          try {
+            localStorage.setItem('ege_app_cached_homeworks', JSON.stringify(list));
+          } catch (e) {}
         }
       },
       (err) => console.warn('Homeworks snapshot offline/quota fallback:', err)
@@ -764,9 +738,11 @@ export default function App() {
 
     const unsubStudents = subscribeStudents(
       (list) => {
-        if (list && list.length > 0) {
+        if (Array.isArray(list)) {
           setRegisteredStudents(list);
-          try { localStorage.setItem('ege_app_cached_students', JSON.stringify(list)); } catch (e) {}
+          try {
+            localStorage.setItem('ege_app_cached_students', JSON.stringify(list));
+          } catch (e) {}
         }
       },
       (err) => console.warn('Students snapshot offline/quota fallback:', err)
@@ -783,7 +759,8 @@ export default function App() {
         currentUser.role,
         currentUser.name,
         150,
-        currentRegisteredStudent?.id
+        currentRegisteredStudent?.id,
+        currentUser.login
       );
 
       unsubNotifications = subscribeNotifications(
@@ -802,7 +779,8 @@ export default function App() {
         currentUser.role,
         currentUser.name,
         150,
-        currentRegisteredStudent?.id
+        currentRegisteredStudent?.id,
+        currentUser.login
       );
     }
 
@@ -814,7 +792,7 @@ export default function App() {
       unsubStudents();
       unsubDiary();
     };
-  }, [isLoggedIn, currentUser.role, currentUser.name, currentRegisteredStudent?.id]);
+  }, [isLoggedIn, currentUser.role, currentUser.name, currentUser.login, currentRegisteredStudent?.id]);
 
   // One-time cleanup for legacy unscoped/leaked draft keys from previous versions
   const cleanLegacyDraftKeys = () => {
@@ -856,6 +834,14 @@ export default function App() {
 
   // Handle Login / Switch Account
   const handleLogin = (user: AuthUser) => {
+    setSubmissions([]);
+    setDiaryEntries([]);
+    setNotifications([]);
+    try {
+      localStorage.removeItem('ege_app_cached_submissions');
+      localStorage.removeItem('ege_app_diary_entries');
+      localStorage.removeItem('ege_app_cached_notifications');
+    } catch {}
     setCurrentUser(user);
     setIsLoggedIn(true);
     cleanLegacyDraftKeys();
@@ -874,8 +860,14 @@ export default function App() {
 
   const handleLogout = () => {
     setIsLoggedIn(false);
+    setSubmissions([]);
+    setDiaryEntries([]);
+    setNotifications([]);
     try {
       localStorage.setItem('ege_app_is_logged_in', 'false');
+      localStorage.removeItem('ege_app_cached_submissions');
+      localStorage.removeItem('ege_app_diary_entries');
+      localStorage.removeItem('ege_app_cached_notifications');
     } catch (e) {
       console.error(e);
     }
@@ -1028,9 +1020,23 @@ export default function App() {
     const months = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
     const formattedDate = `${now.getDate()} ${months[now.getMonth()]}`;
 
+    const targetName = entry.studentName || currentUser.name;
+    const normTarget = targetName.trim().toLowerCase().replace(/^@+/, '');
+    const matchedStudent =
+      currentUser.role === 'student'
+        ? currentRegisteredStudent
+        : registeredStudents.find(
+            (s) =>
+              (s.name || '').trim().toLowerCase().replace(/^@+/, '') === normTarget ||
+              (s.login || '').trim().toLowerCase().replace(/^@+/, '') === normTarget ||
+              (s.telegramHandle || '').trim().toLowerCase().replace(/^@+/, '') === normTarget
+          );
+
     const newEntry: DiaryEntry = {
       id: `diary-${Date.now()}-${Math.random().toString(36).substr(2, 4)}`,
-      studentName: entry.studentName || currentUser.name,
+      studentName: targetName,
+      studentId: entry.studentId || matchedStudent?.id,
+      studentLogin: entry.studentLogin || matchedStudent?.login || (currentUser.role === 'student' ? currentUser.login : undefined),
       date: entry.date || formattedDate,
       section: entry.section || 'Грамматика',
       errorText: entry.errorText || '',
@@ -1061,12 +1067,17 @@ export default function App() {
     const targetHw = homeworks.find(h => h.id === submissionData.homeworkId);
     const isLate = targetHw?.deadlineDate ? Date.now() > new Date(targetHw.deadlineDate).getTime() : false;
 
+    const studentIdentity = {
+      id: currentRegisteredStudent?.id || currentUser.id,
+      name: currentUser.name,
+      login: currentUser.login,
+      telegramHandle: currentUser.telegramHandle,
+    };
+
     const existingStudentSub = submissions.find(
       (s) =>
         s.homeworkId === submissionData.homeworkId &&
-        s.studentName &&
-        currentUser.name &&
-        s.studentName.trim().toLowerCase() === currentUser.name.trim().toLowerCase()
+        doesSubmissionBelongToStudent(s, studentIdentity)
     );
 
     const subId = existingStudentSub ? existingStudentSub.id : `sub-${Date.now()}`;
@@ -1096,6 +1107,7 @@ export default function App() {
       id: subId,
       homeworkId: submissionData.homeworkId,
       studentName: existingStudentSub?.studentName || currentUser.name,
+      studentLogin: existingStudentSub?.studentLogin || currentUser.login,
       studentId: existingStudentSub?.studentId || currentRegisteredStudent?.id,
       submittedAt: submissionData.submittedAt && submissionData.submittedAt !== 'Только что' ? submissionData.submittedAt : formattedDateTime,
       status: submissionData.status || 'pending',
@@ -1116,12 +1128,18 @@ export default function App() {
       teacherFeedbackText: submissionData.teacherFeedbackText || existingStudentSub?.teacherFeedbackText,
     };
 
-    if (existingStudentSub) {
-      await dbUpdateSubmission(subId, newSub);
-    } else {
-      await dbAddSubmission(newSub);
-    }
-    setSubmissions((prev) => [newSub, ...prev.filter((s) => s.id !== subId)]);
+    const persistedSub = existingStudentSub
+      ? (await dbUpdateSubmission(subId, newSub)) || newSub
+      : (await dbAddSubmission(newSub)) || newSub;
+    setSubmissions((prev) => [
+      persistedSub,
+      ...prev.filter(
+        (s) =>
+          s.id !== subId &&
+          s.id !== persistedSub.id &&
+          !(s.homeworkId === persistedSub.homeworkId && doesSubmissionBelongToStudent(s, studentIdentity))
+      ),
+    ]);
 
     // Ensure streak is updated upon homework submission
     if (currentRegisteredStudent) {
@@ -1149,9 +1167,10 @@ export default function App() {
         } else if (daysDiff > 2) {
           newStreak = 1;
         }
-        dbUpdateStudent(currentRegisteredStudent.id, { streakDays: newStreak, lastVisitDate: todayStr });
+        const nextMaxStreak = Math.max(currentRegisteredStudent.maxStreakDays || 0, newStreak);
+        dbUpdateStudent(currentRegisteredStudent.id, { streakDays: newStreak, maxStreakDays: nextMaxStreak, lastVisitDate: todayStr });
         setRegisteredStudents((prev) =>
-          prev.map((s) => (s.id === currentRegisteredStudent.id ? { ...s, streakDays: newStreak, lastVisitDate: todayStr } : s))
+          prev.map((s) => (s.id === currentRegisteredStudent.id ? { ...s, streakDays: newStreak, maxStreakDays: nextMaxStreak, lastVisitDate: todayStr } : s))
         );
       }
     }
@@ -1364,28 +1383,36 @@ export default function App() {
 
     setCustomTargetScore(updated.targetExamScore);
 
-    // If password was changed
-    if (updated.newPassword) {
-      if (currentUser.role === 'student') {
-        const studentToUpdate = registeredStudents.find(
+    // Sync student profile changes (name, telegramHandle, and optional password) to PostgreSQL
+    if (currentUser.role === 'student') {
+      const studentToUpdate =
+        currentRegisteredStudent ||
+        registeredStudents.find(
           (s) => s.name === prevName || s.name === updated.name || s.login === currentUser.login
         );
-        if (studentToUpdate) {
-          const updatedStudentObj = {
-            ...studentToUpdate,
-            name: updated.name,
-            password: updated.newPassword,
-            isFirstLogin: false,
-          };
-          setRegisteredStudents((prev) =>
-            prev.map((s) => (s.id === studentToUpdate.id ? updatedStudentObj : s))
-          );
-          await dbUpdateStudent(studentToUpdate.id, updatedStudentObj);
-        }
-      } else {
-        localStorage.setItem('ege_app_admin_pin', updated.newPassword);
-        localStorage.setItem('ege_app_admin_password', updated.newPassword);
+      if (studentToUpdate) {
+        const updatedStudentObj: RegisteredStudent = {
+          ...studentToUpdate,
+          name: updated.name,
+          telegramHandle: updated.telegramHandle,
+          ...(updated.newPassword
+            ? { password: updated.newPassword, isFirstLogin: false }
+            : {}),
+        };
+        setRegisteredStudents((prev) =>
+          prev.map((s) => (s.id === studentToUpdate.id ? updatedStudentObj : s))
+        );
+        await dbUpdateStudent(studentToUpdate.id, {
+          name: updated.name,
+          telegramHandle: updated.telegramHandle,
+          ...(updated.newPassword
+            ? { password: updated.newPassword, isFirstLogin: false }
+            : {}),
+        });
       }
+    } else if (updated.newPassword) {
+      localStorage.setItem('ege_app_admin_pin', updated.newPassword);
+      localStorage.setItem('ege_app_admin_password', updated.newPassword);
     }
 
     // If student changed their name, update active submissions studentName
@@ -1517,20 +1544,14 @@ export default function App() {
   // Submissions filtered strictly for the current student in student view
   const studentScopedSubmissions = React.useMemo(() => {
     if (currentUser.role === 'teacher') return visibleSubmissions;
-    const normName = currentUser.name.trim().toLowerCase().replace('@', '');
-    const normLogin = currentUser.login ? currentUser.login.trim().toLowerCase().replace('@', '') : '';
-    const normTg = currentUser.telegramHandle ? currentUser.telegramHandle.trim().toLowerCase().replace('@', '') : '';
-
-    return visibleSubmissions.filter((s) => {
-      if (!s.studentName) return false;
-      const subName = s.studentName.trim().toLowerCase().replace('@', '');
-      return (
-        subName === normName ||
-        (normLogin && subName === normLogin) ||
-        (normTg && subName === normTg)
-      );
-    });
-  }, [visibleSubmissions, currentUser]);
+    const identity = {
+      id: currentRegisteredStudent?.id || currentUser.id,
+      name: currentUser.name,
+      login: currentUser.login,
+      telegramHandle: currentUser.telegramHandle,
+    };
+    return visibleSubmissions.filter((s) => doesSubmissionBelongToStudent(s, identity));
+  }, [visibleSubmissions, currentUser, currentRegisteredStudent?.id]);
 
   // Compute notifications based on current user role & active profile
   const visibleNotifications = React.useMemo(() => {
@@ -1725,17 +1746,31 @@ export default function App() {
               onClearTargetHomework={() => setTargetHomeworkId(null)}
               isTrialStudent={isTrialStudent}
               allowedTrialHomeworkIds={allowedTrialHomeworkIds}
+              showPageTitle={!showDesktop}
               onOpenTrialOffer={(reason = 'limit_reached') =>
                 setTrialOfferModal({ open: true, reason })
               }
             />
           )}
           {activeTab === 'simulator' && (
-            <SpeakingSimulator isDarkMode={isDarkMode} onFinishSimulatedSpeaking={handleFinishSimulatedSpeaking} />
+            <SpeakingSimulator
+              isDarkMode={isDarkMode}
+              onFinishSimulatedSpeaking={handleFinishSimulatedSpeaking}
+              onTrainingCompleted={() => {
+                const iso = new Date().toISOString();
+                setSimulatorCompletedAt(iso);
+                try {
+                  localStorage.setItem(
+                    `ege_app_sim_completed_${currentUser.login || currentUser.name}`,
+                    iso
+                  );
+                } catch {}
+              }}
+            />
           )}
           {activeTab === 'diary' && (
             <StudentDiary
-              entries={diaryEntries.filter((e) => e.studentName === currentUser.name || (currentUser.login && (e as any).studentLogin === currentUser.login))}
+              entries={studentDiaryEntries}
               onAddEntry={handleAddDiaryEntry}
               onUpdateEntry={handleUpdateDiaryEntry}
               isDarkMode={isDarkMode}
@@ -1745,7 +1780,22 @@ export default function App() {
             />
           )}
           {activeTab === 'profile' && (
-            <StudentProfile profile={activeStudentProfile} isDarkMode={isDarkMode} onUpdateProfile={handleUpdateProfile} isAdmin={currentUser.role === 'teacher'} registeredStudents={registeredStudents} submissions={visibleSubmissions} homeworks={visibleHomeworks} />
+            <StudentProfile
+              profile={activeStudentProfile}
+              isDarkMode={isDarkMode}
+              onUpdateProfile={handleUpdateProfile}
+              isAdmin={currentUser.role === 'teacher'}
+              registeredStudents={registeredStudents}
+              submissions={visibleSubmissions}
+              homeworks={homeworks.filter((h) => !deletedHwIds.includes(h.id))}
+              diaryEntries={studentDiaryEntries}
+              studentIdentity={{
+                id: currentRegisteredStudent?.id || currentUser.id,
+                name: currentUser.name,
+                login: currentUser.login,
+                telegramHandle: currentUser.telegramHandle,
+              }}
+            />
           )}
           {activeTab === 'teacher' && (
             <TeacherCabinet

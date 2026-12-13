@@ -633,10 +633,13 @@ export async function authenticateStudent(
     data: any;
     password: string | null;
     is_trial: boolean;
+    was_trial: boolean;
+    converted_from_trial: boolean;
+    trial_converted_at: Date | string | null;
     trial_expires_at: Date | string | null;
     trial_unlocked_webinar_ids: any;
   }>(
-    `SELECT id, data, password, is_trial, trial_expires_at, trial_unlocked_webinar_ids
+    `SELECT id, data, password, is_trial, was_trial, converted_from_trial, trial_converted_at, trial_expires_at, trial_unlocked_webinar_ids
      FROM students
      WHERE LOWER(login) = $1
         OR LOWER(REPLACE(COALESCE(telegram_handle, ''), '@', '')) = $1
@@ -1153,23 +1156,32 @@ export async function deleteHomework(db: Pool, id: string): Promise<void> {
 
 export async function listSubmissions(
   db: Pool,
-  options: { role?: string; studentName?: string; studentId?: string; limit?: number } = {}
+  options: { role?: string; studentName?: string; studentLogin?: string; studentId?: string; limit?: number } = {}
 ): Promise<Submission[]> {
   const limitVal = Math.min(Math.max(Number(options.limit) || 200, 1), 1000);
   const role = options.role || "";
   const studentName = (options.studentName || "").trim();
+  const studentLogin = (options.studentLogin || "").trim().replace(/^@+/, "");
   const studentId = (options.studentId || "").trim();
 
   // Strict server-side filtering for students so other students' submissions are never returned
   if (role !== "teacher") {
-    if (!studentName && !studentId) {
+    if (!studentName && !studentLogin && !studentId) {
       return [];
     }
     const conditions: string[] = [];
     const params: any[] = [];
     if (studentName) {
       params.push(studentName);
-      conditions.push(`LOWER(TRIM(student_name)) = LOWER(TRIM($${params.length}))`);
+      conditions.push(
+        `(LOWER(TRIM(student_name)) = LOWER(TRIM($${params.length})) OR LOWER(TRIM(COALESCE(student_login, ''))) = LOWER(TRIM($${params.length})))`
+      );
+    }
+    if (studentLogin) {
+      params.push(studentLogin);
+      conditions.push(
+        `(LOWER(TRIM(REPLACE(COALESCE(student_login, ''), '@', ''))) = LOWER(TRIM($${params.length})) OR LOWER(TRIM(REPLACE(student_name, '@', ''))) = LOWER(TRIM($${params.length})))`
+      );
     }
     if (studentId) {
       params.push(studentId);
@@ -1272,16 +1284,17 @@ export async function deleteSubmissionsForHomework(db: Pool, homeworkId: string)
 
 export async function listDiaryEntries(
   db: Pool,
-  options: { role?: string; studentName?: string; studentId?: string; limit?: number } = {}
+  options: { role?: string; studentName?: string; studentLogin?: string; studentId?: string; limit?: number } = {}
 ): Promise<DiaryEntry[]> {
   const limitVal = Math.min(Math.max(Number(options.limit) || 200, 1), 1000);
   const role = options.role || "";
   const studentName = (options.studentName || "").trim();
+  const studentLogin = (options.studentLogin || "").trim().replace(/^@+/, "");
   const studentId = (options.studentId || "").trim();
 
   // Strict server-side filtering for students
   if (role !== "teacher") {
-    if (!studentName && !studentId) {
+    if (!studentName && !studentLogin && !studentId) {
       return [];
     }
     const conditions: string[] = [];
@@ -1289,6 +1302,12 @@ export async function listDiaryEntries(
     if (studentName) {
       params.push(studentName);
       conditions.push(`LOWER(TRIM(student_name)) = LOWER(TRIM($${params.length}))`);
+    }
+    if (studentLogin) {
+      params.push(studentLogin);
+      conditions.push(
+        `(LOWER(TRIM(REPLACE(student_name, '@', ''))) = LOWER(TRIM($${params.length})) OR LOWER(TRIM(REPLACE(COALESCE(data->>'studentLogin', ''), '@', ''))) = LOWER(TRIM($${params.length})))`
+      );
     }
     if (studentId) {
       params.push(studentId);

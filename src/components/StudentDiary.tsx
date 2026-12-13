@@ -905,7 +905,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
 
             <button
               onClick={handleExitTraining}
-              className="w-full py-4 rounded-2xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-base tracking-wide uppercase active:scale-[0.99] transition-all"
+              className="w-full py-4 rounded-2xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-base tracking-normal active:scale-[0.99] transition-all"
             >
               Вернуться в дневник
             </button>
@@ -950,7 +950,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
             {/* Task Section Header Badge */}
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center space-x-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] border border-[rgba(243,195,207,0.28)]">
+                <span className="text-[11px] font-bold tracking-normal px-3 py-1 rounded-full bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] border border-[rgba(243,195,207,0.28)]">
                   {currentCard.section}
                 </span>
                 {renderSourceBadge(currentCard.source)}
@@ -974,7 +974,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                   )}
 
                   <div className="space-y-1">
-                    <span className="text-xs font-bold text-[#A9BAD4] uppercase tracking-wider flex items-center justify-center gap-1.5">
+                    <span className="text-xs font-semibold text-[#A9BAD4] tracking-normal flex items-center justify-center gap-1.5">
                       <Radio className="w-3.5 h-3.5 text-[#F3C3CF]" />
                       Произнесите правильно вслух
                     </span>
@@ -1013,7 +1013,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                       onTouchStart={startSpeakingRecognition}
                       onTouchEnd={stopSpeakingRecognition}
                       disabled={trainingFeedback === 'correct'}
-                      className={`w-full max-w-xs mx-auto py-4 rounded-2xl font-bold text-sm uppercase tracking-wider flex items-center justify-center space-x-2.5 transition-all shadow-lg select-none ${
+                      className={`w-full max-w-xs mx-auto py-4 rounded-2xl font-bold text-sm tracking-normal flex items-center justify-center space-x-2.5 transition-all shadow-lg select-none ${
                         isListening
                           ? 'bg-rose-600 text-white scale-95 shadow-rose-600/40 ring-4 ring-rose-500/30'
                           : trainingFeedback === 'correct'
@@ -1039,7 +1039,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                   )}
 
                   <div className="space-y-2">
-                    <span className="text-xs font-bold text-[#A9BAD4] uppercase tracking-wider flex items-center gap-1.5">
+                    <span className="text-xs font-semibold text-[#A9BAD4] tracking-normal flex items-center gap-1.5">
                       <Sparkles className="w-3.5 h-3.5 text-[#F3C3CF]" />
                       Исправьте ошибку:
                     </span>
@@ -1080,7 +1080,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                     <button
                       type="submit"
                       disabled={!writtenInput.trim()}
-                      className="w-full py-4 rounded-2xl bg-[#F3C3CF] hover:bg-[#eab2c0] disabled:bg-[#031633] disabled:text-[#A9BAD4]/50 disabled:border disabled:border-[rgba(254,254,254,0.10)] disabled:cursor-not-allowed text-[#042045] font-bold text-sm tracking-wide uppercase active:scale-[0.99] transition-all"
+                      className="w-full py-4 rounded-2xl bg-[#F3C3CF] hover:bg-[#eab2c0] disabled:bg-[#031633] disabled:text-[#A9BAD4]/50 disabled:border disabled:border-[rgba(254,254,254,0.10)] disabled:cursor-not-allowed text-[#042045] font-bold text-sm tracking-normal active:scale-[0.99] transition-all"
                     >
                       Проверить
                     </button>
@@ -1112,7 +1112,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                   type="button"
                   onClick={handleNextCard}
                   autoFocus
-                  className="w-full py-3.5 rounded-xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-sm tracking-wider uppercase active:scale-[0.99] transition-all flex items-center justify-center space-x-2"
+                  className="w-full py-3.5 rounded-xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-sm tracking-normal active:scale-[0.99] transition-all flex items-center justify-center space-x-2"
                 >
                   <span>Далее</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1146,7 +1146,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                     setTrainingFeedback('idle');
                     inputRef.current?.focus();
                   }}
-                  className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs tracking-wider uppercase shadow-md active:scale-98 transition-all"
+                  className="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs tracking-normal shadow-md active:scale-98 transition-all"
                 >
                   Попробовать снова
                 </button>
@@ -1166,7 +1166,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
       {/* 1. HERO HEADER BLOCK */}
       <div className="p-6 sm:p-8 rounded-3xl border bg-[#082752] border-[rgba(254,254,254,0.10)] text-[#FEFEFE] shadow-[0_12px_32px_rgba(0,0,0,0.30)] relative overflow-hidden transition-all text-center space-y-4">
         <div className="max-w-lg mx-auto space-y-2.5">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(243,195,207,0.12)] border border-[rgba(243,195,207,0.28)] text-[#F3C3CF] text-xs font-bold uppercase tracking-wider">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[rgba(243,195,207,0.12)] border border-[rgba(243,195,207,0.28)] text-[#F3C3CF] text-xs font-semibold tracking-normal">
             <Sparkles className="w-3.5 h-3.5" />
             <span>Интервальные тренировки</span>
           </div>
@@ -1189,7 +1189,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
           <button
             type="button"
             onClick={handleStartWorkout}
-            className="w-full py-4 px-6 rounded-2xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-base sm:text-lg tracking-wider uppercase active:scale-[0.99] transition-all flex items-center justify-center space-x-2.5 group"
+            className="w-full py-4 px-6 rounded-2xl bg-[#F3C3CF] hover:bg-[#eab2c0] text-[#042045] font-bold text-base sm:text-lg tracking-normal active:scale-[0.99] transition-all flex items-center justify-center space-x-2.5 group"
           >
             <Zap className="w-5 h-5 fill-[#042045] group-hover:scale-110 transition-transform" />
             <span>НАЧАТЬ ТРЕНИРОВКУ</span>
@@ -1356,7 +1356,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
                 {/* Left side: Section name + error text */}
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex items-center space-x-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#F3C3CF] bg-[rgba(243,195,207,0.12)] px-2 py-0.5 rounded-md border border-[rgba(243,195,207,0.28)]">
+                    <span className="text-[11px] font-semibold tracking-normal text-[#F3C3CF] bg-[rgba(243,195,207,0.12)] px-2 py-0.5 rounded-md border border-[rgba(243,195,207,0.28)]">
                       {entry.section}
                     </span>
                     {renderSourceBadge(entry.source)}
@@ -1414,7 +1414,7 @@ export const StudentDiary: React.FC<StudentDiaryProps> = ({
           <div className="w-full max-w-md rounded-3xl p-6 border bg-[#082752] border-[rgba(254,254,254,0.12)] text-[#FEFEFE] shadow-[0_24px_64px_rgba(0,0,0,0.45)] space-y-5">
             <div className="flex items-center justify-between border-b border-[rgba(254,254,254,0.10)] pb-3">
               <div className="flex items-center space-x-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#F3C3CF] bg-[rgba(243,195,207,0.12)] px-2.5 py-1 rounded-full border border-[rgba(243,195,207,0.28)]">
+                <span className="text-xs font-semibold tracking-normal text-[#F3C3CF] bg-[rgba(243,195,207,0.12)] px-2.5 py-1 rounded-full border border-[rgba(243,195,207,0.28)]">
                   {selectedDetailEntry.section}
                 </span>
                 {renderSourceBadge(selectedDetailEntry.source)}

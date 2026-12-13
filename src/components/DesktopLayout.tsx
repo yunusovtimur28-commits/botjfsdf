@@ -61,7 +61,10 @@ export const DesktopLayout: React.FC<DesktopLayoutProps> = ({
       {isLoggedIn && (
         <aside className="w-72 flex flex-col bg-[#041B3B] border-r border-[rgba(254,254,254,0.08)] shadow-xl z-20">
           <div className="px-6 py-6 border-b border-[rgba(254,254,254,0.08)] flex items-center justify-start">
-            <BrandLogo size="md" />
+            <BrandLogo
+              size="md"
+              onClick={() => onSelectTab(currentUser.role === 'teacher' ? 'teacher' : 'webinars')}
+            />
           </div>
 
           <nav className="flex-1 px-4 py-5 space-y-1.5 overflow-y-auto">
@@ -121,9 +124,9 @@ export const DesktopLayout: React.FC<DesktopLayoutProps> = ({
       <main className="flex-1 h-screen overflow-y-auto relative bg-[#021229]">
         {isLoggedIn && (
           <header className="px-8 py-4 border-b flex items-center justify-between sticky top-0 z-30 backdrop-blur-md bg-[#021229]/80 border-[rgba(254,254,254,0.08)]">
-            <h2 className="font-display text-base sm:text-lg leading-normal tracking-tight text-[#FEFEFE]">
+            <h1 className="font-display text-xl sm:text-2xl leading-tight tracking-tight text-[#FEFEFE] truncate pr-4">
               {navItems.find(i => i.id === activeTab)?.label || 'Платформа'}
-            </h2>
+            </h1>
             <div className="flex items-center space-x-3 shrink-0">
               {/* Колокольчик */}
               <button
@@ -181,9 +184,9 @@ export const DesktopLayout: React.FC<DesktopLayoutProps> = ({
                 </span>
               </span>
               <span className="text-[#A9BAD4]">·</span>
-              <span className="font-medium">
-                Открыто уроков:{' '}
-                <strong className="text-[#F3C3CF] font-medium">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[rgba(243,195,207,0.14)] border border-[rgba(243,195,207,0.35)] text-[#FEFEFE] font-medium">
+                <span>Открыто уроков:</span>
+                <strong className="text-[#F3C3CF] font-semibold tabular-nums">
                   {trialInfo.unlockedCount} из 2
                 </strong>
               </span>

@@ -756,9 +756,10 @@ app.get("/api/db/submissions", async (req, res) => {
   try {
     const role = typeof req.query.role === "string" ? req.query.role : undefined;
     const studentName = typeof req.query.studentName === "string" ? req.query.studentName : undefined;
+    const studentLogin = typeof req.query.studentLogin === "string" ? req.query.studentLogin : undefined;
     const studentId = typeof req.query.studentId === "string" ? req.query.studentId : undefined;
     const limit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : 200;
-    const items = await listSubmissions(db, { role, studentName, studentId, limit });
+    const items = await listSubmissions(db, { role, studentName, studentLogin, studentId, limit });
     return res.json({ items });
   } catch (err: any) {
     console.error("GET /api/db/submissions error:", err);
@@ -825,9 +826,10 @@ app.get("/api/db/diary", async (req, res) => {
   try {
     const role = typeof req.query.role === "string" ? req.query.role : undefined;
     const studentName = typeof req.query.studentName === "string" ? req.query.studentName : undefined;
+    const studentLogin = typeof req.query.studentLogin === "string" ? req.query.studentLogin : undefined;
     const studentId = typeof req.query.studentId === "string" ? req.query.studentId : undefined;
     const limit = typeof req.query.limit === "string" ? parseInt(req.query.limit, 10) : 200;
-    const items = await listDiaryEntries(db, { role, studentName, studentId, limit });
+    const items = await listDiaryEntries(db, { role, studentName, studentLogin, studentId, limit });
     return res.json({ items });
   } catch (err: any) {
     console.error("GET /api/db/diary error:", err);

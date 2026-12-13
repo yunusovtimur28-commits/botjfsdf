@@ -173,7 +173,7 @@ export const HeaderTelegram: React.FC<HeaderTelegramProps> = ({
             <Clock className="w-3.5 h-3.5 text-[#F3C3CF] shrink-0" />
             <span className="truncate font-medium">
               Кемп: <strong className="text-[#F3C3CF] font-medium">{trialInfo.remainingLabel}</strong> · Уроки:{' '}
-              <strong className="font-medium">{trialInfo.unlockedCount}/2</strong>
+              <strong className="text-[#F3C3CF] font-semibold tabular-nums">{trialInfo.unlockedCount}/2</strong>
             </span>
           </div>
           <button

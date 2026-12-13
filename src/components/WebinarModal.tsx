@@ -379,7 +379,7 @@ export const WebinarModal: React.FC<WebinarModalProps> = ({
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div className="overflow-hidden">
-                  <p className="text-[10px] uppercase tracking-wider font-medium text-[#F3C3CF]">
+                  <p className="text-[11px] tracking-normal font-medium text-[#F3C3CF]">
                     Домашнее задание к уроку
                   </p>
                   <p className="text-xs font-medium truncate text-[#FEFEFE]">{linkedHomework.title}</p>

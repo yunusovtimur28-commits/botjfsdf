@@ -1855,7 +1855,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             <FileText className="w-4 h-4" />
                           </div>
                           <div className="truncate">
-                            <p className="text-[10px] font-semibold text-[#F3C3CF] uppercase tracking-wider">Материал к заданию</p>
+                            <p className="text-[11px] font-semibold text-[#F3C3CF] tracking-normal">Материал к заданию</p>
                             <p className="text-xs font-medium text-[#FEFEFE] truncate">{task.taskFileName || 'Файл.pdf'}</p>
                           </div>
                         </div>
@@ -2258,11 +2258,11 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {Boolean(task.wordBank && task.wordBank.trim()) && (
                             <div className="p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] border-l-[3px] border-l-[#F3C3CF]">
                               <div className="flex items-center gap-2 mb-1.5">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
+                                <span className="text-xs font-semibold tracking-normal text-[#F3C3CF]">
                                   Words:
                                 </span>
                               </div>
-                              <p className="text-[15px] font-normal tracking-wide text-[#FEFEFE] leading-[1.6] font-sans whitespace-pre-wrap">
+                              <p className="text-[15px] font-normal tracking-normal text-[#FEFEFE] leading-[1.6] font-sans whitespace-pre-wrap">
                                 {task.wordBank}
                               </p>
                             </div>
@@ -2414,7 +2414,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {Boolean(task.taskPrompt && task.taskPrompt.trim()) && (
                             <div className="p-3.5 rounded-xl bg-[#041B3B] border border-[rgba(254,254,254,0.08)] border-l-[3px] border-l-[#F3C3CF]">
                               <div className="flex items-center gap-2 mb-1">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
+                                <span className="text-xs font-semibold tracking-normal text-[#F3C3CF]">
                                   Условие задания:
                                 </span>
                               </div>
@@ -2789,7 +2789,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {Boolean(task.headings && task.headings.length > 0) && (
                             <div className="p-3.5 sm:p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-2.5">
                               <div className="flex items-center space-x-1.5">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
+                                <span className="text-xs font-semibold tracking-normal text-[#F3C3CF]">
                                   Заголовки:
                                 </span>
                                 <span className="text-[10px] text-[#A9BAD4] font-medium">
@@ -2817,7 +2817,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {/* 3. Paragraphs block */}
                           {Boolean(task.paragraphs && task.paragraphs.length > 0) && (
                             <div className="space-y-3">
-                              <h5 className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF] px-1">
+                              <h5 className="text-xs font-semibold tracking-normal text-[#F3C3CF] px-1">
                                 Тексты A–G:
                               </h5>
                               {task.paragraphs!.map((para) => (
@@ -3025,7 +3025,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {/* 2. Text Title (if provided) */}
                           {Boolean(task.textTitle) && (
                             <div className="text-center py-1">
-                              <h3 className="font-semibold text-base sm:text-lg tracking-wide text-[#FEFEFE]">
+                              <h3 className="font-semibold text-base sm:text-lg tracking-normal text-[#FEFEFE]">
                                 {task.textTitle}
                               </h3>
                             </div>
@@ -3044,7 +3044,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                           {Boolean(task.sentenceParts && task.sentenceParts.length > 0) && (
                             <div className="p-3.5 sm:p-4 rounded-2xl bg-[#041B3B] border border-[#FEFEFE]/10 space-y-2.5">
                               <div className="flex items-center space-x-1.5">
-                                <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
+                                <span className="text-xs font-semibold tracking-normal text-[#F3C3CF]">
                                   Варианты для вставок:
                                 </span>
                                 <span className="text-[10px] text-[#A9BAD4] font-medium">
@@ -3357,7 +3357,7 @@ export const HomeworkSubmissionModal: React.FC<HomeworkSubmissionModalProps> = (
                             return (
                               <div className="p-3.5 sm:p-4 rounded-2xl bg-[#041B3B] border border-[rgba(254,254,254,0.10)] space-y-2.5">
                                 <div className="flex items-center space-x-1.5">
-                                  <span className="text-xs font-semibold uppercase tracking-wider text-[#F3C3CF]">
+                                  <span className="text-xs font-semibold tracking-normal text-[#F3C3CF]">
                                     Утверждения:
                                   </span>
                                   {hasExtraStatement && (

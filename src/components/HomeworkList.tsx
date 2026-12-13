@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Homework, Submission, HomeworkStatus, BlockCategory } from '../types';
 import { HomeworkSubmissionModal } from './HomeworkSubmissionModal';
 import { getCurrentMonthLabel } from '../lib/dateUtils';
+import { doesSubmissionBelongToStudent } from '../lib/studentStats';
 import {
   Clock,
   CheckCircle2,
@@ -25,6 +26,7 @@ interface HomeworkListProps {
   onClearTargetHomework?: () => void;
   isTrialStudent?: boolean;
   allowedTrialHomeworkIds?: string[];
+  showPageTitle?: boolean;
   onOpenTrialOffer?: (reason?: 'limit_reached' | 'upgrade') => void;
 }
 
@@ -34,11 +36,14 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
   onSubmitHomework,
   isDarkMode,
   currentUserName,
+  currentUserLogin,
+  currentUserTelegram,
   currentUserId,
   targetHomeworkId,
   onClearTargetHomework,
   isTrialStudent = false,
   allowedTrialHomeworkIds = [],
+  showPageTitle = true,
   onOpenTrialOffer,
 }) => {
   const [activeTab, setActiveTab] = useState<HomeworkStatus>('todo');
@@ -79,10 +84,14 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
   ];
 
   const getSubmissionForHomework = (hwId: string): Submission | undefined => {
-    if (!currentUserName) return undefined;
-    const normName = currentUserName.trim().toLowerCase();
+    const identity = {
+      id: currentUserId,
+      name: currentUserName,
+      login: currentUserLogin,
+      telegramHandle: currentUserTelegram,
+    };
     return submissions.find(
-      (s) => s.homeworkId === hwId && s.studentName && s.studentName.trim().toLowerCase() === normName
+      (s) => s.homeworkId === hwId && doesSubmissionBelongToStudent(s, identity)
     );
   };
 
@@ -169,8 +178,12 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
       {/* Header & Month Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-base sm:text-lg tracking-tight text-[#FEFEFE]">Домашние задания</h2>
-          <p className="text-xs mt-1 text-[#A9BAD4]">
+          {showPageTitle && (
+            <h2 className="font-display text-lg sm:text-xl tracking-tight text-[#FEFEFE] mb-1">
+              Домашние задания
+            </h2>
+          )}
+          <p className="text-xs sm:text-[13px] text-[#A9BAD4]">
             3 формата сдачи: Тесты, Устная часть (Speaking) и Письменные работы
           </p>
         </div>
@@ -208,11 +221,13 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
       </div>
 
       {isTrialStudent && (
-        <div className="p-4 sm:p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 text-xs bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE]">
+        <div className="p-4 sm:p-5 rounded-2xl border flex flex-wrap items-center justify-between gap-3 text-xs bg-[linear-gradient(135deg,#082752_0%,rgba(243,195,207,0.06)_100%)] border-[rgba(243,195,207,0.35)] shadow-[0_12px_32px_rgba(0,0,0,0.30)] text-[#FEFEFE]">
           <div className="flex items-center space-x-2.5">
-            <Lock className="w-4 h-4 text-[#F3C3CF] shrink-0" />
+            <div className="w-8 h-8 rounded-xl bg-[rgba(243,195,207,0.14)] border border-[rgba(243,195,207,0.30)] text-[#F3C3CF] flex items-center justify-center shrink-0">
+              <Lock className="w-4 h-4" />
+            </div>
             <span>
-              В бесплатном Кемпе открыты ДЗ к выбранным тобой урокам (до 2 уроков). Остальные откроются на полном курсе.
+              В бесплатном Кемпе открыты ДЗ к выбранным тобой урокам (<strong className="text-[#F3C3CF] font-semibold">до 2 уроков</strong>). Остальные откроются на полном курсе.
             </span>
           </div>
           {onOpenTrialOffer && (
@@ -341,7 +356,7 @@ export const HomeworkList: React.FC<HomeworkListProps> = ({
                 }}
                 className={`p-6 rounded-2xl border transition-all cursor-pointer relative flex flex-col justify-between shadow-[0_12px_32px_rgba(0,0,0,0.30)] ${
                   trialLocked
-                    ? 'bg-[#082752]/75 border-[rgba(254,254,254,0.08)] opacity-85 hover:-translate-y-0.5 hover:border-[rgba(243,195,207,0.35)]'
+                    ? 'bg-[#031633]/65 border-[rgba(254,254,254,0.06)] opacity-50 hover:opacity-80 hover:-translate-y-0.5 hover:border-[rgba(243,195,207,0.35)]'
                     : 'bg-[#082752] hover:bg-[#0B3063] border-[rgba(254,254,254,0.10)] hover:-translate-y-0.5 hover:border-[rgba(243,195,207,0.35)]'
                 }`}
               >

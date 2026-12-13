@@ -2135,7 +2135,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
 
           {/* LIST OF CURRENTLY PUBLISHED WEBINARS */}
           <div className="space-y-2">
-            <h3 className="font-bold text-xs text-[#A9BAD4] uppercase tracking-wider flex items-center justify-between">
+            <h3 className="font-semibold text-xs text-[#A9BAD4] tracking-normal flex items-center justify-between">
               <span>Загруженные видеоуроки ({activeWebinars.length})</span>
             </h3>
 
@@ -4466,7 +4466,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                               );
                             }}
                             placeholder="Базовое слово (например, ENJOY или NOT NEED)"
-                            className="w-full p-2 rounded-xl text-xs border font-mono uppercase tracking-wider bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
+                            className="w-full p-2 rounded-xl text-xs border font-mono uppercase tracking-normal bg-[#082752] border-[#FEFEFE]/15 text-[#FEFEFE]"
                           />
                         </div>
 
@@ -5112,7 +5112,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
                           {/* Live detected answers chips */}
                           {detectedAnswers.length > 0 ? (
                             <div className="p-3 rounded-xl bg-[#082752] border border-[#FEFEFE]/10 space-y-1.5">
-                              <p className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
+                              <p className="text-[11px] font-semibold text-emerald-400 tracking-normal">
                                 Распознанные правильные слова ({detectedAnswers.length} шт.):
                               </p>
                               <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pt-1">
@@ -6577,7 +6577,7 @@ export const TeacherCabinet: React.FC<TeacherCabinetProps> = ({
             return (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-bold text-xs text-[#A9BAD4] uppercase tracking-wide">
+              <h4 className="font-semibold text-xs text-[#A9BAD4] tracking-normal">
                 Зарегистрированные ученики ({filteredStudentsList.length}):
               </h4>
 

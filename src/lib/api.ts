@@ -286,7 +286,8 @@ export function subscribeSubmissions(
   role?: string,
   studentName?: string,
   queryLimit: number = 150,
-  studentId?: string
+  studentId?: string,
+  studentLogin?: string
 ) {
   return createPollingSubscription(
     'submissions',
@@ -294,6 +295,7 @@ export function subscribeSubmissions(
       const params = new URLSearchParams();
       if (role) params.set('role', role);
       if (studentName) params.set('studentName', studentName);
+      if (studentLogin) params.set('studentLogin', studentLogin);
       if (studentId) params.set('studentId', studentId);
       params.set('limit', String(queryLimit));
       const res = await apiRequest<{ items: Submission[] }>(`/api/db/submissions?${params.toString()}`);
@@ -343,7 +345,8 @@ export function subscribeDiaryEntries(
   role?: string,
   studentName?: string,
   queryLimit: number = 150,
-  studentId?: string
+  studentId?: string,
+  studentLogin?: string
 ) {
   return createPollingSubscription(
     'diary',
@@ -352,6 +355,7 @@ export function subscribeDiaryEntries(
       if (role) params.set('role', role);
       if (studentName) params.set('studentName', studentName);
       if (studentId) params.set('studentId', studentId);
+      if (studentLogin) params.set('studentLogin', studentLogin);
       params.set('limit', String(queryLimit));
       const res = await apiRequest<{ items: DiaryEntry[] }>(`/api/db/diary?${params.toString()}`);
       return res.items || [];

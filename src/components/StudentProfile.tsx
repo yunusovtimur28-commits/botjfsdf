@@ -1,6 +1,23 @@
 import React, { useState } from 'react';
-import { StudentProfile as StudentProfileType, RegisteredStudent, Submission, Homework } from '../types';
-import { formatRussianDate } from '../lib/dateUtils';
+import {
+  StudentProfile as StudentProfileType,
+  RegisteredStudent,
+  Submission,
+  Homework,
+  DiaryEntry,
+} from '../types';
+import { formatRussianDate, getCurrentMonthLabel } from '../lib/dateUtils';
+import {
+  computeStudentHomeworkStats,
+  doesSubmissionBelongToStudent,
+  getSubmissionTimestamp,
+  isGradedStatus,
+  isSubmittedStatus,
+  parseDateInfo,
+  resolveMaxScore,
+  resolveSubmissionBlocks,
+  StudentIdentity,
+} from '../lib/studentStats';
 import {
   Flame,
   Crown,
@@ -9,22 +26,19 @@ import {
   TrendingUp,
   Target,
   CheckCircle,
-  Calendar,
-  Sparkles,
-  ChevronRight,
   ChevronDown,
   ChevronUp,
-  BarChart3,
   Feather,
   Edit3,
   X,
-  Camera,
   Upload,
   User,
-  Send,
   Users,
-  GraduationCap,
   Lock,
+  Rocket,
+  Headphones,
+  BookOpen,
+  Trophy,
 } from 'lucide-react';
 
 export interface UpdatedProfileData {
@@ -43,6 +57,8 @@ interface StudentProfileProps {
   registeredStudents?: RegisteredStudent[];
   submissions?: Submission[];
   homeworks?: Homework[];
+  diaryEntries?: DiaryEntry[];
+  studentIdentity?: StudentIdentity;
 }
 
 const PRESET_AVATARS = [
@@ -54,64 +70,6 @@ const PRESET_AVATARS = [
   'https://images.unsplash.com/photo-1551972251-12070d63502a?auto=format&fit=crop&w=300&q=80', // Пингвин
 ];
 
-const ALL_MONTHS = [
-  'Январь 2026', 'Февраль 2026', 'Март 2026', 'Апрель 2026', 
-  'Май 2026', 'Июнь 2026', 'Июль 2026', 'Август 2026', 
-  'Сентябрь 2026', 'Октябрь 2026', 'Ноябрь 2026', 'Декабрь 2026'
-];
-
-// Helper to extract Russian month name and formatted date label (e.g. "3 Авг") from timestamps
-function parseMonthAndLabel(dateStr?: string): { month: string; dateLabel: string } {
-  if (!dateStr) {
-    const now = new Date();
-    const currentMonth = ALL_MONTHS[now.getMonth()];
-    const day = now.getDate();
-    const shortMonth = currentMonth.slice(0, 3);
-    return { month: currentMonth, dateLabel: `${day} ${shortMonth}` };
-  }
-
-  const monthMap: Record<string, string> = {
-    'янв': 'Январь 2026', 'фев': 'Февраль 2026', 'мар': 'Март 2026', 'апр': 'Апрель 2026',
-    'май': 'Май 2026', 'мая': 'Май 2026', 'июн': 'Июнь 2026', 'июл': 'Июль 2026',
-    'авг': 'Август 2026', 'сен': 'Сентябрь 2026', 'окт': 'Октябрь 2026', 'ноя': 'Ноябрь 2026', 'дек': 'Декабрь 2026'
-  };
-
-  const lower = dateStr.toLowerCase();
-
-  if (lower.includes('сегодня') || lower.includes('вчера') || lower.includes('только что') || lower.includes('старт')) {
-    const now = new Date();
-    if (lower.includes('вчера')) {
-      now.setDate(now.getDate() - 1);
-    }
-    const currentMonth = ALL_MONTHS[now.getMonth()];
-    const day = now.getDate();
-    const shortMonth = currentMonth.slice(0, 3);
-    return { month: currentMonth, dateLabel: `${day} ${shortMonth}` };
-  }
-
-  for (const [key, fullMonth] of Object.entries(monthMap)) {
-    if (lower.includes(key)) {
-      const matchDay = dateStr.match(/(\d{1,2})\s+[А-Яа-я]+/);
-      const dayStr = matchDay ? matchDay[1] : '';
-      const shortMonth = fullMonth.slice(0, 3);
-      const dateLabel = dayStr ? `${dayStr} ${shortMonth}` : dateStr;
-      return { month: fullMonth, dateLabel };
-    }
-  }
-
-  const d = new Date(dateStr);
-  if (!isNaN(d.getTime())) {
-    const fullMonth = ALL_MONTHS[d.getMonth()];
-    const day = d.getDate();
-    const shortMonth = fullMonth.slice(0, 3);
-    return { month: fullMonth, dateLabel: `${day} ${shortMonth}` };
-  }
-
-  const now = new Date();
-  const currentMonth = ALL_MONTHS[now.getMonth()];
-  return { month: currentMonth, dateLabel: dateStr };
-}
-
 export const StudentProfile: React.FC<StudentProfileProps> = ({
   profile,
   isDarkMode,
@@ -120,9 +78,9 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
   registeredStudents = [],
   submissions = [],
   homeworks = [],
+  studentIdentity,
 }) => {
-  const [selectedBlock, setSelectedBlock] = useState<'total' | 'speaking' | 'writing' | 'grammar'>('total');
-  const [selectedMonth, setSelectedMonth] = useState<string>('Сентябрь 2026');
+  const [selectedMonth, setSelectedMonth] = useState<string>('all');
   const [hoveredPointIndex, setHoveredPointIndex] = useState<number | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [expandedBadgeId, setExpandedBadgeId] = useState<string | null>(null);
@@ -137,22 +95,22 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
   const [passwordError, setPasswordError] = useState('');
   const [savedSuccess, setSavedSuccess] = useState(false);
 
-  // Вычисляем прогресс по ачивкам
+  const effectiveStreakDays = Math.max(1, profile.streakDays || 1);
+  const effectiveMaxStreak = Math.max(effectiveStreakDays, profile.maxStreakDays || 0);
   const sprinterLevels = [7, 15, 30, 50, 100];
-  const unlockedSprinterLevels = sprinterLevels.filter(days => profile.streakDays >= days).length;
-  
-  const otherBadges = profile.badges.filter(b => b.id !== 'b1');
-  const unlockedOtherBadges = otherBadges.filter(b => b.unlocked).length;
-  
-  const totalUnlockedAchievements = unlockedOtherBadges + unlockedSprinterLevels;
-  const totalPossibleAchievements = otherBadges.length + sprinterLevels.length;
-  const achievementProgressPct = Math.round((totalUnlockedAchievements / totalPossibleAchievements) * 100);
+  const unlockedSprinterLevels = sprinterLevels.filter((days) => effectiveMaxStreak >= days).length;
+
+  const totalUnlockedAchievements = profile.badges.filter((b) => b.unlocked).length;
+  const totalPossibleAchievements = Math.max(1, profile.badges.length);
+  const achievementProgressPct = Math.round(
+    (totalUnlockedAchievements / totalPossibleAchievements) * 100
+  );
 
   const daysOfWeek = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 
   // Dynamically highlight streak days ending on TODAY's actual day of week
   const realStreakHistory = React.useMemo(() => {
-    const todayDayIndex = (new Date().getDay() + 6) % 7; // 0 = Mon, 1 = Tue, 2 = Wed, ..., 6 = Sun
+    const todayDayIndex = (new Date().getDay() + 6) % 7; // 0 = Mon, ..., 6 = Sun
     const history = [false, false, false, false, false, false, false];
     const streakCount = Math.max(1, profile.streakDays || 1);
 
@@ -163,121 +121,160 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
     return history;
   }, [profile.streakDays]);
 
-  // 1. Extract student's all submissions and graded submissions
-  const studentAllSubmissions = React.useMemo(() => {
-    return submissions.filter((s) => s.studentName === profile.name);
-  }, [submissions, profile.name]);
+  const resolvedIdentity = React.useMemo<StudentIdentity>(
+    () =>
+      studentIdentity || {
+        name: profile.name,
+        telegramHandle: profile.telegramHandle,
+      },
+    [studentIdentity, profile.name, profile.telegramHandle]
+  );
 
-  const gradedUserSubs = React.useMemo(() => {
-    return studentAllSubmissions.filter(
-      (s) => s.status === 'graded' && (s.totalScore != null || s.testScore != null)
-    );
-  }, [studentAllSubmissions]);
+  // Unified deduplicated stats for the current student (or all students if admin)
+  const hwStats = React.useMemo(() => {
+    if (isAdmin) {
+      const allSubmitted = submissions.filter((s) => isSubmittedStatus(s.status));
+      const allGraded = submissions.filter(
+        (s) => isGradedStatus(s.status) && (s.totalScore != null || s.testScore != null)
+      );
+      return {
+        uniqueSubmissions: allSubmitted,
+        submittedCount: allSubmitted.length,
+        gradedUniqueSubmissions: allGraded,
+        gradedCount: allGraded.length,
+        scoredSubmissions: allGraded,
+        averageScorePercent: 0,
+      };
+    }
+    return computeStudentHomeworkStats(submissions, homeworks, resolvedIdentity);
+  }, [isAdmin, submissions, homeworks, resolvedIdentity]);
 
-  const studentSubmissions = gradedUserSubs;
+  const submittedHwCount = hwStats.submittedCount;
+  const gradedHwCount = hwStats.gradedCount;
 
-  // Count completed/submitted homeworks per block strictly
-  const blockCounts = React.useMemo(() => {
-    const counts = {
-      listening: 0,
-      reading: 0,
-      grammarVocabulary: 0,
-      writing: 0,
-      speaking: 0,
-    };
+  const hwMap = React.useMemo(() => new Map(homeworks.map((h) => [h.id, h])), [homeworks]);
 
-    studentAllSubmissions.forEach((sub) => {
-      const hw = homeworks.find((h) => h.id === sub.homeworkId);
-      const block = hw?.block || (sub.type === 'speaking' ? 'speaking' : sub.type === 'written' ? 'writing' : 'grammar_vocabulary');
-
-      if (block === 'speaking') {
-        counts.speaking += 1;
-      } else if (block === 'writing') {
-        counts.writing += 1;
-      } else if (block === 'grammar_vocabulary') {
-        counts.grammarVocabulary += 1;
-      } else if (block === 'reading') {
-        counts.reading += 1;
-      } else if (block === 'listening') {
-        counts.listening += 1;
-      }
-    });
-
-    return counts;
-  }, [studentAllSubmissions, homeworks]);
-
-  // 2. Build unified chronological timeline items
+  // Build unified chronological timeline items from scored graded submissions
   const allTimelineItems = React.useMemo(() => {
     const items: Array<{
+      id: string;
       dateLabel: string;
+      fullDateLabel: string;
       month: string;
+      monthSortKey: number;
+      timestamp: number;
       total: number;
+      rawScore: number;
+      maxScore: number;
       listening: number;
       reading: number;
       grammarVocabulary: number;
       writing: number;
       speaking: number;
-      trialName?: string;
+      trialName: string;
     }> = [];
 
-    // Add stored exam trials from profile.examProgress if present
-    if (profile.examProgress && profile.examProgress.length > 0) {
-      profile.examProgress.forEach((p) => {
-        const parsed = parseMonthAndLabel(p.date);
+    hwStats.scoredSubmissions.forEach((sub, idx) => {
+      if (sub.totalScore == null && sub.testScore == null) return;
+      const hw = hwMap.get(sub.homeworkId);
+      const dateInfo = parseDateInfo(sub.teacherCheckedAt || sub.submittedAt, sub.id, hw?.month);
+      const rawScore = Number(sub.totalScore != null ? sub.totalScore : sub.testScore || 0);
+      const maxScore = resolveMaxScore(sub, hw);
+      const totalPct = Math.round(Math.min(100, Math.max(0, (rawScore / maxScore) * 100)));
+      const block20 = Math.round(Math.min(20, Math.max(0, (rawScore / maxScore) * 20)));
+      const blocks = resolveSubmissionBlocks(sub, hw);
+
+      items.push({
+        id: sub.id,
+        dateLabel: dateInfo.dateLabel,
+        fullDateLabel: dateInfo.fullDateLabel,
+        month: dateInfo.month,
+        monthSortKey: dateInfo.monthSortKey,
+        timestamp: dateInfo.timestamp,
+        total: totalPct,
+        rawScore,
+        maxScore,
+        listening: blocks.has('listening') ? block20 : 0,
+        reading: blocks.has('reading') ? block20 : 0,
+        grammarVocabulary: blocks.has('grammar_vocabulary') ? block20 : 0,
+        writing: blocks.has('writing') ? block20 : 0,
+        speaking: blocks.has('speaking') ? block20 : 0,
+        trialName: hw?.title || `ДЗ №${idx + 1}`,
+      });
+    });
+
+    // Include any custom examProgress entries only if there are no scoredSubmissions
+    if (items.length === 0 && profile.examProgress && profile.examProgress.length > 0) {
+      profile.examProgress.forEach((p, idx) => {
+        const info = parseDateInfo(p.date);
         items.push({
-          dateLabel: parsed.dateLabel,
-          month: parsed.month,
-          total: Math.min(100, Math.max(0, p.total)),
+          id: `exam-${idx}`,
+          dateLabel: info.dateLabel,
+          fullDateLabel: info.fullDateLabel,
+          month: info.month,
+          monthSortKey: info.monthSortKey,
+          timestamp: p.timestamp || info.timestamp,
+          total: Math.min(100, Math.max(0, Math.round(p.total))),
+          rawScore: p.rawScore ?? Math.round(p.total),
+          maxScore: p.maxScore ?? 100,
           listening: Math.min(20, Math.max(0, p.listening)),
           reading: Math.min(20, Math.max(0, p.reading)),
           grammarVocabulary: Math.min(20, Math.max(0, p.grammarVocabulary)),
           writing: Math.min(20, Math.max(0, p.writing)),
           speaking: Math.min(20, Math.max(0, p.speaking)),
-          trialName: p.trialName,
+          trialName: p.trialName || `Работа №${idx + 1}`,
         });
       });
     }
 
-    // Add graded student submissions
-    studentSubmissions.forEach((sub) => {
-      if (sub.totalScore == null && sub.testScore == null) return;
-      const hw = homeworks.find((h) => h.id === sub.homeworkId);
-      const parsed = parseMonthAndLabel(sub.teacherCheckedAt || sub.submittedAt);
-      const score = sub.totalScore != null ? sub.totalScore : (sub.testScore || 0);
-      const max = sub.maxScore || hw?.maxPoints || 14;
-      const totalPct = Math.round(Math.min(100, Math.max(0, (score / max) * 100)));
-      const block20 = Math.round(Math.min(20, Math.max(0, (score / max) * 20)));
+    return items.sort((a, b) => a.timestamp - b.timestamp);
+  }, [hwStats.scoredSubmissions, hwMap, profile.examProgress]);
 
-      let listening = 0;
-      let reading = 0;
-      let grammarVocabulary = 0;
-      let writing = 0;
-      let speaking = 0;
+  // Relevant chronological months for filter pills (highlight months with graded submissions)
+  const availableMonths = React.useMemo(() => {
+    const monthMeta = new Map<string, { sortKey: number; hasGraded: boolean; count: number }>();
 
-      const block = hw?.block || (sub.type === 'speaking' ? 'speaking' : sub.type === 'written' ? 'writing' : 'grammar_vocabulary');
-      if (block === 'speaking') speaking = block20;
-      else if (block === 'writing') writing = block20;
-      else if (block === 'grammar_vocabulary') grammarVocabulary = block20;
-      else if (block === 'reading') reading = block20;
-      else if (block === 'listening') listening = block20;
-
-      items.push({
-        dateLabel: parsed.dateLabel,
-        month: parsed.month,
-        total: totalPct,
-        listening,
-        reading,
-        grammarVocabulary,
-        writing,
-        speaking,
-        trialName: hw?.title || `ДЗ от ${parsed.dateLabel}`,
-      });
+    allTimelineItems.forEach((item) => {
+      const existing = monthMeta.get(item.month);
+      if (existing) {
+        existing.hasGraded = true;
+        existing.count += 1;
+      } else {
+        monthMeta.set(item.month, { sortKey: item.monthSortKey, hasGraded: true, count: 1 });
+      }
     });
 
-    return items;
-  }, [profile.examProgress, studentSubmissions, homeworks]);
+    if (!isAdmin) {
+      hwStats.uniqueSubmissions.forEach((sub) => {
+        const hw = hwMap.get(sub.homeworkId);
+        const info = parseDateInfo(sub.teacherCheckedAt || sub.submittedAt, sub.id, hw?.month);
+        if (!monthMeta.has(info.month)) {
+          monthMeta.set(info.month, { sortKey: info.monthSortKey, hasGraded: false, count: 0 });
+        }
+      });
+    }
 
-  // 3. Filter timeline items based on selected period
+    if (monthMeta.size === 0) {
+      const currentLabel = getCurrentMonthLabel();
+      const nowInfo = parseDateInfo(undefined);
+      monthMeta.set(currentLabel, { sortKey: nowInfo.monthSortKey, hasGraded: false, count: 0 });
+    }
+
+    return Array.from(monthMeta.entries())
+      .map(([month, meta]) => ({ month, ...meta }))
+      .sort((a, b) => a.sortKey - b.sortKey);
+  }, [allTimelineItems, hwStats.uniqueSubmissions, hwMap, isAdmin]);
+
+  React.useEffect(() => {
+    if (
+      selectedMonth !== 'all' &&
+      !availableMonths.some((m) => m.month === selectedMonth)
+    ) {
+      setSelectedMonth('all');
+    }
+  }, [availableMonths, selectedMonth]);
+
+  // Filter timeline items based on selected period
   const periodFilteredItems = React.useMemo(() => {
     if (selectedMonth === 'all') {
       return allTimelineItems;
@@ -285,55 +282,108 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
     return allTimelineItems.filter((it) => it.month === selectedMonth);
   }, [allTimelineItems, selectedMonth]);
 
-  // N = number of actual completed/graded works in selected period
+  // N = number of actual graded works in selected period
   const N = periodFilteredItems.length;
 
-  // Average Total Score = Sum(TotalScore_k) / N (strictly dividing by N)
+  // Average Total Score (%) = Sum(TotalScore_k) / N
   const averageTotalScore = React.useMemo(() => {
     if (N === 0) return 0;
     const sum = periodFilteredItems.reduce((acc, item) => acc + item.total, 0);
     return Math.round(sum / N);
   }, [periodFilteredItems, N]);
 
-  // Dynamic Block Averages for "Разбивка по блокам" cards (X/20 format)
-  const blockAverages = React.useMemo(() => {
-    const sums = { listening: 0, reading: 0, grammarVocabulary: 0, writing: 0, speaking: 0 };
-    const counts = { listening: 0, reading: 0, grammarVocabulary: 0, writing: 0, speaking: 0 };
+  // Period-filtered block counts & averages for "Разбивка по блокам"
+  const { blockCounts, blockAverages } = React.useMemo(() => {
+    const counts = {
+      listening: 0,
+      reading: 0,
+      grammarVocabulary: 0,
+      writing: 0,
+      speaking: 0,
+    };
+    const sums = {
+      listening: 0,
+      reading: 0,
+      grammarVocabulary: 0,
+      writing: 0,
+      speaking: 0,
+    };
+    const gradedBlockCounts = {
+      listening: 0,
+      reading: 0,
+      grammarVocabulary: 0,
+      writing: 0,
+      speaking: 0,
+    };
 
-    studentSubmissions.forEach((sub) => {
-      if (sub.totalScore == null && sub.testScore == null) return;
-      const hw = homeworks.find((h) => h.id === sub.homeworkId);
-      const block = hw?.block || (sub.type === 'speaking' ? 'speaking' : sub.type === 'written' ? 'writing' : 'grammar_vocabulary');
-      const score = sub.totalScore != null ? sub.totalScore : (sub.testScore || 0);
-      const max = sub.maxScore || hw?.maxPoints || 14;
-      const scoreOutof20 = Math.round(Math.min(20, Math.max(0, (score / max) * 20)));
+    hwStats.uniqueSubmissions.forEach((sub) => {
+      const hw = hwMap.get(sub.homeworkId);
+      if (selectedMonth !== 'all') {
+        const info = parseDateInfo(sub.teacherCheckedAt || sub.submittedAt, sub.id, hw?.month);
+        if (info.month !== selectedMonth) return;
+      }
 
-      if (block === 'speaking') {
-        sums.speaking += scoreOutof20;
-        counts.speaking += 1;
-      } else if (block === 'writing') {
-        sums.writing += scoreOutof20;
-        counts.writing += 1;
-      } else if (block === 'grammar_vocabulary') {
-        sums.grammarVocabulary += scoreOutof20;
-        counts.grammarVocabulary += 1;
-      } else if (block === 'reading') {
-        sums.reading += scoreOutof20;
-        counts.reading += 1;
-      } else if (block === 'listening') {
-        sums.listening += scoreOutof20;
-        counts.listening += 1;
+      const blocks = resolveSubmissionBlocks(sub, hw);
+      if (blocks.has('speaking')) counts.speaking += 1;
+      if (blocks.has('writing')) counts.writing += 1;
+      if (blocks.has('grammar_vocabulary')) counts.grammarVocabulary += 1;
+      if (blocks.has('reading')) counts.reading += 1;
+      if (blocks.has('listening')) counts.listening += 1;
+
+      if (isGradedStatus(sub.status) && (sub.totalScore != null || sub.testScore != null)) {
+        const score = Number(sub.totalScore != null ? sub.totalScore : sub.testScore || 0);
+        const max = resolveMaxScore(sub, hw);
+        const scoreOutOf20 = Math.round(Math.min(20, Math.max(0, (score / max) * 20)));
+
+        if (blocks.has('speaking')) {
+          sums.speaking += scoreOutOf20;
+          gradedBlockCounts.speaking += 1;
+        }
+        if (blocks.has('writing')) {
+          sums.writing += scoreOutOf20;
+          gradedBlockCounts.writing += 1;
+        }
+        if (blocks.has('grammar_vocabulary')) {
+          sums.grammarVocabulary += scoreOutOf20;
+          gradedBlockCounts.grammarVocabulary += 1;
+        }
+        if (blocks.has('reading')) {
+          sums.reading += scoreOutOf20;
+          gradedBlockCounts.reading += 1;
+        }
+        if (blocks.has('listening')) {
+          sums.listening += scoreOutOf20;
+          gradedBlockCounts.listening += 1;
+        }
       }
     });
 
     return {
-      listening: counts.listening > 0 ? Math.round(sums.listening / counts.listening) : 0,
-      reading: counts.reading > 0 ? Math.round(sums.reading / counts.reading) : 0,
-      grammarVocabulary: counts.grammarVocabulary > 0 ? Math.round(sums.grammarVocabulary / counts.grammarVocabulary) : 0,
-      writing: counts.writing > 0 ? Math.round(sums.writing / counts.writing) : 0,
-      speaking: counts.speaking > 0 ? Math.round(sums.speaking / counts.speaking) : 0,
+      blockCounts: counts,
+      blockAverages: {
+        listening:
+          gradedBlockCounts.listening > 0
+            ? Math.round(sums.listening / gradedBlockCounts.listening)
+            : 0,
+        reading:
+          gradedBlockCounts.reading > 0
+            ? Math.round(sums.reading / gradedBlockCounts.reading)
+            : 0,
+        grammarVocabulary:
+          gradedBlockCounts.grammarVocabulary > 0
+            ? Math.round(sums.grammarVocabulary / gradedBlockCounts.grammarVocabulary)
+            : 0,
+        writing:
+          gradedBlockCounts.writing > 0
+            ? Math.round(sums.writing / gradedBlockCounts.writing)
+            : 0,
+        speaking:
+          gradedBlockCounts.speaking > 0
+            ? Math.round(sums.speaking / gradedBlockCounts.speaking)
+            : 0,
+      },
     };
-  }, [studentSubmissions, homeworks]);
+  }, [hwStats.uniqueSubmissions, hwMap, selectedMonth]);
 
   // SVG Chart Geometry
   const svgWidth = 500;
@@ -470,13 +520,18 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
             </div>
 
             <div>
-              <h2 className="font-display font-bold text-base sm:text-lg leading-tight flex items-center gap-2 text-[#FEFEFE]">
+              <h2 className="font-semibold text-base sm:text-lg leading-tight tracking-normal flex items-center gap-2 text-[#FEFEFE]">
                 <span>{profile.name}</span>
               </h2>
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#A9BAD4]">
                 <span>Цель: <strong className="text-[#F3C3CF]">{profile.targetExamScore}+ баллов</strong></span>
                 <span>•</span>
-                <span>Сдано ДЗ: <strong className="text-[#FEFEFE]">{profile.totalHwSubmitted}</strong></span>
+                <span title={`Всего отправлено уникальных ДЗ: ${submittedHwCount}, проверено: ${gradedHwCount}`}>
+                  Сдано ДЗ: <strong className="text-[#FEFEFE]">{submittedHwCount}</strong>
+                  {!isAdmin && (
+                    <span className="text-[#A9BAD4]"> (проверено: {gradedHwCount})</span>
+                  )}
+                </span>
                 {profile.firstLoginDate && formatRussianDate(profile.firstLoginDate) && (
                   <>
                     <span>•</span>
@@ -560,20 +615,29 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
           <span>Достижения и Медали ученика</span>
         </h3>
 
-        <div className="grid grid-cols-2 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           {profile.badges.map((badge) => {
             const isSprinter = badge.id === 'b1';
             const isExpanded = expandedBadgeId === badge.id;
+            const hasProgress =
+              typeof badge.progressCurrent === 'number' &&
+              typeof badge.progressTarget === 'number' &&
+              badge.progressTarget > 0;
+            const progressPct = hasProgress
+              ? Math.round(
+                  Math.min(100, Math.max(0, ((badge.progressCurrent || 0) / badge.progressTarget!) * 100))
+                )
+              : 0;
 
             return (
               <div
                 key={badge.id}
                 className={`p-4 rounded-2xl border transition-all flex flex-col ${
                   isSprinter ? 'cursor-pointer hover:-translate-y-0.5 hover:bg-[#0B3063] hover:border-[rgba(243,195,207,0.35)]' : ''
-                } ${isExpanded ? 'col-span-2' : ''} ${
+                } ${isExpanded ? 'sm:col-span-2 lg:col-span-3' : ''} ${
                   badge.unlocked
                     ? 'bg-[#082752] border-[rgba(243,195,207,0.35)] shadow-[0_12px_32px_rgba(0,0,0,0.22)] text-[#FEFEFE]'
-                    : 'bg-[#031633] border-[rgba(254,254,254,0.08)] text-[#A9BAD4] opacity-75'
+                    : 'bg-[#031633] border-[rgba(254,254,254,0.08)] text-[#A9BAD4] opacity-85'
                 }`}
                 onClick={() => {
                   if (isSprinter) {
@@ -581,31 +645,54 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                   }
                 }}
               >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start space-x-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start space-x-2.5 min-w-0 flex-1">
                     <div
                       className={`p-2 rounded-xl shrink-0 ${
                         badge.unlocked ? 'bg-[#F3C3CF] text-[#042045]' : 'bg-[#082752] text-[#A9BAD4]'
                       }`}
                     >
-                      {badge.iconName === 'Flame' && <Flame className="w-4 h-4 fill-slate-900" />}
+                      {badge.iconName === 'Rocket' && <Rocket className="w-4 h-4" />}
+                      {badge.iconName === 'Flame' && <Flame className="w-4 h-4 fill-current" />}
                       {badge.iconName === 'Crown' && <Crown className="w-4 h-4" />}
                       {badge.iconName === 'Zap' && <Zap className="w-4 h-4" />}
                       {badge.iconName === 'Feather' && <Feather className="w-4 h-4" />}
+                      {badge.iconName === 'Headphones' && <Headphones className="w-4 h-4" />}
+                      {badge.iconName === 'BookOpen' && <BookOpen className="w-4 h-4" />}
+                      {badge.iconName === 'Target' && <Target className="w-4 h-4" />}
+                      {badge.iconName === 'Trophy' && <Trophy className="w-4 h-4" />}
                     </div>
-                    <div className="space-y-0.5">
+                    <div className="space-y-1 min-w-0 flex-1">
                       <h4 className="font-bold text-xs leading-snug text-[#FEFEFE]">{badge.title}</h4>
                       <p className="text-[10px] text-[#A9BAD4] leading-tight">
                         {badge.description}
                       </p>
-                      {isSprinter && (
-                        <p className="text-[10px] text-[#F3C3CF] font-bold pt-0.5">
-                          Выполнено: {unlockedSprinterLevels} из 5
-                        </p>
+
+                      {hasProgress && (
+                        <div className="pt-1 space-y-1">
+                          <div className="flex items-center justify-between text-[10px] font-semibold">
+                            <span className="text-[#F3C3CF]">
+                              {badge.progressLabel ||
+                                `Выполнено: ${badge.progressCurrent} из ${badge.progressTarget}`}
+                            </span>
+                            {isSprinter && (
+                              <span className="text-[#A9BAD4]">
+                                Ур. {unlockedSprinterLevels}/5
+                              </span>
+                            )}
+                          </div>
+                          <div className="w-full h-1.5 bg-[#021229] rounded-full overflow-hidden border border-[rgba(254,254,254,0.08)]">
+                            <div
+                              className="h-full bg-gradient-to-r from-[#173CB3] to-[#F3C3CF] rounded-full transition-all duration-500"
+                              style={{ width: `${progressPct}%` }}
+                            />
+                          </div>
+                        </div>
                       )}
+
                       {badge.unlocked && badge.unlockedAt && (
                         <span className="text-[9px] text-emerald-400 font-semibold block pt-0.5">
-                            {badge.unlockedAt}
+                          Получено: {badge.unlockedAt}
                         </span>
                       )}
                     </div>
@@ -621,12 +708,12 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                 {/* Раскрывающийся блок уровней Спринтера */}
                 {isSprinter && isExpanded && (
                   <div className="mt-3 pt-3 border-t border-[rgba(254,254,254,0.10)] animate-in fade-in slide-in-from-top-2">
-                    <p className="text-[10px] text-[#F3C3CF] font-bold uppercase tracking-wider mb-2">
-                      Уровни Спринтера:
+                    <p className="text-[11px] text-[#F3C3CF] font-semibold tracking-normal mb-2">
+                      Уровни Спринтера (рекорд: {effectiveMaxStreak} дн.):
                     </p>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {[7, 15, 30, 50, 100].map((days) => {
-                        const unlocked = profile.streakDays >= days;
+                        const unlocked = effectiveMaxStreak >= days;
                         return (
                           <div
                             key={days}
@@ -665,69 +752,94 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-center space-x-2">
             <TrendingUp className="w-4 h-4 text-[#F3C3CF]" />
-            <h3 className="font-semibold text-sm sm:text-base text-[#FEFEFE]">Динамика баллов по пробникам</h3>
+            <h3 className="font-semibold text-sm sm:text-base text-[#FEFEFE]">Динамика баллов по пробникам и ДЗ</h3>
           </div>
           {isAdmin ? (
             <span className="text-xs font-semibold text-[#F3C3CF] bg-[rgba(243,195,207,0.12)] px-3 py-1 rounded-full border border-[rgba(243,195,207,0.28)] w-fit">
-              Средний балл по пробникам учеников: {averageTotalScore > 0 ? `${averageTotalScore} б.` : '—'}
+              Средний результат учеников: {averageTotalScore > 0 ? `${averageTotalScore}%` : '—'}
             </span>
           ) : N > 0 ? (
             <span className="text-xs font-bold text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full border border-emerald-500/30 w-fit">
-              Средний балл: {averageTotalScore} б. (сдано работ: {N})
+              Средний балл: {averageTotalScore}% (проверено работ: {N})
             </span>
           ) : (
             <span className="text-xs font-semibold text-[#A9BAD4] bg-[#031633] px-3 py-1 rounded-full border border-[rgba(254,254,254,0.10)] w-fit">
-              Нет сданных работ за {selectedMonth === 'all' ? 'период' : selectedMonth}
+              Нет проверенных работ за {selectedMonth === 'all' ? 'период' : selectedMonth}
             </span>
           )}
         </div>
 
-        {/* Period Filter Selector Pills */}
-        <div className="space-y-2.5">
-          <div className="space-y-1.5">
-            <label className="text-[10px] font-semibold text-[#A9BAD4] uppercase tracking-wider block">
-              Фильтр по месяцам:
-            </label>
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
-              {ALL_MONTHS.map((m) => {
-                const isSelected = selectedMonth === m;
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setSelectedMonth(m)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all border ${
-                      isSelected
-                        ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF] font-semibold shadow-sm'
-                        : 'bg-[rgba(254,254,254,0.05)] text-[#A9BAD4] border-[rgba(254,254,254,0.10)] hover:text-[#FEFEFE] hover:border-[rgba(243,195,207,0.35)]'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Separate All-Time Button */}
-          <div className="pt-0.5">
+        {/* Period Filter Selector Pills — Only relevant chronological months + All Period */}
+        <div className="space-y-1.5">
+          <label className="text-[11px] font-semibold text-[#A9BAD4] tracking-normal block">
+            Период:
+          </label>
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-0.5 no-scrollbar">
             <button
               type="button"
-              onClick={() => setSelectedMonth('all')}
-              className={`w-full py-2.5 px-4 rounded-xl text-xs font-semibold transition-all border flex items-center justify-center space-x-2 ${
+              onClick={() => {
+                setSelectedMonth('all');
+                setHoveredPointIndex(null);
+              }}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-all border ${
                 selectedMonth === 'all'
                   ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF] shadow-sm'
-                  : 'bg-[#031633] text-[#F3C3CF] border-[rgba(243,195,207,0.30)] hover:border-[#F3C3CF]'
+                  : 'bg-[rgba(254,254,254,0.05)] text-[#F3C3CF] border-[rgba(243,195,207,0.30)] hover:border-[#F3C3CF]'
               }`}
             >
-              <span>Данные за весь период обучения</span>
+              Весь период
             </button>
+
+            {availableMonths.map((item) => {
+              const isSelected = selectedMonth === item.month;
+              return (
+                <button
+                  key={item.month}
+                  type="button"
+                  onClick={() => {
+                    setSelectedMonth(item.month);
+                    setHoveredPointIndex(null);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-all border inline-flex items-center gap-1.5 ${
+                    isSelected
+                      ? 'bg-[#F3C3CF] text-[#042045] border-[#F3C3CF] font-semibold shadow-sm'
+                      : 'bg-[rgba(254,254,254,0.05)] text-[#A9BAD4] border-[rgba(254,254,254,0.10)] hover:text-[#FEFEFE] hover:border-[rgba(243,195,207,0.35)]'
+                  }`}
+                >
+                  {item.hasGraded && (
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        isSelected ? 'bg-[#042045]' : 'bg-[#F3C3CF]'
+                      }`}
+                    />
+                  )}
+                  <span>{item.month}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Custom SVG Smooth Curved Line Chart */}
         <div className="pt-1">
           <div className="w-full bg-[#031633] rounded-2xl p-3.5 border border-[rgba(254,254,254,0.10)] relative overflow-hidden">
+            {/* Active Hover / Tap Detailed Tooltip Banner */}
+            {hoveredPointIndex !== null && chartPoints[hoveredPointIndex] && (
+              <div className="mb-2.5 px-3 py-2 rounded-xl bg-[#082752] border border-[#F3C3CF]/40 text-xs flex flex-wrap items-center justify-between gap-2 animate-in fade-in duration-150">
+                <span className="font-semibold text-[#FEFEFE] truncate">
+                  {chartPoints[hoveredPointIndex].data.trialName}
+                </span>
+                <span className="text-[#A9BAD4] text-[11px]">
+                  {chartPoints[hoveredPointIndex].data.fullDateLabel} ·{' '}
+                  <strong className="text-[#F3C3CF]">
+                    {chartPoints[hoveredPointIndex].data.rawScore} из{' '}
+                    {chartPoints[hoveredPointIndex].data.maxScore} баллов (
+                    {chartPoints[hoveredPointIndex].data.total}%)
+                  </strong>
+                </span>
+              </div>
+            )}
+
             {/* SVG Canvas */}
             <div className="w-full overflow-x-auto">
               <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-44 drop-shadow-md overflow-visible">
@@ -772,7 +884,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                         textAnchor="end"
                         fontWeight="bold"
                       >
-                        {val}
+                        {val}%
                       </text>
                     </g>
                   );
@@ -789,7 +901,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                       fontWeight="500"
                       textAnchor="middle"
                     >
-                      В выбранном периоде ({selectedMonth === 'all' ? 'весь период' : selectedMonth}) нет сданных работ
+                      В выбранном периоде ({selectedMonth === 'all' ? 'весь период' : selectedMonth}) нет проверенных работ
                     </text>
                   </g>
                 ) : (
@@ -813,12 +925,18 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                     {chartPoints.map((pt, idx) => {
                       const isHovered = hoveredPointIndex === idx;
                       return (
-                        <g key={idx} className="cursor-pointer group" onMouseEnter={() => setHoveredPointIndex(idx)} onMouseLeave={() => setHoveredPointIndex(null)}>
+                        <g
+                          key={pt.data.id || idx}
+                          className="cursor-pointer group"
+                          onMouseEnter={() => setHoveredPointIndex(idx)}
+                          onMouseLeave={() => setHoveredPointIndex(null)}
+                          onClick={() => setHoveredPointIndex(isHovered ? null : idx)}
+                        >
                           {/* Outer ring */}
                           <circle
                             cx={pt.x}
                             cy={pt.y}
-                            r={isHovered ? "9" : "6"}
+                            r={isHovered ? '9' : '6'}
                             fill="#F3C3CF"
                             fillOpacity="0.3"
                             className="transition-all duration-200"
@@ -827,14 +945,14 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                           <circle
                             cx={pt.x}
                             cy={pt.y}
-                            r={isHovered ? "6" : "4"}
+                            r={isHovered ? '6' : '4'}
                             fill="#FEFEFE"
                             stroke="#F3C3CF"
                             strokeWidth="2.5"
                             className="transition-all duration-200"
                           />
 
-                          {/* Score Label Tooltip */}
+                          {/* Score Label Pill */}
                           <g transform={`translate(${pt.x}, ${pt.y - 12})`}>
                             <rect
                               x="-22"
@@ -844,7 +962,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                               rx="6"
                               fill="#082752"
                               stroke="#F3C3CF"
-                              strokeWidth="1"
+                              strokeWidth={isHovered ? '1.5' : '1'}
                             />
                             <text
                               x="0"
@@ -854,7 +972,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                               fontWeight="extrabold"
                               textAnchor="middle"
                             >
-                              {pt.data.total} б.
+                              {pt.data.total}%
                             </text>
                           </g>
 
@@ -896,7 +1014,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
               <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5">
                 <span className="text-[#A9BAD4] block font-semibold">Listening</span>
                 <strong className={blockCounts.listening === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-[#F3C3CF] text-sm font-bold tabular-nums"}>
-                  {blockCounts.listening > 0 ? `${blockAverages.listening}/20` : '—'}
+                  {blockAverages.listening > 0 ? `${blockAverages.listening}/20` : '—'}
                 </strong>
                 <span className={`text-[9px] block font-medium ${blockCounts.listening > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.listening > 0 ? `${blockCounts.listening} пройдено` : '0 пройдено'}
@@ -905,7 +1023,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
               <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5">
                 <span className="text-[#A9BAD4] block font-semibold">Reading</span>
                 <strong className={blockCounts.reading === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-[#F3C3CF] text-sm font-bold tabular-nums"}>
-                  {blockCounts.reading > 0 ? `${blockAverages.reading}/20` : '—'}
+                  {blockAverages.reading > 0 ? `${blockAverages.reading}/20` : '—'}
                 </strong>
                 <span className={`text-[9px] block font-medium ${blockCounts.reading > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.reading > 0 ? `${blockCounts.reading} пройдено` : '0 пройдено'}
@@ -914,7 +1032,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
               <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5">
                 <span className="text-[#A9BAD4] block font-semibold">Use of Eng</span>
                 <strong className={blockCounts.grammarVocabulary === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-[#F3C3CF] text-sm font-bold tabular-nums"}>
-                  {blockCounts.grammarVocabulary > 0 ? `${blockAverages.grammarVocabulary}/20` : '—'}
+                  {blockAverages.grammarVocabulary > 0 ? `${blockAverages.grammarVocabulary}/20` : '—'}
                 </strong>
                 <span className={`text-[9px] block font-medium ${blockCounts.grammarVocabulary > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.grammarVocabulary > 0 ? `${blockCounts.grammarVocabulary} пройдено` : '0 пройдено'}
@@ -923,7 +1041,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
               <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5">
                 <span className="text-[#A9BAD4] block font-semibold">Writing</span>
                 <strong className={blockCounts.writing === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-emerald-400 text-sm font-bold tabular-nums"}>
-                  {blockCounts.writing > 0 ? `${blockAverages.writing}/20` : '—'}
+                  {blockAverages.writing > 0 ? `${blockAverages.writing}/20` : '—'}
                 </strong>
                 <span className={`text-[9px] block font-medium ${blockCounts.writing > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.writing > 0 ? `${blockCounts.writing} пройдено` : '0 пройдено'}
@@ -932,7 +1050,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
               <div className="p-3 rounded-xl bg-[#031633] border border-[rgba(254,254,254,0.10)] space-y-0.5 col-span-2 sm:col-span-1">
                 <span className="text-[#A9BAD4] block font-semibold">Speaking</span>
                 <strong className={blockCounts.speaking === 0 ? "text-[#A9BAD4]/60 text-sm font-bold tabular-nums" : "text-emerald-400 text-sm font-bold tabular-nums"}>
-                  {blockCounts.speaking > 0 ? `${blockAverages.speaking}/20` : '—'}
+                  {blockAverages.speaking > 0 ? `${blockAverages.speaking}/20` : '—'}
                 </strong>
                 <span className={`text-[9px] block font-medium ${blockCounts.speaking > 0 ? 'text-emerald-400 font-bold' : 'text-[#A9BAD4]/60'}`}>
                   {blockCounts.speaking > 0 ? `${blockCounts.speaking} пройдено` : '0 пройдено'}
@@ -942,7 +1060,7 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
           </div>
         ) : (
           <div className="pt-2 space-y-2.5">
-            <h4 className="text-xs font-bold text-[#F3C3CF] uppercase tracking-wider flex items-center space-x-1.5">
+            <h4 className="text-xs font-bold text-[#F3C3CF] tracking-normal flex items-center space-x-1.5">
               <Users className="w-4 h-4" />
               <span>Баллы и результаты учеников ({registeredStudents.length}):</span>
             </h4>
@@ -951,19 +1069,15 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                 <p className="text-xs text-[#A9BAD4] italic">Ученики еще не зарегистрированы.</p>
               ) : (
                 registeredStudents.map((st) => {
-                  const stSubs = submissions.filter(
-                    (s) => s.studentName === st.name && s.status === 'graded' && (s.totalScore !== undefined || s.testScore !== undefined)
-                  );
-                  let avgScoreDisplay = '—';
-                  if (stSubs.length > 0) {
-                    const totalPct = stSubs.reduce((acc, sub) => {
-                      const max = sub.maxScore || 10;
-                      const score = sub.totalScore !== undefined ? sub.totalScore : (sub.testScore || 0);
-                      return acc + Math.min(100, (score / max) * 100);
-                    }, 0);
-                    const avg = Math.round(totalPct / stSubs.length);
-                    avgScoreDisplay = `${avg}%`;
-                  }
+                  const stStats = computeStudentHomeworkStats(submissions, homeworks, {
+                    id: st.id,
+                    name: st.name,
+                    login: st.login,
+                    telegramHandle: st.telegramHandle,
+                  });
+                  const gradedCount = stStats.scoredSubmissions.length;
+                  const avgScoreDisplay =
+                    gradedCount > 0 ? `${stStats.averageScorePercent}%` : '—';
 
                   return (
                     <div
@@ -977,14 +1091,16 @@ export const StudentProfile: React.FC<StudentProfileProps> = ({
                             {st.telegramHandle}
                           </span>
                         </div>
-                        <p className="text-[10px] text-[#A9BAD4]">Проверено работ: {stSubs.length}</p>
+                        <p className="text-[10px] text-[#A9BAD4]">
+                          Сдано ДЗ: {stStats.submittedCount} · Проверено: {stStats.gradedCount}
+                        </p>
                       </div>
                       <div className="text-right">
-                        <span className={`text-sm font-bold tabular-nums ${stSubs.length > 0 ? 'text-emerald-400' : 'text-[#A9BAD4]/60'}`}>
+                        <span className={`text-sm font-bold tabular-nums ${gradedCount > 0 ? 'text-emerald-400' : 'text-[#A9BAD4]/60'}`}>
                           {avgScoreDisplay}
                         </span>
                         <p className="text-[10px] text-[#A9BAD4]">
-                          {stSubs.length > 0 ? 'Средний балл' : 'Нет проверенных ДЗ'}
+                          {gradedCount > 0 ? 'Средний балл' : 'Нет проверенных ДЗ'}
                         </p>
                       </div>
                     </div>

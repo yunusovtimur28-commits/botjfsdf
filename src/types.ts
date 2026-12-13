@@ -201,6 +201,9 @@ export interface Badge {
   iconName: string;
   unlocked: boolean;
   unlockedAt?: string;
+  progressCurrent?: number;
+  progressTarget?: number;
+  progressLabel?: string;
 }
 
 export interface ExamBlockScore {
@@ -212,6 +215,9 @@ export interface ExamBlockScore {
   writing: number; // out of 20
   speaking: number; // out of 20
   total: number; // out of 100
+  rawScore?: number;
+  maxScore?: number;
+  timestamp?: number;
 }
 
 export interface StudentProfile {
@@ -219,8 +225,10 @@ export interface StudentProfile {
   telegramHandle: string;
   avatarUrl: string;
   streakDays: number;
+  maxStreakDays?: number;
   streakHistory: boolean[]; // last 7 days
   totalHwSubmitted: number;
+  totalHwGraded?: number;
   averageScorePercent: number;
   targetExamScore: number;
   badges: Badge[];
@@ -237,6 +245,7 @@ export interface RegisteredStudent {
   addedAt: string;
   isFirstLogin: boolean;
   streakDays?: number;
+  maxStreakDays?: number;
   lastVisitDate?: string;
   firstLoginDate?: string;
   accessibleMonths?: string[];
@@ -277,6 +286,8 @@ export interface TGNotification {
 export interface DiaryEntry {
   id: string;
   studentName: string;
+  studentId?: string;
+  studentLogin?: string;
   date: string;
   section: string; // Раздел (например, "Грамматика", "Произношение")
   errorText: string; // Слово с ошибкой

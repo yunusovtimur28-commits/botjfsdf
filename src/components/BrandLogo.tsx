@@ -6,6 +6,7 @@ interface BrandLogoProps {
   showTagline?: boolean;
   className?: string;
   invert?: boolean;
+  onClick?: () => void;
 }
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({
@@ -14,6 +15,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   showTagline = true,
   className = '',
   invert = false,
+  onClick,
 }) => {
   const titleSizeClass =
     size === 'sm'
@@ -31,10 +33,8 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   const secondaryTextColor = invert ? 'text-[#042045]/70' : 'text-[#A9BAD4]';
   const pinkAccentColor = invert ? 'text-[#C84E6F]' : 'text-[#F3C3CF]';
 
-  return (
-    <div
-      className={`select-none ${align === 'center' ? 'text-center flex flex-col items-center' : 'text-left'} ${className}`}
-    >
+  const content = (
+    <>
       <div className={`font-display tracking-tight ${titleSizeClass} ${primaryTextColor}`}>
         <span className="block">делай</span>
         <span className="block">
@@ -46,6 +46,23 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
           онлайн-школа подготовки к ЕГЭ
         </p>
       )}
-    </div>
+    </>
   );
+
+  const baseClass = `select-none ${align === 'center' ? 'text-center flex flex-col items-center' : 'text-left'} ${className}`;
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`${baseClass} cursor-pointer hover:opacity-90 transition-opacity focus:outline-none`}
+        title="Перейти в Базу знаний"
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <div className={baseClass}>{content}</div>;
 };

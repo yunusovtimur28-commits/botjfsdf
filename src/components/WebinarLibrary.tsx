@@ -269,17 +269,22 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
 
       {/* Focus Block: Trial ("Мои открытые уроки") OR Regular Student ("Продолжить обучение") */}
       {isTrialStudent ? (
-        <section className="p-6 rounded-2xl border space-y-4 bg-[#082752] border-[rgba(254,254,254,0.10)] shadow-[0_12px_32px_rgba(0,0,0,0.30)]">
+        <section className="p-6 rounded-2xl border space-y-4 bg-[linear-gradient(135deg,#082752_0%,rgba(243,195,207,0.07)_100%)] border-[rgba(243,195,207,0.38)] shadow-[0_12px_32px_rgba(0,0,0,0.30)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 rounded-xl bg-[rgba(243,195,207,0.12)] text-[#F3C3CF] flex items-center justify-center shrink-0 border border-[rgba(243,195,207,0.25)]">
+              <div className="w-10 h-10 rounded-xl bg-[rgba(243,195,207,0.16)] text-[#F3C3CF] flex items-center justify-center shrink-0 border border-[rgba(243,195,207,0.35)]">
                 <Unlock className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="font-medium text-sm text-[#FEFEFE]">
-                  Мои открытые уроки ({unlockedCount} из 2)
-                </h3>
-                <p className="text-xs text-[#A9BAD4] mt-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-medium text-sm text-[#FEFEFE]">
+                    Мои открытые уроки
+                  </h3>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F3C3CF] text-[#042045] tabular-nums shadow-sm">
+                    {unlockedCount} из 2
+                  </span>
+                </div>
+                <p className="text-xs text-[#A9BAD4] mt-1">
                   {unlockedCount === 0
                     ? 'Выбери любые 2 урока из блоков ниже — они и привязанные к ним ДЗ будут открыты все 3 дня.'
                     : isTrialLimitReached
@@ -534,7 +539,9 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
                 onClick={() => handleCardClick(webinar)}
                 className={`group rounded-2xl border overflow-hidden transition-all cursor-pointer flex flex-col shadow-[0_12px_32px_rgba(0,0,0,0.30)] ${
                   isLockedByLimit
-                    ? 'bg-[#082752]/75 border-[rgba(254,254,254,0.08)] opacity-85 hover:-translate-y-0.5 hover:border-[rgba(243,195,207,0.35)]'
+                    ? 'bg-[#031633]/65 border-[rgba(254,254,254,0.06)] opacity-45 hover:opacity-75 hover:-translate-y-0.5 hover:border-[rgba(243,195,207,0.35)]'
+                    : !isUnlocked
+                    ? 'bg-[#082752]/90 hover:bg-[#0B3063] border-[rgba(254,254,254,0.09)] hover:-translate-y-0.5 hover:border-[rgba(243,195,207,0.35)]'
                     : 'bg-[#082752] hover:bg-[#0B3063] border-[rgba(254,254,254,0.10)] hover:-translate-y-0.5 hover:border-[rgba(243,195,207,0.35)]'
                 }`}
               >
@@ -545,7 +552,11 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
                     alt={webinar.title}
                     referrerPolicy="no-referrer"
                     className={`w-full h-full object-cover transition-transform duration-300 ${
-                      isLockedByLimit ? 'grayscale-[45%] brightness-75' : 'group-hover:scale-105'
+                      isLockedByLimit
+                        ? 'grayscale brightness-50 contrast-90'
+                        : !isUnlocked
+                        ? 'grayscale-[30%] brightness-75 group-hover:scale-105'
+                        : 'group-hover:scale-105'
                     }`}
                   />
                   {/* Brand dark-navy gradient overlay so white slides never clash */}
@@ -599,7 +610,13 @@ export const WebinarLibrary: React.FC<WebinarLibraryProps> = ({
                 {/* Card Info */}
                 <div className="p-6 flex-1 flex flex-col justify-between">
                   <div className="space-y-2">
-                    <h3 className="font-medium text-sm sm:text-[15px] leading-snug line-clamp-2 text-[#FEFEFE] group-hover:text-[#F3C3CF] transition-colors">
+                    <h3
+                      className={`font-medium text-sm sm:text-[15px] leading-snug line-clamp-2 transition-colors ${
+                        isLockedByLimit
+                          ? 'text-[#A9BAD4]/85 group-hover:text-[#F3C3CF]'
+                          : 'text-[#FEFEFE] group-hover:text-[#F3C3CF]'
+                      }`}
+                    >
                       {webinar.title}
                     </h3>
 

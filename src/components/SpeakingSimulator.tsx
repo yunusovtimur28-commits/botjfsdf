@@ -18,11 +18,13 @@ import { formatSeconds } from '../lib/dateUtils';
 interface SpeakingSimulatorProps {
   isDarkMode: boolean;
   onFinishSimulatedSpeaking: (audioUrl: string) => void;
+  onTrainingCompleted?: () => void;
 }
 
 export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
   isDarkMode,
   onFinishSimulatedSpeaking,
+  onTrainingCompleted,
 }) => {
   const [selectedTaskIndex, setSelectedTaskIndex] = useState(0);
   const [stage, setStage] = useState<'intro' | 'prep' | 'transition' | 'recording' | 'finished'>('intro');
@@ -249,6 +251,9 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
     if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     }
+    if (onTrainingCompleted) {
+      onTrainingCompleted();
+    }
     setStage('finished');
   };
 
@@ -401,7 +406,7 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
 
           {stage === 'prep' && (
             <div className="p-6 rounded-2xl bg-[#031633] border border-[#F3C3CF]/35 text-center space-y-3">
-              <span className="text-xs font-medium text-[#F3C3CF] uppercase tracking-widest">
+              <span className="text-xs font-semibold text-[#F3C3CF] tracking-normal">
                 Подготовка к ответу
               </span>
               <div className="font-bold text-3xl sm:text-4xl text-[#FEFEFE] tabular-nums">
@@ -426,7 +431,7 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
 
           {stage === 'transition' && (
             <div className="p-6 rounded-2xl bg-[#031633] border border-[#F3C3CF]/40 text-center space-y-3">
-              <span className="text-xs font-medium text-[#F3C3CF] uppercase tracking-widest">
+              <span className="text-xs font-semibold text-[#F3C3CF] tracking-normal">
                 Приготовься к записи
               </span>
               <div className="font-bold text-4xl sm:text-5xl text-[#F3C3CF] my-2 tabular-nums">
@@ -440,7 +445,7 @@ export const SpeakingSimulator: React.FC<SpeakingSimulatorProps> = ({
             <div className="p-6 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-center space-y-3">
               <div className="flex items-center justify-center space-x-2">
                 <span className="w-3 h-3 rounded-full bg-rose-500 animate-ping" />
-                <span className="text-xs font-medium text-rose-300 uppercase tracking-widest">
+                <span className="text-xs font-semibold text-rose-300 tracking-normal">
                   Идёт запись ответа
                 </span>
               </div>
